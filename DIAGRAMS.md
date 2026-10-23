@@ -1,18 +1,20 @@
 # Diagrams
 
-High-level pictures of the partitia gems, drawn from the code (2026-10-22). `ARCHITECTURE.md` holds the
-contract they illustrate.
+High-level pictures of the partitia gems, drawn from the code (2026-10-22; partitia-ui's shell,
+2026-10-23). `ARCHITECTURE.md` holds the contract they illustrate.
 
 ## 1. The gems and how they relate
 
 The dependencies here are declared in the gemspecs. The integrations between engines are seams:
 an engine checks `defined?(...)`, or the host wires it in an initializer. No engine requires a
 sibling it doesn't declare, so an app picks any subset its recipe names (`single`: everything
-except tenanted and ui; `multi`: adds tenanted).
+except tenanted; `multi`: adds tenanted).
 
 The core gems are headless (ADR 0008): no front-end gems (turbo, stimulus, importmap,
-tailwind) and no views beyond system pages. Only partitia-ui depends on phlex-rails and the
-front-end gems.
+tailwind) and no views beyond system pages. Only partitia-ui has screens, and it depends on
+phlex-rails, ruby_ui (for its generator) and tailwind_merge, nothing else front-end: the app
+brings its Tailwind (tailwindcss-rails), its JavaScript setup, the RubyUI components' source and
+the design-token values, and its layout renders partitia-ui's shell (D9).
 
 ```mermaid
 flowchart TB
@@ -25,7 +27,7 @@ flowchart TB
     tenanted["partitia-tenanted<br/>tenant from subdomain, DB per tenant,<br/>platform DB, console guard, system pages"]
     iam["partitia-iam<br/>principals, accounts, identity links,<br/>Resolution, root + bootstrap token"]
     cognito["partitia-cognito<br/>OIDC broker: PKCE, ID-token verification"]
-    ui["partitia-ui<br/>operator screens: the tenant console (ERB until D9),<br/>Phlex + RubyUI, default shell (D9)"]
+    ui["partitia-ui<br/>the default shell (Partitia::Ui::Shell),<br/>the tenant console (Phlex + RubyUI),<br/>partitia:ui:install: Phlex, RubyUI, tokens, Tailwind sources"]
   end
 
   subgraph ext["key upstream gems"]
@@ -33,7 +35,7 @@ flowchart TB
     art["activerecord-tenanted"]
     jwt["jwt"]
     otel["opentelemetry-*"]
-    phlex["phlex-rails, turbo, stimulus,<br/>importmap, tailwindcss-rails"]
+    phlex["phlex-rails, ruby_ui,<br/>tailwind_merge"]
   end
 
   subgraph pcm["pcm services (dev)"]
@@ -42,8 +44,7 @@ flowchart TB
     tempo[("otel-collector to Tempo,<br/>Grafana")]
   end
 
-  host --> support & dev & telemetry & tenanted & iam & cognito
-  host -.-> ui
+  host --> support & dev & telemetry & tenanted & iam & cognito & ui
 
   telemetry --> support
   tenanted --> support
@@ -61,6 +62,7 @@ flowchart TB
   tenanted -. "before_sign_in hook:<br/>no sign-in without a tenant DB" .-> cognito
   iam -. "TenantSeeder on after_provision:<br/>account + root per tenant" .-> tenanted
   ui -. "tenant console over Tenant,<br/>drawn when tenanted is loaded" .-> tenanted
+  ui -. "shell seams: current_user, sign-in/out paths<br/>(wired in the host's initializer)" .-> iam & cognito
   tenanted & iam & cognito -. "partitia_* events<br/>(ActiveSupport::Notifications)" .-> telemetry
 
   cognito == "OIDC" ==> authentik
@@ -322,8 +324,14 @@ flowchart TB
   subgraph hostc["host ApplicationController"]
     tr["around_action TenantResolution#switch<br/>unknown: tenant_not_found_handler, 302 /tenant-unknown<br/>known: with_tenant(handle), a no-op here"]
     authn["MeController: include Partitia::Iam::Authenticatable<br/>before_action resolve_current_user (session id to Principal)"]
+    guard["Partitia::Ui::TenantsController (apex):<br/>before_action platform_console_guard"]
     tr --> authn
+    tr --> guard
   end
+
+  render["render a Phlex view in the app's layout<br/>(Views::Layouts::Application, cnfs new's): Partitia::Ui::Shell<br/>reads the :main items for the context (tenant here, platform on the apex),<br/>the seams (current_user, sign-in/out), the flash"]
+  authn --> render
+  guard --> render
 
   subgraph authc["/auth: Partitia::Cognito::SessionsController (ActionController::Base)"]
     bsi["before_action run_before_sign_in<br/>tenanted's hook: no DB selected, so<br/>unknown: 302 /tenant-unknown,<br/>apex: 404 system page"]
@@ -348,9 +356,9 @@ flowchart TB
   `partitia_*` spans are roots of their own traces.
 - A Tenant row whose database file is missing makes TenantSelector raise
   `TenantDoesNotExistError`.
-- With partitia-ui installed, `/console/tenants` (`Partitia::Ui::TenantsController`, which
-  inherits the host's `ApplicationController`) also runs `platform_console_guard`, which answers
-  403 until it is set. A `cnfs new multi` app has no partitia-ui, so no `/console`.
+- `/console/tenants` (partitia-ui, in every `cnfs new multi` app since D9) is on the apex: the
+  selector selects no database, and `platform_console_guard` answers 403 until the app sets it
+  (the template opens it in development to local requests).
 - `/tenant-unknown` skips `switch_tenant` and renders a system page (plain HTML, no layout).
 - In a single app there is no TenantSelector and no `TenantResolution`. The rest is the same.
 
@@ -368,7 +376,7 @@ flowchart TB
   dev(["cnfs new multi diag"])
   cli["cnfs: recipe = the first multi.yml in<br/>CNFS_RECIPES_PATH (e.g. testbed/recipes),<br/>CNFS_APPS_HOME, ~/.config/rails/recipes"]
   rn["CNFS_RECIPE=... rails new diag<br/>(railsrc: -m new.rb, which applies main.rb)"]
-  main["main.rb, strict: partitia.yml, then the recipe,<br/>then diag.yml beside the app<br/>templates dev (pry, rspec, ruby-lsp) and partitia, ui off"]
+  main["main.rb, strict: partitia.yml, then the recipe,<br/>then diag.yml beside the app<br/>templates dev (pry, rspec, ruby-lsp) and partitia"]
 
   subgraph resolve["resolver (catalog.rb)"]
     direction TB
@@ -381,7 +389,7 @@ flowchart TB
     cat --> req
   end
 
-  ptrb["Gemfile: gem #lt;gem#gt;, path: partitia_gems/#lt;gem#gt;<br/>(partitia.groups: dev in development, test)<br/>writes partitia.yml, gitignores /config/*.local.yml"]
+  ptrb["Gemfile: gem #lt;gem#gt;, path: partitia_gems/#lt;gem#gt;<br/>(partitia.groups: dev in development, test),<br/>tailwindcss-rails with ui;<br/>writes partitia.yml, gitignores /config/*.local.yml"]
   bundle["bundle install"]
 
   dev --> cli --> rn --> main --> asked
@@ -389,15 +397,16 @@ flowchart TB
 
   subgraph after["after_bundle"]
     direction TB
-    g["each installer, #lt;prefix#gt;:#lt;dir#gt;:install, in that order<br/>multi: partitia:tenanted (first: database.yml still stock),<br/>support, telemetry, iam, cognito<br/>(+ ui, appwork:okf, chorus, gtd, manager, chatter in kitchen-sink)"]
-    me["/me page (iam + cognito)"]
+    tw["with ui: tailwindcss:install (watch[always]), then the app's layout<br/>on partitia-ui's shell: app/views/layouts/application.rb (Phlex),<br/>or the shell in the stock ERB layout (layout: erb)"]
+    g["each installer, #lt;prefix#gt;:#lt;dir#gt;:install, in that order<br/>multi: partitia:tenanted (first: database.yml still stock),<br/>support, telemetry, iam, cognito, ui<br/>(+ appwork:okf, chorus, gtd, manager, chatter in kitchen-sink)"]
+    me["/me page (iam + cognito): Phlex in the shell with ui;<br/>the shell's seams wired to iam and cognito;<br/>multi: the console guard open in development"]
     prep["db:prepare"]
     seed["db/seeds.rb + db:seed (with tenanted)<br/>provision_platform!, Tenant acme"]
     note["prints how the first sign-in goes"]
-    g --> me --> prep --> seed --> note
+    tw --> g --> me --> prep --> seed --> note
   end
 
-  bundle --> g
+  bundle --> tw
   note --> commit["new.rb: git add, commit"]
 ```
 

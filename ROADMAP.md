@@ -207,7 +207,8 @@ not (that is D9).
   shipped `~/.config/rails/recipes/{single,multi}.yml` (cnfs `rails` package). `cnfs` hands it to the
   templates as `CNFS_RECIPE`; `lib.rb` merges it over `partitia.yml`, and `<name>.yml` over it.
 - A recipe is the templates' answers: `templates.partitia.engines` (and `tenants` for the demo
-  tenants), every `dev` gem answered, and `ui: false` (a template set to `false` is not applied).
+  tenants), every `dev` gem answered (a template set to `false` is not applied; the old `ui`
+  template the recipes switched off this way is gone since D9).
   Any template gem left without an `install:` answer makes `rails new` stop and ask.
 - `templates/partitia.rb` adds `partitia-<engine>` lines to the Gemfile with
   `path: "#{partitia_gems}/partitia-<engine>"`, `partitia_gems` being gem-local's home
@@ -512,24 +513,123 @@ Left to apps: billing; feature flags through flipper (appwork ROADMAP).
 
 Last, on purpose: it carries the long-term toolkit commitment. Starts with a spike: the tenant
 console in partitia-ui, rendered inside an ERB host and a Phlex host, before more screens are
-built. Open before it starts: the visual baseline (fudge's shadcn tokens as they are, or another
-look).
+built. The visual baseline: fudge's shadcn tokens as they are (decided 2026-10-23, the person's
+default).
 
-- [ ] Spike: the tenant console in partitia-ui, its thin controllers over tenanted's services,
-      inside the default shell, in an ERB host and a Phlex host; the yak shaving left is noted
-- [ ] `partitia:ui:install`: the Phlex/RubyUI setup (from fudge, `apps/fudge`: the `phlex.rb` and
-      `ruby_ui.rb` initializers, `Components::Base`/`Views::Base`), the token list (semantic CSS
-      variables, shadcn names), the Tailwind `@source` line for partitia-ui
-- [ ] The default shell: top bar, navigation and user menu from support's registry, flash,
-      content slot; per context (tenant app, platform console)
-- [ ] `cnfs new` generates the app's layout on the shell (the testbed apps regenerated)
+- [x] Spike: the tenant console in partitia-ui, its thin controllers over tenanted's services,
+      inside the default shell, in an ERB host and a Phlex host (2026-10-23: the testbed's
+      `multi`, a Phlex layout; a scratch app with `layout: erb`; screenshots in the testbed's
+      `docs/screenshots/wave3-*`). Yak shaving left: below
+- [x] `partitia:ui:install`: the Phlex/RubyUI setup (fudge's `phlex.rb`, RubyUI's `ruby_ui.rb`,
+      `Components::Base`/`Views::Base`), RubyUI's components through its generator, the token
+      list (semantic CSS variables, shadcn names, fudge's values, partitia-ui's README), the
+      Tailwind sources for partitia-ui (tailwindcss-rails' engines support), the shell's seams
+      initializer; idempotent, prints what is left
+- [x] The default shell: top bar, navigation and user menu from support's registry, flash,
+      content slot; per context (`:default`, `:tenant`, `:platform`); seams for the user and
+      the context (`Partitia::Ui.current_user`, `.sign_in_path`, `.sign_out_path`, `.context`,
+      `.user_label`)
+- [x] `cnfs new` generates the app's layout on the shell (the testbed's `single` and `multi`
+      regenerated; `/me` a Phlex view in it, its three states; the old `ui` template retired)
+- [ ] The platform console's sign-in: `cnfs new` opens the console's guard in development to
+      local requests; a real app needs the platform's entry point (the tenanted dummy's
+      `/platform/login`) and a guard on a platform principal, then the shell's user menu on the
+      apex
+- [ ] kitchen-sink regenerated on the shell (testbed ROADMAP), then appwork's screens in Phlex
+      (wave 4: chatter first)
 - [ ] Later, as partitia's services land: screens for users and roles (S1), invitations (S2),
       audit (S4), API tokens (S5)
 - [ ] Later, for support and ui: fudge's `TableDefinition` (declarative columns, param allowlist,
       search and facets) and `Components::DataTable` (RubyUI DataTable, pagy), both marked there
       for "eventual home" in the gems
 - [ ] When D9 has taken what it needs from `apps/` (single, multi, factory, fudge: the apps built on
-      the earlier gems, broken since the move), the person removes it
+      the earlier gems, broken since the move), the person removes it. D9's first cut took
+      fudge's Phlex initializers, base classes and tokens; `TableDefinition`/`DataTable` remain
+
+Decisions (2026-10-23, the first cut):
+
+- **The shell's API:** `Partitia::Ui::Shell.new(brand:, home:, context:)` renders the inside of
+  `<body>`; parts are methods a subclass overrides (`brand`, `top_bar`, `main_nav`,
+  `user_menu`, `flash_messages`, `content`). It reads the registry (`:main`, `:user`) and five
+  seams, each a callable given the view, so it depends on no other partitia gem. A `user_menu`
+  registry section was not enough for the user: signing out is a DELETE and the label comes
+  from a principal, so those are seams; the `:user` section holds links only.
+- **The context seam:** `Partitia::Ui.context`, default `:tenant` when activerecord-tenanted
+  has a current tenant other than the reserved platform one, `:platform` on a multi app's
+  apex (and the platform database), `:default` without tenanted. It reads
+  `ApplicationRecord.current_tenant`, as tenanted itself does; tenanted has no public "context"
+  API, and none is added until a second reader needs one.
+- **The generated layout is Phlex** (`app/views/layouts/application.rb`,
+  `Views::Layouts::Application < Phlex::HTML` with `Phlex::Rails::Layout`; the controller's
+  `layout -> { Views::Layouts::Application }`): the app's views and partitia-ui's are Phlex,
+  so the layout is one language with them, and the brand and head are plain Ruby. It
+  subclasses `Phlex::HTML`, not `Views::Base`, whose development comment would come before the
+  doctype (quirks mode). ERB stays a recipe option (`layout: erb`: the shell rendered in
+  Rails' stock layout), which is the ERB-host proof.
+- **RubyUI's component sources are the app's** (`app/components/ruby_ui/<name>/`), copied by
+  RubyUI's own generator through `partitia:ui:install` (only the missing ones), as RubyUI
+  intends: the app owns its look. partitia-ui ships none; it defines the top-level `RubyUI`
+  kit module so its classes load before the installer has run.
+- **The old `templates/ui.rb` and `_ui_plugin.rb` are retired** (deleted from the cnfs
+  source): they added phlex-rails, a `~/spikes` ruby_ui path and Hotwire/Tailwind wiring to any
+  app or engine, which ADR 0008 moved into partitia-ui and the app. `ui: false` in recipes is
+  gone; `ui` is an engine in `templates.partitia.engines`.
+- **No JavaScript:** the components partitia-ui uses need no Stimulus; its forms are plain
+  forms (token, `_method`), so Turbo Drive works (422 on a failed save) and so does no Turbo;
+  sign-in and sign-out carry `data-turbo="false"` (they leave for the IdP).
+- **cognito says "signed out"** (`flash[:notice]`); `cnfs new` lands sign-out on `/me`, whose
+  third state shows it.
+
+**What an agent needs to know (D9 first cut):**
+- An engine with screens (wave 4: appwork's chatter) depends on `partitia-ui` (gemspec and
+  `partitia.requires`) and follows partitia-ui's README, "Building screens":
+  - views: `app/views/<prefix>/<name>/<resource>/<action>.rb`, class
+    `<Module>::Views::<Resource>::<Action> < Partitia::Ui::View`; define `module Views` under the
+    engine's module in `lib/` and push the directory in the engine:
+    `initializer("<prefix>_<name>.views") { Rails.autoloaders.main.push_dir(root.join("app/views/<prefix>/<name>"), namespace: <Module>::Views) }`;
+  - components: `app/components/<prefix>/<name>/*.rb`, `< Partitia::Ui::Component` (Phlex, the
+    host's RubyUI kit: `Button(...)`, `Card(...)`; routes, flash, `t`, `form_for_action`);
+  - controllers inherit `::ApplicationController` (the host's layout, hence the shell) and
+    `render <Module>::Views::...new(...)` with plain values; no logic in components;
+  - navigation: `Partitia::Support.navigation.add(:main, :<id>, context: %i[default tenant],
+    label: "<prefix>_<name>.navigation.<id>", path: ->(view) { view.<engine route proxy>.<x>_path },
+    icon: "<name Partitia::Ui::Icon knows, or add one>", order: <n>)` in an engine initializer;
+  - Tailwind: `app/assets/tailwind/<engine_name>/engine.css` with
+    `@source "../../../components/<prefix>/<name>"; @source "../../../views/<prefix>/<name>";`
+    (relative to that file; `engine_name` is what `isolate_namespace` makes, e.g.
+    `appwork_chatter`), and the engine's installer adds `@import "../builds/tailwind/<engine_name>";`
+    to the app's `app/assets/tailwind/application.css` after `@import "tailwindcss";` (copy
+    `tailwind_sources` from partitia-ui's installer). tailwindcss-rails writes the builds file on
+    every build and watch; it is gitignored (absolute path);
+  - tokens: style only with the semantic classes (`bg-primary`, `text-muted-foreground`,
+    `border-border`, `bg-destructive`...); never raw colours, never a token block of your own;
+  - RubyUI components beyond partitia-ui's eight (Alert, Badge, Button, Card, Input, Link,
+    Table, Typography): the engine's installer runs `ruby_ui:component <Name>` for the missing
+    ones, as `generate_ruby_ui_components` does (it writes into `Rails.root`). One with
+    Stimulus (DropdownMenu, Dialog) brings JS into the app's `app/javascript/controllers/ruby_ui`:
+    say so in the installer's output;
+  - Turbo: the app has it (Rails 8.1, importmap); forms answer 422 on failure and redirect with
+    303 after PATCH/DELETE; anything that leaves for another origin gets `data-turbo="false"`.
+- The dummy of an engine with screens is a host: its Gemfile (not the gemspec) has
+  importmap-rails, turbo-rails, stimulus-rails and tailwindcss-rails; run its installer and
+  partitia-ui's in it and commit what they write (exclude `spec/dummy/app/components/ruby_ui`
+  from RuboCop); ignore `spec/dummy/app/assets/builds/*`. Render specs:
+  `ApplicationController.new` with an `ActionDispatch::TestRequest`, then
+  `controller.view_context.render(component)`; request specs parse with Nokogiri.
+- Phlex traps met here: a component method named `context` breaks every helper (Phlex's
+  `view_context` reads `context`); a block that returns the page as a String must go through
+  `render(block)` when something was written before it (Phlex outputs a block's return only
+  when the block wrote nothing); `Views::Base` in development writes an HTML comment first, so a
+  layout must not inherit it.
+- `cnfs smoke --login` reads `/me` as Phlex writes it: one line, `id` first
+  (`<dd id="principal" class=...>`, any element with `id="alert"`); keep those ids.
+- The generated app: `app/views/layouts/application.rb` and `/me` are written once and kept
+  when edited (stock-only replacement, as in D6); `config/initializers/partitia_ui.rb` gets a
+  marked block wiring the seams; multi's `partitia_tenanted.rb` a marked dev-only console guard.
+  `Procfile.dev` runs `tailwindcss:watch[always]`: `cnfs server` (bin/dev, foreman) often has no
+  TTY, and the watcher would exit and take the server with it.
+- `cnfs engine check` warns on ERB views in a ui gem or an appwork engine (screens are Phlex);
+  partitia has none left.
 
 ## KIV
 

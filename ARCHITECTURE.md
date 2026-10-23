@@ -158,7 +158,7 @@ An engine meets every rule, or the exception is written here with its reason.
   `cnfs engine check` enforces it (§8 headless): no file under `app/views` but `.keep` and
   `app/views/<prefix>/<name>/system/` (the one path for a plain-HTML template a system page may
   need; none needs one today), no such gem in the gemspec. `ui*` gems and appwork's engines ship
-  screens (ADR 0008 §3): there the check warns on ERB until D9.
+  screens (ADR 0008 §3), in Phlex: there the check warns on ERB views.
 - **Two exceptions, both plumbing:**
   - protocol flows (cognito's `/auth/login`, `/auth/callback`, `/auth/logout`);
   - system pages, rendered through `Partitia::Support::SystemPage`: minimal plain HTML from i18n
@@ -172,23 +172,44 @@ An engine meets every rule, or the exception is written here with its reason.
     | sign-in unavailable (the IdP can't be reached) | 503 | cognito | `partitia/cognito/sign_in_unavailable` |
 - **Screens live in `partitia-ui`:** Phlex classes using RubyUI components, with thin
   controllers calling the core's services, mounted only when the app installs it. Keep logic
-  out of components, so a toolkit change touches only the view layer.
+  out of components, so a toolkit change touches only the view layer. A screen is
+  `app/views/<prefix>/<name>/<resource>/<action>.rb`, class
+  `Partitia::Ui::Views::<Resource>::<Action> < Partitia::Ui::View` (the engine pushes that
+  directory as the `Views` namespace under its own module); components subclass
+  `Partitia::Ui::Component`. An engine with screens (appwork's) depends on partitia-ui and uses
+  the same bases.
+- **partitia-ui forces no front end** (D9): its gemspec has phlex-rails, ruby_ui (for the
+  generator) and tailwind_merge only. The app owns Tailwind (tailwindcss-rails), its JavaScript
+  setup, the RubyUI components' source (`app/components/ruby_ui`, copied by RubyUI's generator,
+  which `partitia:ui:install` runs) and the token values. A gem's classes reach the app's
+  Tailwind through tailwindcss-rails' engines support: `app/assets/tailwind/<engine_name>/engine.css`
+  holds the gem's `@source` lines, and the app's `application.css` imports
+  `../builds/tailwind/<engine_name>` (the installer adds the line).
 - **Navigation:** engines register navigation items in support's registry
   (`Partitia::Support.navigation.add(section, id, context:, label:, path:, icon:, order:,
   visible_if:)`; label an i18n key, path and `visible_if` callables taking the view) from an
   engine initializer, and ship no layouts. A shell reads
-  `navigation.items(section, context:, view:)`, filtered and sorted. partitia-ui's shell (D9)
-  renders it, and the app's layout uses or replaces the shell. partitia-ui's tenant console is
-  the first item (`:main`, `:platform`).
+  `navigation.items(section, context:, view:)`, filtered and sorted. partitia-ui's shell
+  (`Partitia::Ui::Shell`) renders `:main` and `:user` for the context, and the app's layout uses
+  or replaces it. partitia-ui's tenant console is the first item (`:main`, `:platform`).
+- **The shell** (D9) is the inside of the app's `<body>`: top bar (brand, `:main` items, user
+  menu), flash, the page. It depends on no other partitia gem: the context and the user come
+  through seams the app sets (`Partitia::Ui.context`, `.current_user`, `.user_label`,
+  `.sign_in_path`, `.sign_out_path`; `cnfs new` wires them to iam and cognito). The default
+  context is `:tenant` on a tenant's subdomain, `:platform` on a multi app's apex, `:default`
+  without tenanted. `cnfs new` writes the app's layout as a Phlex class rendering the shell
+  (`layout: erb`: Rails' ERB layout rendering it); either way the app owns it.
 - **Feature flags:** engines gate through `Partitia::Support.feature?(name, actor:)`, true until
   the app sets `Partitia::Support.feature_resolver` (flipper, typically).
 - **Looks:** components use semantic design tokens (CSS variables, shadcn names) whose values
-  the app defines.
+  the app defines. The list is partitia-ui's README's; `partitia:ui:install` writes fudge's
+  values (shadcn's neutral theme, light and `.dark`) into the app's CSS once.
 - **Engine controllers** inherit the host's `ApplicationController` unless isolation is the
   point (cognito's broker), which is then stated.
 - **Done (headless cleanup, 2026-10-23):** iam and tenanted carry no views but system pages and
-  no front-end gems; tenanted's console is partitia-ui's (`/console/tenants`, still ERB until
-  D9 makes it Phlex).
+  no front-end gems; tenanted's console is partitia-ui's (`/console/tenants`). D9's first cut
+  (2026-10-23): the console is Phlex, the shell and the installer exist, no ERB is left in a
+  partitia gem.
 
 ### 9. Services and the engine catalog
 
@@ -241,7 +262,7 @@ Gaps against the contract, from the code on 2026-10-22. These become D3's work l
 | tenanted | None for §8 (headless since 2026-10-23: console in partitia-ui, system pages plain HTML, no tailwindcss-rails). `db:migrate:global` stays in the `db:` namespace on purpose, beside activerecord-tenanted's `db:migrate:tenant`. Migration status also lists activerecord-tenanted's `development-tenant` template database |
 | iam | None for §8 (headless since 2026-10-23: no layout, no front-end gems). README's Usage and Installation are still the Rails stub |
 | cognito | Production has no issuer default and fails at the first discovery call rather than at boot (§4). |
-| ui | partitia-ui (ADR 0008): owns the tenant console (ERB, moved as is). `partitia:ui:install` is a stub that mounts the engine at `/console` (§5); D9 adds the Phlex/RubyUI setup, tokens, `@source`, the shell, and the console in Phlex |
+| ui | None for §8 (D9's first cut, 2026-10-23): the shell, the tenant console in Phlex, `partitia:ui:install` (Phlex, RubyUI, tokens, Tailwind sources). Open: the platform console's own sign-in (its guard is the app's; `cnfs new` opens it in development to local requests), authorization in `visible_if` (S1), cssbundling apps get the `@source` lines to add by hand |
 
 ## Wiring an app today
 
@@ -258,14 +279,19 @@ template does, for reading or for wiring an existing app by hand. Proven on fres
 prints what is left: production secrets, `include Partitia::Iam::Authenticatable` where
 sign-in is required; `cnfs services` registers the Authentik client (public, PKCE).
 
+**With ui** (both recipes, D9): `tailwindcss-rails` and `tailwindcss:install` first (the app's
+Tailwind), the app's layout on the shell, then `partitia:ui:install` with the others (Phlex,
+RubyUI and its components, the tokens and partitia-ui's Tailwind sources); the shell's seams
+wired to iam and cognito in `config/initializers/partitia_ui.rb`; `/me` a Phlex view.
+
 **Multi-tenant** (+ tenanted): `partitia:tenanted:install` **first**, while `database.yml` is
 still stock (it writes the global and tenant planes; support's installer then finds them
 wired), then the others as above; `db:prepare`; `Partitia::Tenanted.provision_platform!`, then a
 `Tenant` per tenant (iam seeds each tenant's account and root on creation). `acme.localhost`
 runs in acme's database; an unknown subdomain redirects to `/tenant-unknown`. The tenant
 console comes with partitia-ui (`partitia:ui:install`, `/console/tenants`, 403 until
-`platform_console_guard` is set); without it tenants are managed from the console or the
-services. Signing in on a tenant's subdomain needs no
+`platform_console_guard` is set; `cnfs new` opens it in development to local requests); without
+it tenants are managed from the Rails console or the services. Signing in on a tenant's subdomain needs no
 wiring: tenanted selects the tenant's database at the Rack layer, so cognito's callback runs
 there (D6). Where it selects none there is no sign-in: on an unknown subdomain `/auth/login`
 redirects to `/tenant-unknown`, on the apex it is a 404 (tenanted's cognito `before_sign_in`
