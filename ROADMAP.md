@@ -535,8 +535,14 @@ default).
       local requests; a real app needs the platform's entry point (the tenanted dummy's
       `/platform/login`) and a guard on a platform principal, then the shell's user menu on the
       apex
-- [ ] kitchen-sink regenerated on the shell (testbed ROADMAP), then appwork's screens in Phlex
-      (wave 4: chatter first)
+- [x] kitchen-sink regenerated on the shell (testbed ROADMAP), and appwork's chatter in Phlex
+      (wave 4, 2026-10-23: the testbed's `chat` app, a browser sign-in, Messages, live delivery to
+      a second session, `smoke --login`; appwork ROADMAP). chorus, gtd, manager, okf's screens left
+- [ ] `stylesheet_link_tag :app` (the generated layout) also links
+      `app/assets/builds/tailwind/<engine>.css`, tailwindcss-rails' engine entry files, whose
+      `@import` of an absolute gem path the browser requests and gets a 404 for (one per engine,
+      every page). Harmless (the compiled `tailwind.css` has the classes) but noisy: link
+      `"tailwind"` explicitly, or keep the builds dir out of `:app`
 - [ ] Later, as partitia's services land: screens for users and roles (S1), invitations (S2),
       audit (S4), API tokens (S5)
 - [ ] Later, for support and ui: fudge's `TableDefinition` (declarative columns, param allowlist,
@@ -630,6 +636,20 @@ Decisions (2026-10-23, the first cut):
   TTY, and the watcher would exit and take the server with it.
 - `cnfs engine check` warns on ERB views in a ui gem or an appwork engine (screens are Phlex);
   partitia has none left.
+- From wave 4 (chatter):
+  - a component and a model of the same engine share a namespace (`app/components/<prefix>/<name>`
+    and `app/models/<prefix>/<name>` are both `<Module>::*`): name components apart
+    (`MessageItem`, not `Message`);
+  - a Turbo Stream broadcast renders a component directly:
+    `Turbo::StreamsChannel.broadcast_append_to(record, target:, renderable: Component.new(...), layout: false)`
+    (synchronous; a `_later` job cannot serialize a component), and the page subscribes with
+    `include Phlex::Rails::Helpers::TurboStreamFrom` (guard on
+    `view_context.respond_to?(:turbo_stream_from)` when turbo-rails is the host's);
+  - `cnfs new` with iam includes `Partitia::Iam::Authenticatable` in the app's
+    `ApplicationController` (after `TenantResolution`), so engines' controllers inheriting it
+    and the shell know the principal on every page;
+  - a recipe can seed demo data (`seeds: <file>.rb` beside it; the testbed's `chat`);
+  - stubbing a generator's private method in a spec: inside `described_class.no_commands { }`.
 
 ## KIV
 
