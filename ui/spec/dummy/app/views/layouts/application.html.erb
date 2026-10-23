@@ -24,8 +24,9 @@
   </head>
 
   <body>
-    <main class="container mx-auto mt-28 px-5 flex">
+    <%# An ERB host: its own layout, partitia-ui's shell inside it (ADR 0008 §4) %>
+    <%= render Partitia::Ui::Shell.new(brand: "Dummy") do %>
       <%= yield %>
-    </main>
+    <% end %>
   </body>
 </html>

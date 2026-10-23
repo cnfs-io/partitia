@@ -18,8 +18,14 @@ gem "rubocop-rails-omakase", require: false
 group :development, :test do
   gem "factory_bot_rails"
   gem "rspec-rails"
-  gem "ruby_ui"
 end
+
+# spec/dummy is a host app, with the front end a Rails 8.1 app has (partitia-ui's gemspec
+# forces none of these)
+gem "importmap-rails"
+gem "turbo-rails"
+gem "stimulus-rails"
+gem "tailwindcss-rails"
 
 group :development do
   gem "ruby-lsp-rspec", require: false

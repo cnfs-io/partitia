@@ -7,6 +7,9 @@ AllCops:
     # formatting is Rails', not ours).
     - "spec/dummy/db/schema.rb"
     - "spec/dummy/db/*_schema.rb"
+    # RubyUI's component sources, copied by ruby_ui:component (partitia:ui:install): its
+    # style, kept as RubyUI ships it so a regeneration diffs clean.
+    - "spec/dummy/app/components/ruby_ui/**/*"
 
 # Overwrite or add rules to create your own house style
 #

@@ -1,21 +1,23 @@
 require "partitia/support"
-require "turbo-rails"
-require "stimulus-rails"
-require "importmap-rails"
-require "tailwindcss-rails"
 require "phlex-rails"
 
 module Partitia
   module Ui
+    # partitia-ui ships no layout, no JavaScript and no Tailwind build (ADR 0008): its
+    # screens render in the host's layout, the host's Tailwind compiles its classes
+    # (app/assets/tailwind/partitia_ui/engine.css, imported by partitia:ui:install), and the
+    # RubyUI components it uses are the host's (app/components/ruby_ui).
     class Engine < ::Rails::Engine
       isolate_namespace Partitia::Ui
 
-      # Register with partitia-support so app/components and app/views reach the host's
-      # Tailwind sources (Partitia::Support.source_paths). ARCHITECTURE §3, Q6.
+      # Register with partitia-support (ARCHITECTURE §3, Q6).
       Partitia::Support.plugins << self
 
-      config.generators do |g|
-        g.template_engine :tailwindcss
+      # Screens are Phlex classes under app/views/partitia/ui, namespace
+      # Partitia::Ui::Views (Rails autoloads app/views of no engine). Components
+      # (the shell) are under app/components, autoloaded as usual: Partitia::Ui::Shell.
+      initializer "partitia_ui.views" do
+        Rails.autoloaders.main.push_dir(root.join("app/views/partitia/ui"), namespace: Partitia::Ui::Views)
       end
 
       # The navigation contract (ADR 0008 §4): partitia-ui's screens register in

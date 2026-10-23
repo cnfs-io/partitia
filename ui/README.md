@@ -1,18 +1,169 @@
 # Partitia::Ui
-partitia's UI (ADR 0008): the operator screens over the headless core gems'
-services, their thin controllers and routes, and (D9) the default shell. An app
-that doesn't install it mounts no screens.
 
-## Usage
+partitia's UI (ADR 0008): the operator screens over the headless core gems' services, their
+thin controllers and routes, and the default shell. Phlex and RubyUI. An app that doesn't
+install it mounts no screens.
+
+partitia-ui ships no layout, no JavaScript and no Tailwind build: its screens render in the
+app's layout (usually the shell), the app's Tailwind compiles its classes, and the RubyUI
+components it uses are the app's own source.
+
+## Install
 
 ```bash
-bin/rails generate partitia:ui:install   # mounts the engine at /console (a stub until D9)
+bundle add partitia-ui            # cnfs new does this when the recipe has `ui`
+bin/rails generate partitia:ui:install
 ```
 
-### Tenant console (with partitia-tenanted)
+`cnfs new` (a recipe with `ui`) also adds tailwindcss-rails and runs `tailwindcss:install`
+first, and writes the app's layout on the shell. By hand, an app without Tailwind runs
+`bundle add tailwindcss-rails && bin/rails tailwindcss:install` first (the installer says
+so otherwise).
 
-`/console/tenants`: CRUD over `Partitia::Tenanted::Tenant`, moved from
-partitia-tenanted as it was (ERB views; D9 makes them Phlex). Drawn only when
+The installer is idempotent (a second run changes nothing; a file it wrote once is the app's
+and is never replaced) and ends by printing what is left. It:
+
+| Step | Writes |
+|---|---|
+| Mounts the engine | `mount Partitia::Ui::Engine => "/console"` in `config/routes.rb` |
+| Phlex (fudge's setup) | `config/initializers/phlex.rb` (`Views::*` in `app/views`, `Components::*` in `app/components`: top-level, ARCHITECTURE Q4), `app/components/base.rb` (`Components::Base`), `app/views/base.rb` (`Views::Base`) |
+| RubyUI | `config/initializers/ruby_ui.rb` (as `ruby_ui:install` writes it), `app/components/ruby_ui/base.rb` |
+| RubyUI components | Alert, Badge, Button, Card, Input, Link, Table, Typography into `app/components/ruby_ui/<name>/`, through RubyUI's own generator (`ruby_ui:component`), only those missing. None needs JavaScript. More: `bin/rails generate ruby_ui:component <Name>` |
+| The shell's seams | `config/initializers/partitia_ui.rb`, commented |
+| Tailwind sources | `@import "../builds/tailwind/partitia_ui";` in `app/assets/tailwind/application.css` (below) |
+| Design tokens | the token block, appended to the same file, unless it defines `--primary` already |
+
+Front end: the gemspec depends on phlex-rails, ruby_ui (for its generator) and tailwind_merge
+(which RubyUI's components require). Not on turbo, stimulus, importmap or Tailwind: the app's
+choices stay the app's. Nothing partitia-ui renders needs Stimulus. Its forms are plain HTML
+forms (the token, `_method`), so they work with Turbo Drive (a failed save answers 422) and
+without it; links and buttons that leave for the IdP (sign in, sign out) carry
+`data-turbo="false"`.
+
+### Tailwind sources
+
+The app owns its Tailwind (tailwindcss-rails 4, Tailwind v4). partitia-ui's classes reach it
+through tailwindcss-rails' engines support: the gem has
+`app/assets/tailwind/partitia_ui/engine.css` (its `@source` lines, relative to that file);
+every `tailwindcss:build` and `tailwindcss:watch` writes
+`app/assets/builds/tailwind/partitia_ui.css` in the app (gitignored, it holds this machine's
+gem path), which the app's `application.css` imports. The app's own `app/components` (the
+RubyUI sources) and `app/views` are found by Tailwind's automatic source detection.
+
+With cssbundling-rails instead (`app/assets/stylesheets/application.tailwind.css`) the
+installer adds the tokens and prints the two `@source` lines to add by hand.
+
+## The shell
+
+`Partitia::Ui::Shell` is the inside of the app's `<body>`: a top bar (brand, the `:main`
+navigation for the current context, the user menu), the flash, and the page.
+
+```ruby
+# app/views/layouts/application.rb (cnfs new's Phlex layout)
+class Views::Layouts::Application < Views::Base
+  include Phlex::Rails::Layout
+
+  def view_template
+    doctype
+    html do
+      head { ... }
+      body { render Partitia::Ui::Shell.new(brand: "Acme") { yield } }
+    end
+  end
+end
+# ApplicationController: layout -> { Views::Layouts::Application }
+```
+
+```erb
+<%# app/views/layouts/application.html.erb (an ERB layout) %>
+<body>
+  <%= render Partitia::Ui::Shell.new(brand: "Acme") do %>
+    <%= yield %>
+  <% end %>
+</body>
+```
+
+Options: `brand:` (a String, or a Phlex component rendered in its place), `home:` (where
+the brand links: a path or a callable taking the view; default the context's first `:main`
+item, else `/`), `context:` (default `Partitia::Ui.context`). To change more, subclass it and
+override a part (`brand`, `top_bar`, `main_nav`, `user_menu`, `flash_messages`, `content`),
+or write your own layout over the same registry and seams.
+
+What it renders, from where:
+
+| Part | From |
+|---|---|
+| Main navigation | `Partitia::Support.navigation.items(:main, context:, view:)`: visible items, sorted; the current one gets `aria-current="page"`. Labels are i18n keys (humanized when untranslated); icons are names `Partitia::Ui::Icon` knows |
+| User menu | `Partitia::Ui.current_user` (a principal, or nil); labelled by `Partitia::Ui.user_label`; then the `:user` items, and a sign-out button (`DELETE Partitia::Ui.sign_out_path`). Signed out: a sign-in link (`Partitia::Ui.sign_in_path`) |
+| Flash | every String in `flash`, as a RubyUI Alert (`alert`/`error` destructive); the message's element has `id="<key>"` (`#notice`, `#alert`: `cnfs smoke --login` reads `#alert`) |
+| Content | the block: the page |
+
+### Seams
+
+The shell depends on no other partitia gem. It reads the app through callables, each given
+the view (the Rails view context), set in `config/initializers/partitia_ui.rb`:
+
+| Seam | Default | cnfs new wires |
+|---|---|---|
+| `Partitia::Ui.context` | `:tenant` on a tenant's subdomain, `:platform` on the apex (and the reserved platform database) with partitia-tenanted; `:default` without it | the default |
+| `Partitia::Ui.current_user` | `view.current_user` when the controller exposes it (`Partitia::Iam::Authenticatable`'s `helper_method`) | `Partitia::Iam::Current.user` |
+| `Partitia::Ui.user_label` | `name`, else `email`, else `to_s` | the default |
+| `Partitia::Ui.sign_in_path` | none (no link) | `view.partitia_cognito.login_path` (not on a multi-tenant app's apex, where sign-in is a 404) |
+| `Partitia::Ui.sign_out_path` | none (no button) | `view.partitia_cognito.logout_path` |
+
+Navigation contexts: `:default` (an app without tenancy), `:tenant` (a tenant's subdomain),
+`:platform` (the platform console, on the apex). Sections the shell reads: `:main`, `:user`.
+
+## Building screens (partitia-ui's, and an engine's on it)
+
+- A screen is a Phlex view under `app/views/partitia/ui/<resource>/<action>.rb`, class
+  `Partitia::Ui::Views::<Resource>::<Action> < Partitia::Ui::View` (the engine makes that
+  directory the `Partitia::Ui::Views` namespace). The controller renders it:
+  `render Views::Tenants::Index.new(tenants:)`, in the host's layout.
+- Components subclass `Partitia::Ui::Component` (Phlex, the host's RubyUI kit, route and
+  flash helpers, `form_for_action`). `Partitia::Ui::View` adds `page_title` (the layout's
+  `<title>`) and `page_header`.
+- No logic in components: the controller calls the core's services and passes plain values
+  (the tenant console's controller computes each tenant's address, the view prints it).
+- Style with the semantic tokens below (`bg-primary`, `text-muted-foreground`,
+  `border-border`), never raw colours, so the app's values apply.
+- Menu items: `Partitia::Support.navigation.add(section, id, context:, label:, path:, icon:,
+  order:, visible_if:)` from an engine initializer.
+
+## Design tokens
+
+Semantic CSS variables in shadcn's names (ADR 0008 §5). The values are the app's: the
+installer appends fudge's (shadcn's neutral theme, light and `.dark`) to the app's
+`application.css` once, between `/* partitia-ui: design tokens (begin) */` and `(end)`;
+change them there. `@theme inline` maps each to Tailwind (`--color-<name>`, so `bg-primary`,
+`text-muted-foreground`; `--radius-sm|md|lg|xl` from `--radius`). Dark mode is the `.dark`
+class on an ancestor (`@custom-variant dark`).
+
+| Token | Use |
+|---|---|
+| `--background`, `--foreground` | the page and its text |
+| `--card`, `--card-foreground` | cards |
+| `--popover`, `--popover-foreground` | menus, popovers |
+| `--primary`, `--primary-foreground` | primary actions, the brand mark |
+| `--secondary`, `--secondary-foreground` | secondary actions |
+| `--muted`, `--muted-foreground` | quiet surfaces (the current nav item), secondary text |
+| `--accent`, `--accent-foreground` | hover surfaces (ghost and outline buttons) |
+| `--destructive`, `--destructive-foreground` | delete, errors, the alert flash |
+| `--border` | borders (every element's default border colour) |
+| `--input` | form control borders |
+| `--ring` | focus rings |
+| `--radius` | the corner radius the others derive from |
+| `--warning`, `--warning-foreground`, `--success`, `--success-foreground` | RubyUI's alert and badge variants |
+| `--chart-1` … `--chart-5` | charts |
+| `--sidebar`, `--sidebar-foreground`, `--sidebar-primary`, `--sidebar-primary-foreground`, `--sidebar-accent`, `--sidebar-accent-foreground`, `--sidebar-border`, `--sidebar-ring` | a sidebar layout (RubyUI's Sidebar) |
+
+partitia-ui, appwork and the app all use these names; no layer depends on another's gem for
+its looks.
+
+## Tenant console (with partitia-tenanted)
+
+`/console/tenants`: list, show, new, edit, delete over `Partitia::Tenanted::Tenant` (creating
+one provisions its database; deleting one leaves the database). Drawn only when
 partitia-tenanted is loaded. `Partitia::Ui::TenantsController` inherits the host's
 `ApplicationController`, so it renders in the host's layout, and runs
 `Partitia::Tenanted.platform_console_guard` first (403 until the app sets it).
@@ -20,25 +171,12 @@ partitia-tenanted is loaded. `Partitia::Ui::TenantsController` inherits the host
 It registers in partitia-support's navigation registry: section `:main`, context
 `:platform`, id `:tenants`, label `partitia_ui.navigation.tenants`, icon `building`.
 
-## Installation
-Add this line to your application's Gemfile:
+## Development
 
-```ruby
-gem "partitia-ui"
-```
-
-And then execute:
-```bash
-$ bundle
-```
-
-Or install it yourself as:
-```bash
-$ gem install partitia-ui
-```
-
-## Contributing
-Contribution directions go here.
+`spec/dummy` is a multi-tenant ERB host whose layout renders the shell; the installer has run
+in it (its `app/components/ruby_ui` is RubyUI's source, excluded from RuboCop). Request specs
+cover the console, `spec/components` the shell. `cd spec/dummy && bin/rails
+tailwindcss:build` before looking at it in a browser.
 
 ## License
 The gem is available as open source under the terms of the [MIT License](https://opensource.org/licenses/MIT).

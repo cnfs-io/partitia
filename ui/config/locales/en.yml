@@ -2,3 +2,44 @@ en:
   partitia_ui:
     navigation:
       tenants: "Tenants"
+    shell:
+      sign_in: "Sign in"
+      sign_out: "Sign out"
+    tenants:
+      actions: "Actions"
+      back: "All tenants"
+      cancel: "Cancel"
+      destroy: "Delete tenant"
+      destroy_confirm: "Delete this tenant? Its database is not removed."
+      edit_link: "Edit"
+      show_link: "Show"
+      attributes:
+        name: "Name"
+        subdomain: "Subdomain"
+        address: "Address"
+        handle: "Handle"
+        owner_email: "Owner email"
+      index:
+        title: "Tenants"
+        description: "Every workspace this app serves, each in its own database."
+        new: "New tenant"
+        empty_title: "No tenants yet"
+        empty: "Create one to get started: it gets its own subdomain and database."
+      show:
+        description: "A workspace and the database it lives in."
+      new:
+        title: "New tenant"
+        description: "Creating a tenant provisions its database and seeds its owner."
+        submit: "Create tenant"
+      edit:
+        title: "Edit tenant"
+        submit: "Save changes"
+      form:
+        errors:
+          one: "1 error prohibited this tenant from being saved"
+          other: "%{count} errors prohibited this tenant from being saved"
+        subdomain_hint: "The tenant's address is <subdomain>.<this host>; its database is made when you create it."
+      notices:
+        created: "Tenant was successfully created."
+        updated: "Tenant was successfully updated."
+        destroyed: "Tenant was successfully destroyed."

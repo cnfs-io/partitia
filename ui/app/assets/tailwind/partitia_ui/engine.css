@@ -1,0 +1,11 @@
+/*
+ * partitia-ui's classes, for the host's Tailwind build (ADR 0008 §5). tailwindcss-rails
+ * (4.x, its engines support) writes app/assets/builds/tailwind/partitia_ui.css in the
+ * host, importing this file by its absolute path, on every tailwindcss:build and :watch;
+ * partitia:ui:install adds `@import "../builds/tailwind/partitia_ui";` to the host's
+ * app/assets/tailwind/application.css. Paths here are relative to this file.
+ *
+ * No colours or tokens here: the host defines them (the token block the installer adds).
+ */
+@source "../../../components/partitia/ui";
+@source "../../../views/partitia/ui";
