@@ -120,9 +120,10 @@ RSpec.describe "broker sessions", type: :request do
   end
 
   describe "DELETE /auth/logout" do
-    it "drops the session and redirects to the sign-out path" do
+    it "drops the session and redirects to the sign-out path, saying so in the flash" do
       delete "/auth/logout"
       expect(response).to redirect_to("/home")
+      expect(flash[:notice]).to eq(I18n.t("partitia_cognito.sessions.signed_out"))
     end
   end
 

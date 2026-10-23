@@ -101,6 +101,8 @@ module Partitia
         instrument(:logout) do
           session.delete(Partitia::Cognito.session_key)
           logger.info { "sign-out: cleared session" }
+          # Where it lands can say so (the template's /me shows "Signed out" from it)
+          flash[:notice] = I18n.t("partitia_cognito.sessions.signed_out")
           redirect_to configured_path(Partitia::Cognito.after_sign_out_path), allow_other_host: false
         end
       end
