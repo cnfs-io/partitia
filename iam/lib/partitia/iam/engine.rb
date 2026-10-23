@@ -1,8 +1,4 @@
 require "partitia/support"
-require "turbo-rails"
-require "stimulus-rails"
-require "importmap-rails"
-require "tailwindcss-rails"
 
 module Partitia
   module Iam
@@ -10,9 +6,15 @@ module Partitia
       isolate_namespace Partitia::Iam
 
       # Register with partitia-support so this engine's db/migrate joins the shared
-      # migration-path registry the dummy app's database.yml reads
-      # (Partitia::Support.migrations_paths[:primary]). Migrations are consumed via the
-      # registry, never copied into spec/dummy. See ADR 0003 / plan 001 §2.3.
+      # migration-path registry the app's database.yml reads: the scope that
+      # collects db/migrate, Partitia::Support.migrations_paths[:primary] in a single
+      # app and [:tenant] in a multi-tenant one (partitia-tenanted registers the
+      # scopes). Migrations are consumed via the registry, never copied. See ADR
+      # 0003 / plan 001 §2.3.
+      #
+      # Headless (ADR 0008): no layout, views or front-end gems. iam has no
+      # controllers of its own; Partitia::Iam::Authenticatable is mixed into the
+      # host's controllers, which render in the host's layout.
       Partitia::Support.plugins << self
 
       # Register identity seeding into partitia-tenanted's provisioning hook — but only

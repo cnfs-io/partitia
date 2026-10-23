@@ -29,8 +29,5 @@ Gem::Specification.new do |spec|
   # Optional, detected at runtime with defined? and deliberately NOT declared:
   # partitia-tenanted (after_provision seeding, tenant account handle) and
   # partitia-dev (console shortcuts).
-  spec.add_dependency "turbo-rails"
-  spec.add_dependency "stimulus-rails"
-  spec.add_dependency "importmap-rails"
-  spec.add_dependency "tailwindcss-rails"
+  # Headless (ADR 0008): no front-end gems (turbo, stimulus, importmap, tailwind).
 end

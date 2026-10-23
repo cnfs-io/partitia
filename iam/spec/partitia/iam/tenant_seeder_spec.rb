@@ -16,13 +16,16 @@ RSpec.describe Partitia::Iam::TenantSeeder do
     expect(Partitia::Iam::Account.instance.name).to eq("Acme")
   end
 
-  it "seeds exactly one root principal from the context owner email, with a usable token" do
-    described_class.call(context(owner_email: "owner@acme.test"))
+  it "seeds exactly one root principal from the context owner email, unclaimed and with no token" do
+    seeded = described_class.call(context(owner_email: "owner@acme.test"))
 
     root = Partitia::Iam::HumanPrincipal.find_by(root: true)
+    expect(seeded).to eq(root)
     expect(root.email).to eq("owner@acme.test")
     expect(Partitia::Iam::HumanPrincipal.where(root: true).count).to eq(1)
-    expect(Partitia::Iam::HumanPrincipal.find_by_link_token(described_class.last_bootstrap_token)).to eq(root)
+    # The first-sign-in token comes from Partitia::Iam::Bootstrap, never kept in memory
+    expect(root.link_token_digest).to be_nil
+    expect(described_class).not_to respond_to(:last_bootstrap_token)
   end
 
   it "uses one code path for the platform run (name = Platform)" do

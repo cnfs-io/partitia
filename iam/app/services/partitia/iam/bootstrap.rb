@@ -28,10 +28,9 @@ module Partitia
         instrument(:call) do |event|
           root = Partitia::Iam::HumanPrincipal.find_by(root: true)
           if root.nil?
-            Partitia::Iam::TenantSeeder.call(Context.new(name, owner_email))
+            root = Partitia::Iam::TenantSeeder.call(Context.new(name, owner_email))
             event[:outcome] = "seeded"
-            next Result.new(root: Partitia::Iam::HumanPrincipal.find_by!(root: true),
-                            token: Partitia::Iam::TenantSeeder.last_bootstrap_token)
+            next Result.new(root: root, token: root.issue_link_token!)
           end
 
           if root.identity_links.exists?

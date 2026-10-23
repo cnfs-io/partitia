@@ -8,23 +8,18 @@ module Partitia
     # ONE code path for both planes (ADR 0003 §2): `context` responds to #name and
     # #owner_email — a Tenant for tenant provisioning, Partitia::Tenanted's platform
     # struct for the reserved-database run. Both seed the Account singleton plus a
-    # root principal (the tenant owner / the platform owner) with a bootstrap
-    # token. A raise propagates and aborts provisioning (deliberate).
+    # root principal (the tenant owner / the platform owner), unclaimed and with
+    # no link token: root's first-sign-in token comes from Partitia::Iam::Bootstrap
+    # (`bin/rails partitia:iam:bootstrap`), the one place a plaintext token is
+    # handed out. A raise propagates and aborts provisioning (deliberate).
     class TenantSeeder
       include Partitia::Support::Instrumentable
       include Partitia::Support::Logging
 
       class << self
-        # Surfaces the most recently issued root bootstrap token to the
-        # provisioning caller. Provisioning runs synchronously inside
-        # create_tenant, so the caller reads this immediately afterward.
-        # Spike-simple: a concurrent provisioner would race here — swap for a
-        # per-call sink if that ever becomes real.
-        attr_accessor :last_bootstrap_token
-
         # Provisioning-hook span (iam.tenant_seeder.seed): seeds the Account
         # singleton + root principal into a freshly provisioned database. Nests
-        # under partitia_tenanted.provisioning.run.
+        # under partitia_tenanted.provisioning.run. Returns the root principal.
         def call(context)
           instrument(:seed, account: context.name) do
             Partitia::Iam::Account.instance(name: context.name)
@@ -34,9 +29,9 @@ module Partitia
               name: context.owner_email,
               email: context.owner_email
             )
-            self.last_bootstrap_token = root.issue_link_token!
             # Account name is fine; log the root id, not the seeded email.
             logger.info { "seed: account=#{context.name} root principal seeded id=#{root.id}" }
+            root
           rescue => e
             # A raise aborts provisioning (deliberate) — leave a line before it
             # propagates. Class only; the message may carry the seeded email.

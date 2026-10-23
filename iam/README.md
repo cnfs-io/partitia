@@ -1,5 +1,12 @@
 # Partitia::Iam
-Short description and motivation.
+Identity for partitia apps: accounts, principals (human and machine), credentials,
+identity links to an IdP, and the root principal's bootstrap.
+
+Headless (ADR 0008): no screens, layouts or front-end gems. Its public surface is
+its models and services (`Resolution`, `Bootstrap`, `RootRecovery`, `TenantSeeder`)
+and the `Partitia::Iam::Authenticatable` concern, which the host mixes into its own
+controllers; they render in the host's layout. Screens over iam (users, roles) are
+partitia-ui's.
 
 ## Usage
 How to use my plugin.
@@ -82,9 +89,9 @@ with the Account and root, as tenants are. A locked-out root:
 When partitia-tenanted is loaded, iam's engine appends `TenantSeeder` to
 `Partitia::Tenanted.after_provision`. Each provisioning run then seeds, inside the
 new database, the `Account` singleton (named for the tenant) and a root
-`HumanPrincipal` for the context's `owner_email`, and issues that root a bootstrap
-link token (`Partitia::Iam::TenantSeeder.last_bootstrap_token`). The root redeems
-the token with an `:invite_only` sign-in. This runs for
+`HumanPrincipal` for the context's `owner_email`, unclaimed and with no link token:
+root's first-sign-in token comes from `bin/rails partitia:iam:bootstrap TENANT=<subdomain>`
+(`Partitia::Iam::Bootstrap`), redeemed with an `:invite_only` sign-in. This runs for
 `Partitia::Tenanted::Tenant.create!` (each tenant database) and for
 `Partitia::Tenanted.provision_platform!(owner_email:)` (the reserved platform
 database). If seeding raises, provisioning is aborted and the tenant is not created.
