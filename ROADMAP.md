@@ -302,7 +302,14 @@ in Authentik since, use yours.
 - Authentik `fullmatch`es regex redirect URIs; the hook still stores `^(?:…)$`. A `redirect_uri`
   that matches nothing (another port or host) is a 400 "Redirect URI Error" at authorize.
 - `/me` (from the template, app-owned, tiny ERB until D9) is where cognito lands after sign-in
-  (`after_sign_in_path`); it shows the principal and the database it was read from.
+  (`after_sign_in_path`) and after a failed one (`after_failure_path`, the reason in
+  `flash[:alert]`, shown as `<p id="alert">`; `cnfs smoke --login` reports it); it shows the
+  principal and the database it was read from. The template replaces `/me`'s files only while
+  they are a version it wrote, so re-applying is idempotent and keeps an app's edits.
+- Remote browser: `CNFS_HOST=<server IP>` for `cnfs services`, `server`, `smoke`, `bootstrap`.
+  Authentik derives the issuer from the request's `Host`, so the app's back channel (discovery,
+  token, JWKS) must use the browser's host too: off localhost, `cnfs services` writes `issuer:`
+  into `config/partitia_cognito.local.yml` (flat; `--down`, or a run on localhost, removes it).
 - `curl` 8.x resolves `*.localhost` to loopback by itself; no `--resolve` needed.
 - Don't edit the `cnfs` script while a `cnfs` command runs: bash reads the script as it goes
   (a `cnfs new` died after `rails new` finished when the file changed under it).
@@ -348,14 +355,24 @@ redirected to `localhost` (the issuer and the registered callback both say local
 today: `ssh -N -L 3000:localhost:3000 -L 9000:localhost:9000 -L 8080:localhost:8080 -L
 8000:localhost:8000 <server>`, then use localhost in the remote browser (`*.localhost` too).
 
-- [ ] `CNFS_HOST` (default `localhost`): `cnfs services` registers
+- [x] `CNFS_HOST` (default `localhost`): `cnfs services` registers
       `http://$CNFS_HOST:<port><mount>/callback` and the issuer `http://$CNFS_HOST:9000/…` (the
       authentik hook takes a `host=` setting instead of hard-coding localhost in ISSUER; stack),
       the app gets the issuer from `config/partitia_cognito.local.yml`; `cnfs server` and
-      `cnfs smoke` use the same host
+      `cnfs smoke` use the same host. Proven 2026-10-23: a fresh single app with
+      `CNFS_HOST=172.31.16.185`, `cnfs smoke --login` signed in with app and Authentik both on the
+      IP (the identity link's `iss` is the IP issuer)
+- [x] `partitia:iam:bootstrap` prints `LOGIN_URL=<app URL><mount>/login?link_token=…` while root
+      is unclaimed (`URL=` env, else `http://localhost:3000` or `http://<tenant>.localhost:3000`);
+      `cnfs bootstrap [app] [--tenant T] [--url U]` runs it with `URL` from `CNFS_HOST`/`CNFS_PORT`
+- [x] A failed sign-in shows its reason: cognito's `after_failure_path` (default
+      `after_sign_out_path`); the template sets it to `/me`, whose tiny ERB renders
+      `flash[:alert]`/`flash[:notice]` (and "Not signed in" instead of bouncing to the IdP when
+      there is an alert). Real screens are partitia-ui's (D9)
 - [ ] Multi-tenant over an IP: wildcard DNS for tenant subdomains (`acme.<ip>.sslip.io`, or a
       dnsmasq wildcard from pdt's `dnsmasq` pcm container); check tenanted's subdomain resolver
-      against it
+      against it. Today `cnfs services` registers no tenant callback regex unless `CNFS_HOST` is
+      `localhost` (it says so in the row), and `cnfs bootstrap --tenant` refuses an IP host
 
 Headless core (ADR 0008), small, after the pause:
 

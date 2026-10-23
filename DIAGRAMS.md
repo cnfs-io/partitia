@@ -120,7 +120,7 @@ sequenceDiagram
     I->>DB: link identity to root, consume token
   else unknown (policy invite_only)
     I-->>C: failure unknown_identity
-    C-->>B: 302 after_sign_out_path + flash
+    C-->>B: 302 after_failure_path (/me) + flash
   end
   I-->>C: success(principal)
   C->>C: reset_session, session[:partitia_iam_user_id] = principal.id
@@ -399,7 +399,7 @@ installer is idempotent, so `cnfs template apply partitia` in the app runs the s
 flowchart TB
   subgraph svc["cnfs services"]
     probe["bin/rails runner -e development<br/>gems with metadata partitia.services,<br/>slug, cognito issuer + client_id, tenanted?"]
-    ak["authentik (partitia-cognito)<br/>pcm provision authentik --as cnfs/#lt;slug#gt;<br/>redirect=localhost:3000/auth/callback,<br/>redirect_regex for *.localhost (multi)"]
+    ak["authentik (partitia-cognito)<br/>pcm provision authentik --as cnfs/#lt;slug#gt;<br/>redirect=CNFS_HOST:3000/auth/callback, host=CNFS_HOST,<br/>redirect_regex for *.localhost (multi, localhost only)<br/>off localhost: issuer into partitia_cognito.local.yml"]
     gt["glitchtip (partitia-telemetry)<br/>pcm provision glitchtip org=partitia project=#lt;slug#gt;<br/>prints DSN"]
     tel["telemetry (partitia-telemetry)<br/>no hook: GRAFANA_DASHBOARDS_DIR<br/>in pcm's containers/telemetry/local.env"]
     cmp["compare ISSUER, CLIENT_ID with the app's config<br/>(public client: no secret stored)"]
