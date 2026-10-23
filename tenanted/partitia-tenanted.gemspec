@@ -22,6 +22,16 @@ Gem::Specification.new do |spec|
   spec.metadata["source_code_uri"] = "TODO: Put your gem's public repo URL here."
   spec.metadata["changelog_uri"] = "TODO: Put your gem's CHANGELOG.md URL here."
 
+  # The engine catalog (partitia ARCHITECTURE §9), read by cnfs's recipe resolver and
+  # `cnfs engine list`: what this engine needs (gem names), the apps it fits (single, multi,
+  # any), where its tables go in a multi-tenant app, what it provides (tags), which installers
+  # run before its own, and a note. Lists are space-separated; a missing key is none.
+  spec.metadata["partitia.requires"] = "partitia-support"
+  spec.metadata["partitia.tenancy"] = "multi"
+  spec.metadata["partitia.tables"] = "global"
+  spec.metadata["partitia.provides"] = "tenancy tenant-resolution tenant-provisioning platform-database"
+  spec.metadata["partitia.notes"] = "Makes the app multi-tenant: its installer rewrites a stock database.yml, so it runs first"
+
   spec.required_ruby_version = ">= 3.2.0"
 
   spec.files = Dir.chdir(File.expand_path(__dir__)) do

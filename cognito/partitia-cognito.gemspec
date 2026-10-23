@@ -18,6 +18,17 @@ Gem::Specification.new do |spec|
   spec.metadata["homepage_uri"] = spec.homepage
   spec.metadata["source_code_uri"] = "TODO: Put your gem's public repo URL here."
   spec.metadata["changelog_uri"] = "TODO: Put your gem's CHANGELOG.md URL here."
+
+  # The engine catalog (partitia ARCHITECTURE §9), read by cnfs's recipe resolver and
+  # `cnfs engine list`: what this engine needs (gem names), the apps it fits (single, multi,
+  # any), where its tables go in a multi-tenant app, what it provides (tags), which installers
+  # run before its own, and a note. Lists are space-separated; a missing key is none.
+  spec.metadata["partitia.requires"] = "partitia-support"
+  spec.metadata["partitia.tenancy"] = "any"
+  spec.metadata["partitia.tables"] = "none"
+  spec.metadata["partitia.provides"] = "sign-in oidc"
+  spec.metadata["partitia.install_after"] = "partitia-iam"
+  spec.metadata["partitia.notes"] = "Its installer points identity_resolver at partitia-iam; without iam the host sets it"
   # The pcm service this engine needs (ARCHITECTURE §9): `pcm up authentik`.
   spec.metadata["partitia.services"] = "authentik"
 

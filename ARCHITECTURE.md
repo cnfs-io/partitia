@@ -70,7 +70,8 @@ An engine meets every rule, or the exception is written here with its reason.
 - An engine with screens adds its menu items to `Partitia::Support.navigation` from an engine
   initializer (§8).
 - **Exempt: dev** (Q1). It is console tooling, loaded only by `rails console`: no registration,
-  config, install generator, tenancy or services (§3–§6, §9). Engines still add their console
+  config, install generator, tenancy or services (§3–§6, §9's services; it is in §9's catalog,
+  `groups: development test`, no installer). Engines still add their console
   helpers to it (`Partitia::Dev.console`, behind `defined?(Partitia::Dev)`); the earlier apps
   were driven mostly from the console, so helpers like switching tenant are worth the most.
 
@@ -152,8 +153,12 @@ An engine meets every rule, or the exception is written here with its reason.
 ### 8. Views (ADR 0008)
 
 - **Core engines are headless:** no screens, no layouts, no front-end gem dependencies (turbo,
-  stimulus, importmap, tailwind). Their public surface is their services, query objects,
-  middleware and seams.
+  stimulus, importmap, tailwind, jsbundling, cssbundling). Their public surface is their services,
+  query objects, middleware and seams. Core is every partitia gem whose dir isn't `ui*`;
+  `cnfs engine check` enforces it (§8 headless): no file under `app/views` but `.keep` and
+  `app/views/<prefix>/<name>/system/` (the one path for a plain-HTML template a system page may
+  need; none needs one today), no such gem in the gemspec. `ui*` gems and appwork's engines ship
+  screens (ADR 0008 §3): there the check warns on ERB until D9.
 - **Two exceptions, both plumbing:**
   - protocol flows (cognito's `/auth/login`, `/auth/callback`, `/auth/logout`);
   - system pages, rendered through `Partitia::Support::SystemPage`: minimal plain HTML from i18n
@@ -185,11 +190,37 @@ An engine meets every rule, or the exception is written here with its reason.
   no front-end gems; tenanted's console is partitia-ui's (`/console/tenants`, still ERB until
   D9 makes it Phlex).
 
-### 9. Services
+### 9. Services and the engine catalog
 
 - An engine that needs an external service names the pcm service in its gemspec metadata
   (`spec.metadata["partitia.services"] = "telemetry"`), so `cnfs services` can start what an app
   needs.
+- **The engine catalog** (D6.5): every engine, partitia's and appwork's, describes itself in the
+  same metadata, so a recipe names only the engines it asks for and the resolver (`cnfs new`'s
+  partitia template, through `~/.config/rails/catalog.rb`) works out the rest. These keys are a
+  published contract: `cnfs engine list --json` and the recipe builder read them. Add keys
+  freely; renaming or removing one breaks its readers. Values are strings (RubyGems metadata);
+  lists are space-separated; a missing key is none (`partitia.tenancy` excepted: without it the
+  gem is not in the catalog).
+
+  | Key | Value | Meaning |
+  |---|---|---|
+  | `partitia.requires` | gem names | Engines this one needs in the app. The resolver adds them (transitively) and bundles and installs them. Covers every `partitia-*`/`appwork-*` runtime dependency in the gemspec (`cnfs engine check` §9); optional integrations (`defined?`, §2) stay out |
+  | `partitia.tenancy` | `single`, `multi` or `any` | The apps it fits. `multi`: only in a multi-tenant app (tenanted). A recipe's `tenancy:` (or the one inferred: multi when an engine is `multi`) must fit every engine |
+  | `partitia.tables` | `tenant`, `global`, `none` | Where its tables go in a multi-tenant app: `db/migrate` is the tenant plane (every tenant database, the platform's included; the app's primary in a single-tenant app), `db/global_migrate` the global one (§6). `cnfs engine check` compares it with the gem's `db/` |
+  | `partitia.provides` | tags | What it gives an app, free-form, for people and the recipe builder. One tag is read: `tenancy` (the engine `tenancy: multi` brings in) |
+  | `partitia.install_after` | gem names | Engines whose installer runs before its own when both are in the app (an ordering, not a requirement). support's says `partitia-tenanted` (tenanted's installer rewrites a stock `database.yml`) |
+  | `partitia.groups` | Bundler groups | Its Gemfile line's groups (dev: `development test`); none is the default group |
+  | `partitia.notes` | one line | What to know before choosing it (a gap, a seam the host must fill) |
+  | `partitia.services` | pcm services | Above |
+
+  The installer is `<prefix>:<dir>:install` when the gem has
+  `lib/generators/<prefix>/<dir>/install/install_generator.rb` (dev has none, Q1). Install order:
+  topological, an engine after its `install_after` and after what it requires, unless the
+  required engine installs after it (`install_after` wins: tenanted requires support, support
+  installs after tenanted); ties keep the recipe's order; a cycle fails `cnfs new` and names it.
+  The catalog is every gem-local-linked `partitia-*` and `appwork-*` gem (`cnfs engine list`).
+  Today's values: `cnfs engine list`; the reasons: each gemspec's comment and the ROADMAP's D6.5.
 
 ### 10. Tests and CI
 
@@ -205,7 +236,7 @@ Gaps against the contract, from the code on 2026-10-22. These become D3's work l
 | Engine | Gaps |
 |---|---|
 | support | None (D3 done). A railtie, not an engine, so §3, §6 and §8 don't apply |
-| dev | Exempt from §3–§6 and §9 (Q1). Has specs now. No public `Partitia::Dev.reset!` |
+| dev | Exempt from §3–§6 and §9's services (Q1); in the catalog. Has specs now. No public `Partitia::Dev.reset!` |
 | telemetry | None (D4 done): installed into fresh apps; `cnfs services` provisions GlitchTip and stores the DSN; traces and errors proven end to end (`cnfs smoke`) |
 | tenanted | None for §8 (headless since 2026-10-23: console in partitia-ui, system pages plain HTML, no tailwindcss-rails). `db:migrate:global` stays in the `db:` namespace on purpose, beside activerecord-tenanted's `db:migrate:tenant`. Migration status also lists activerecord-tenanted's `development-tenant` template database |
 | iam | None for §8 (headless since 2026-10-23: no layout, no front-end gems). README's Usage and Installation are still the Rails stub |
