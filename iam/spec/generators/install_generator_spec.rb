@@ -69,4 +69,11 @@ RSpec.describe Partitia::Iam::Generators::InstallGenerator do
                               "include Partitia::Iam::Authenticatable",
                               "before_action :require_authentication", "PARTITIA_URN_PARTITION")
   end
+
+  it "points the first sign-in at cnfs bootstrap and LOGIN_URL" do
+    output = run_generator
+
+    expect(output).to include("cnfs bootstrap", "LOGIN_URL", "partitia:iam:bootstrap", "URL=<app URL>")
+    expect(output).not_to include("link_token=<it>")
+  end
 end
