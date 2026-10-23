@@ -130,21 +130,17 @@ module Partitia
       # The IdP can't be reached: a 503, not a failed-sign-in redirect (a retry
       # can't help until the IdP is back). The message names the issuer host only.
       #
-      # Deliberately an inline minimal HTML string, not an ERB template: engine
-      # views become Phlex in D5, and this page moves there with them.
+      # A system page (ADR 0008): plain HTML from i18n, no layout. The host
+      # replaces it with app/views/partitia/cognito/sign_in_unavailable.html.erb
+      # (rendered with layout: false; locals title, message).
       def idp_unavailable(error)
         logger.warn { "sign-in unavailable: #{error.message}" }
-        message = I18n.t("partitia_cognito.sessions.unavailable")
-        respond_to do |format|
-          format.html do
-            render status: :service_unavailable, html: <<~HTML.html_safe # rubocop:disable Rails/OutputSafety
-              <!DOCTYPE html>
-              <html><head><meta charset="utf-8"><title>Sign-in unavailable</title></head>
-              <body><h1>Sign-in unavailable</h1><p>#{ERB::Util.html_escape(message)}</p></body></html>
-            HTML
-          end
-          format.any { render status: :service_unavailable, plain: message, content_type: "text/plain" }
-        end
+        Partitia::Support::SystemPage.render(
+          self, "partitia/cognito/sign_in_unavailable",
+          status: :service_unavailable,
+          title: I18n.t("partitia_cognito.sessions.unavailable_title"),
+          message: I18n.t("partitia_cognito.sessions.unavailable")
+        )
       end
 
       def fail_flow(reason)

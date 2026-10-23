@@ -1,6 +1,7 @@
 en:
   partitia_cognito:
     sessions:
+      unavailable_title: "Sign-in unavailable"
       unavailable: "Sign-in is unavailable: the identity provider can't be reached."
       failures:
         default: "Sign-in could not be completed. Please try again."

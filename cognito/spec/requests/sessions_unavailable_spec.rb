@@ -1,4 +1,5 @@
 require "rails_helper"
+require "tmpdir"
 
 # When the IdP can't be reached (Authentik down, DNS, TLS, timeout, a non-200
 # discovery), sign-in answers a plain 503 instead of a bare 500. Token
@@ -37,6 +38,33 @@ RSpec.describe "broker sessions when the IdP is unreachable", :logs, type: :requ
         expect(response.media_type).to eq("text/html")
         expect(response.body).to include(ERB::Util.html_escape(message))
       end
+    end
+
+    it "is a plain page: no layout, no stylesheet" do
+      stub_request(:get, discovery_url).to_raise(Errno::ECONNREFUSED)
+
+      get "/auth/login", headers: { "Accept" => "text/html" }
+
+      expect(response.body).to start_with("<!DOCTYPE html>")
+      expect(response.body).to include("<title>Sign-in unavailable</title>", "<h1>Sign-in unavailable</h1>")
+      expect(response.body).not_to include("<link", "<script", "class=")
+    end
+
+    it "renders the host's view at partitia/cognito/sign_in_unavailable, without a layout" do
+      stub_request(:get, discovery_url).to_raise(Errno::ECONNREFUSED)
+
+      Dir.mktmpdir do |dir|
+        FileUtils.mkdir_p(File.join(dir, "partitia/cognito"))
+        File.write(File.join(dir, "partitia/cognito/sign_in_unavailable.html.erb"), "<p>host: <%= title %>: <%= message %></p>")
+        original = ActionController::Base.view_paths
+        ActionController::Base.prepend_view_path(dir)
+        get "/auth/login", headers: { "Accept" => "text/html" }
+      ensure
+        ActionController::Base.view_paths = original
+      end
+
+      expect(response).to have_http_status(:service_unavailable)
+      expect(response.body).to eq("<p>host: Sign-in unavailable: #{ERB::Util.html_escape(message)}</p>")
     end
 
     it "falls back to plain text for a non-HTML client" do

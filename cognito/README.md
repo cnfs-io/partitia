@@ -80,7 +80,11 @@ When the IdP can't be reached (connection refused, timeout, DNS, TLS, a non-200
 discovery or JWKS response), `/auth/login` and `/auth/callback` answer **503** with a
 plain "identity provider can't be reached" page (text for non-HTML clients), log a
 warning with the issuer host, and record `outcome: "idp_unavailable"`. Token
-verification failures still redirect with a flash.
+verification failures still redirect with a flash. The page is a system page (ADR
+0008): plain HTML from i18n (`partitia_cognito.sessions.unavailable_title`,
+`.unavailable`), no layout. The host replaces it with
+`app/views/partitia/cognito/sign_in_unavailable.html.erb`, rendered with
+`layout: false` and the locals `title` and `message`.
 
 ## With partitia-iam
 
