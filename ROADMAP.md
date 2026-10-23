@@ -506,6 +506,20 @@ capabilities go to anfs as `anfs report` feature requests.
       pcm service (e.g. Garage or MinIO)
 - [ ] **S8 Tenant data lifecycle:** export, deletion (GDPR) and backup per tenant (one database
       per tenant makes this cheap)
+- [ ] **S9 The anfs event bus (wait for anfs agents/05):** a gem that plugs apps into the anfs
+      bus. The bus carries strict CloudEvents 1.0 and is live on this host: a per-space JSONL
+      spool, shipped by anfsd into NATS + JetStream on 127.0.0.1:47222.
+      - Outbound: an ActiveSupport::Notifications subscriber; compare Rails 8.1's structured
+        `Rails.event` first. It forwards an allow-list of domain events, never the firehose, e.g.
+        `filed.report.partitia` → `io.cnfs.partitia.report.filed`, with the payload reduced to
+        allow-listed keys.
+      - Sink in dev: append to the spool `~/.local/state/anfs/events/<space-id>/YYYY-MM.jsonl`,
+        one event per line, under 4 KB, as a single append. In prod: NATS (or Postgres).
+      - Inbound: a consumer process subscribes on NATS and turns events into jobs (with S3).
+      - Design: `~/spaces/anfs-dev/docs/AGENT-NATIVE.md` ("Plugging in"). agents/05 will define
+        the profile, the `io.cnfs.*` namespace and conformance examples to build against; until
+        then the profile is in anfs-dev's `units/agents/01-events/plan.md`. Don't build before
+        agents/05 lands. S4 (audit) can feed from the same allow-list.
 
 Left to apps: billing; feature flags through flipper (appwork ROADMAP).
 
