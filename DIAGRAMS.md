@@ -357,41 +357,54 @@ flowchart TB
 ## 6. The developer toolchain
 
 `cnfs` is a bash CLI in the cnfs anfs source (`packages/rails/home/.local/bin/cnfs`).
-It drives `rails new` with the templates in `~/.config/rails`, and pcm for the services.
+It drives `rails new` with the templates in `~/.config/rails`, and pcm for the services. The
+engine catalog and the recipe resolver are Ruby, `~/.config/rails/catalog.rb`: the partitia
+template requires it, and `cnfs engine list` runs it.
 
-### `cnfs new [single|multi] <name>`
+### `cnfs new <recipe> <name>`
 
 ```mermaid
 flowchart TB
   dev(["cnfs new multi diag"])
-  cli["cnfs: recipe = CNFS_APPS_HOME/multi.yml,<br/>else ~/.config/rails/recipes/multi.yml"]
+  cli["cnfs: recipe = the first multi.yml in<br/>CNFS_RECIPES_PATH (e.g. testbed/recipes),<br/>CNFS_APPS_HOME, ~/.config/rails/recipes"]
   rn["CNFS_RECIPE=... rails new diag<br/>(railsrc: -m new.rb, which applies main.rb)"]
   main["main.rb, strict: partitia.yml, then the recipe,<br/>then diag.yml beside the app<br/>templates dev (pry, rspec, ruby-lsp) and partitia, ui off"]
-  ptrb["partitia.rb<br/>every engine linked by gem-local? (RUBY_LOCAL_GEMS_HOME)<br/>Gemfile: gem partitia-#lt;engine#gt;,<br/>path: partitia_gems/partitia-#lt;engine#gt;<br/>writes partitia.yml, gitignores /config/*.local.yml"]
+
+  subgraph resolve["resolver (catalog.rb)"]
+    direction TB
+    cat["the catalog: the gem-local-linked partitia and appwork gems,<br/>gemspec metadata partitia.requires, .tenancy, .tables,<br/>.provides, .install_after, .groups (cnfs engine list)"]
+    asked["the recipe's engines (asked for), tenancy: single|multi"]
+    req["adds what they require, transitively<br/>(tenancy: multi brings the engine that provides tenancy)"]
+    ten["tenancy fits every engine?<br/>(a single app can't have a multi-only engine)"]
+    ord["install order: topological over install_after and requires<br/>(install_after wins: support after tenanted); ties in recipe order;<br/>a cycle fails, naming it"]
+    asked --> req --> ten --> ord
+    cat --> req
+  end
+
+  ptrb["Gemfile: gem #lt;gem#gt;, path: partitia_gems/#lt;gem#gt;<br/>(partitia.groups: dev in development, test)<br/>writes partitia.yml, gitignores /config/*.local.yml"]
   bundle["bundle install"]
 
-  dev --> cli --> rn --> main --> ptrb --> bundle
+  dev --> cli --> rn --> main --> asked
+  ord --> ptrb --> bundle
 
   subgraph after["after_bundle"]
     direction TB
-    g1["partitia:tenanted:install<br/>(multi only, first: database.yml still stock)"]
-    g2["partitia:support:install"]
-    g3["partitia:telemetry:install<br/>bundle add OTel SDK, sentry-rails"]
-    g4["partitia:iam:install"]
-    g5["partitia:cognito:install<br/>mount /auth, partitia_cognito.yml"]
+    g["each installer, #lt;prefix#gt;:#lt;dir#gt;:install, in that order<br/>multi: partitia:tenanted (first: database.yml still stock),<br/>support, telemetry, iam, cognito<br/>(+ ui, appwork:okf, chorus, gtd, manager, chatter in kitchen-sink)"]
     me["/me page (iam + cognito)"]
     prep["db:prepare"]
-    seed["db/seeds.rb + db:seed (multi only)<br/>provision_platform!, Tenant acme"]
+    seed["db/seeds.rb + db:seed (with tenanted)<br/>provision_platform!, Tenant acme"]
     note["prints how the first sign-in goes"]
-    g1 --> g2 --> g3 --> g4 --> g5 --> me --> prep --> seed --> note
+    g --> me --> prep --> seed --> note
   end
 
-  bundle --> g1
+  bundle --> g
   note --> commit["new.rb: git add, commit"]
 ```
 
-dev has no installer (Q1). In a single app the tenanted and seed steps are skipped. Every
-installer is idempotent, so `cnfs template apply partitia` in the app runs the same steps again.
+dev has no installer (Q1). In a single app the seed step is skipped. Every installer is
+idempotent, so `cnfs template apply partitia` in the app (which reads the recipe the app recorded
+in `partitia.yml`) resolves and runs the same steps again. `ruby ~/.config/rails/catalog.rb
+resolve [--tenancy multi] <engine>...` prints a resolution without making an app.
 
 ### `cnfs services`, `cnfs server`, `cnfs smoke`
 
