@@ -152,10 +152,10 @@ module Partitia
           "partitia_cognito.sessions.failures.#{reason}",
           default: I18n.t("partitia_cognito.sessions.failures.default")
         )
-        redirect_to configured_path(Partitia::Cognito.after_sign_out_path), allow_other_host: false
+        redirect_to configured_path(Partitia::Cognito.after_failure_path), allow_other_host: false
       end
 
-      # after_sign_in_path / after_sign_out_path may be a string or a callable
+      # after_sign_in_path / after_sign_out_path / after_failure_path may be a string or a callable
       # evaluated in controller context.
       def configured_path(path)
         path.respond_to?(:call) ? instance_exec(&path) : path

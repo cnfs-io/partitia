@@ -70,7 +70,9 @@ client ID `<app-slug>`; redirect URI `http://localhost:3000/auth/callback`.
 
 Module slots (callables, not config): `identity_resolver` and `provider` raise
 `ConfigurationError` when unset; `policy_resolver` defaults to `:invite_only`;
-`session_key`, `after_sign_in_path`, `after_sign_out_path`; `before_sign_in`, a
+`session_key`, `after_sign_in_path`, `after_sign_out_path`, `after_failure_path`
+(where a failed sign-in lands with the reason in `flash[:alert]`; default
+`after_sign_out_path`); `before_sign_in`, a
 list of callables run in the controller before `/auth/login` and `/auth/callback`
 (one that redirects or renders stops the sign-in before the IdP; empty by default).
 

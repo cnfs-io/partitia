@@ -70,9 +70,12 @@ Partitia::Cognito.identity_resolver = ->(assertion, policy, link_token) {
 # --- Redirect targets (optional) ------------------------------------------
 #
 # Where to land after sign-in / sign-out. A string or a callable evaluated in
-# controller context. Both default to "/".
+# controller context. Both default to "/". A failed sign-in lands on
+# after_failure_path (default: after_sign_out_path) with the reason in
+# flash[:alert]: point it at a page that renders the flash.
 # Partitia::Cognito.after_sign_in_path  = "/"
 # Partitia::Cognito.after_sign_out_path = "/"
+# Partitia::Cognito.after_failure_path  = "/"
 
 # --- Session key (optional) -----------------------------------------------
 #

@@ -91,6 +91,20 @@ RSpec.describe "broker sessions", type: :request do
       expect(response.body).to include(I18n.t("partitia_cognito.sessions.failures.unknown_identity"))
     end
 
+    it "lands a failure on after_failure_path when it is set (sign-out keeps its own)" do
+      Partitia::Cognito.after_failure_path = "/me"
+      Partitia::Cognito.identity_resolver = ->(*) { FakeResult.new(false, nil, "unknown_identity") }
+
+      q = start_login
+      stub_token_endpoint(id_token: id_token(nonce: q["nonce"]))
+      get "/auth/callback", params: { code: "c", state: q["state"] }
+
+      expect(response).to redirect_to("/me")
+      expect(flash[:alert]).to eq(I18n.t("partitia_cognito.sessions.failures.unknown_identity"))
+      delete "/auth/logout"
+      expect(response).to redirect_to("/home")
+    end
+
     it "flashes a generic failure when verification fails (bad nonce), leaking nothing" do
       Partitia::Cognito.identity_resolver = ->(*) { raise "must not resolve" }
 

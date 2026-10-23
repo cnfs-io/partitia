@@ -18,7 +18,8 @@ module Partitia
 
     class << self
       attr_writer :identity_resolver, :policy_resolver, :session_key,
-                  :provider, :after_sign_in_path, :after_sign_out_path
+                  :provider, :after_sign_in_path, :after_sign_out_path,
+                  :after_failure_path
 
       # The broker↔IAM seam (ADR 0004): a callable
       # (assertion, policy, link_token) -> result, where result responds to
@@ -67,6 +68,13 @@ module Partitia
         @after_sign_out_path ||= "/"
       end
 
+      # Where a failed sign-in lands, with the reason in flash[:alert]: a page that
+      # renders the flash. Defaults to after_sign_out_path. A string or a callable
+      # evaluated in controller context.
+      def after_failure_path
+        @after_failure_path || after_sign_out_path
+      end
+
       # Optional hooks, run in order in the sessions controller's context
       # (instance_exec) before a sign-in starts (/login) and before a callback is
       # handled. One that redirects or renders ends the flow there, before any IdP
@@ -79,7 +87,7 @@ module Partitia
       # Reset all slots — for tests and re-configuration.
       def reset_configuration!
         @identity_resolver = @policy_resolver = @session_key = @provider =
-          @after_sign_in_path = @after_sign_out_path = @before_sign_in = nil
+          @after_sign_in_path = @after_sign_out_path = @after_failure_path = @before_sign_in = nil
       end
     end
   end

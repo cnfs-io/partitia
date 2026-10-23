@@ -15,6 +15,13 @@ RSpec.describe Partitia::Cognito do
       expect(described_class.after_sign_out_path).to eq("/")
     end
 
+    it "defaults the failure path to the sign-out path" do
+      described_class.after_sign_out_path = "/bye"
+      expect(described_class.after_failure_path).to eq("/bye")
+      described_class.after_failure_path = "/me"
+      expect(described_class.after_failure_path).to eq("/me")
+    end
+
     it "raises a helpful configuration error when identity_resolver is unset" do
       expect { described_class.identity_resolver }
         .to raise_error(Partitia::Cognito::ConfigurationError, /identity_resolver is not configured/)
