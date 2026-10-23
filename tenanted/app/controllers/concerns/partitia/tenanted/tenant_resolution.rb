@@ -91,9 +91,9 @@ module Partitia
       # the worst a misbehaving handler can do is produce a blank 200, never leak
       # into another tenant's context.
       #
-      # The host generator (see install) overrides this to redirect to an
-      # ejectable "unknown tenant" page, so the out-of-the-box experience is a
-      # real, editable landing/signup surface rather than plain text.
+      # The install generator's initializer sets the handler to redirect to the
+      # /tenant-unknown system page, which the host can replace with its own view
+      # (a landing/signup surface) rather than plain text.
       def tenant_not_found(tenant_name)
         handler = Partitia::Tenanted.tenant_not_found_handler
         if handler

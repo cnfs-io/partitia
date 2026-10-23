@@ -1,0 +1,11 @@
+en:
+  partitia_tenanted:
+    system:
+      tenant_unknown:
+        title: "We couldn't find that workspace"
+        message: "There's no workspace at %{name} yet."
+        message_unnamed: "That workspace doesn't exist yet."
+        link: "Go to the main site"
+      no_workspace:
+        title: "No workspace here"
+        message: "Sign in at your workspace's address (<workspace>.%{host})."

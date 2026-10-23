@@ -10,8 +10,8 @@ Gem::Specification.new do |spec|
   spec.description = "Provides the tenant layer for CNFS apps built on " \
                     "activerecord-tenanted: a global Tenant registry, tenant " \
                     "provisioning, the reserved platform database, request tenant " \
-                    "resolution, tenant-aware MVC (with eject generators) and " \
-                    "migration status across tenant databases."
+                    "resolution and migration status across tenant databases. " \
+                    "Headless: the tenant console is in partitia-ui."
   spec.license     = "MIT"
 
   # Prevent pushing this gem to RubyGems.org. To allow pushes either set the "allowed_push_host"
@@ -37,8 +37,7 @@ Gem::Specification.new do |spec|
   # that this engine registers its db/migrate path with.
   spec.add_dependency "partitia-support"
 
-  # This engine ships Tailwind-styled tenant/account views.
-  spec.add_dependency "tailwindcss-rails"
+  # Headless (ADR 0008): no front-end gems. The tenant console is partitia-ui's.
 
   # NOTE: partitia-dev is intentionally NOT a dependency. The tenant-aware Pry
   # console helpers activate only when partitia-dev happens to be loaded

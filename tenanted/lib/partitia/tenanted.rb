@@ -10,7 +10,7 @@ require "partitia/tenanted/engine"
 #   * GlobalRecord / Tenant   — the global tenant registry (shared DB)
 #   * TenantResolution        — request -> tenant concern (delegates to Resolvers)
 #   * Resolvers               — subdomain / host-hash / header strategies
-#   * Tenant registry MVC     — provided by the engine, ejectable via generators
+#   * system pages            — /tenant-unknown and the apex's no-sign-in 404
 #   * migration status       — rake task (partitia:tenanted:migrate:status)
 #   * console helpers         — contributed to partitia-dev when present
 #
@@ -62,9 +62,14 @@ module Partitia
     # nothing to sign in to, so stop before the IdP round trip:
     #
     #   * an unknown tenant: to /tenant-unknown, like the app's own routes;
-    #   * the apex (no tenant named): 404. Apex login asks for the workspace
-    #     (ADR 0003 §8); the platform's sign-in is the host's own entry point that
-    #     pins the reserved database (the dummy's /platform/login).
+    #   * the apex (no tenant named): 404, a system page (ADR 0008): plain HTML
+    #     from i18n (partitia_tenanted.system.no_workspace), which the host
+    #     overrides with app/views/partitia/tenanted/no_workspace.html.erb. Apex
+    #     login asks for the workspace (ADR 0003 §8); the platform's sign-in is the
+    #     host's own entry point that pins the reserved database (the dummy's
+    #     /platform/login).
+    NO_WORKSPACE_TEMPLATE = "partitia/tenanted/no_workspace".freeze
+
     SIGN_IN_NEEDS_DATABASE = lambda do
       next if ApplicationRecord.current_tenant.present?
 
@@ -73,8 +78,12 @@ module Partitia
         flash[:unknown_tenant] = tenant_name
         redirect_to main_app.tenant_unknown_path
       else
-        render plain: "No workspace here: sign in at your workspace's address " \
-                      "(<workspace>.#{request.host_with_port}).", status: :not_found
+        Partitia::Support::SystemPage.render(
+          self, NO_WORKSPACE_TEMPLATE,
+          status: :not_found,
+          title: I18n.t("partitia_tenanted.system.no_workspace.title"),
+          message: I18n.t("partitia_tenanted.system.no_workspace.message", host: request.host_with_port)
+        )
       end
     end
 

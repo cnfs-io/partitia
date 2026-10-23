@@ -15,12 +15,17 @@ It provides:
   only through `Partitia::Tenanted.with_platform`;
 - request → tenant resolution (subdomain by default; host map and header
   resolvers included);
-- the tenant registry UI (`/tenants`, the platform console) and the unknown-tenant
-  page (`/tenant-unknown`), both ejectable;
+- the unknown-tenant system page (`/tenant-unknown`) and the apex's no-sign-in 404;
+- the platform console's access seam (`Partitia::Tenanted.platform_console_guard`);
 - migration status across the global, platform and tenant databases.
 
-The engine is not isolated: it draws `/tenants` and `/tenant-unknown` into the
-app's routes, and the app subclasses its controllers.
+Headless (ADR 0008): no screens, layouts or front-end gems. The tenant console
+(`/tenants`, screens over `Partitia::Tenanted::Tenant`) is partitia-ui's, mounted
+only when the app installs partitia-ui. Without it, tenants are managed from the
+console or the services (`Tenant.create!`, `provision_platform!`).
+
+The engine is not isolated: it draws `/tenant-unknown` into the app's routes, and
+the app subclasses its controller.
 
 ## Install
 
@@ -48,15 +53,18 @@ The generator:
   `include Partitia::Tenanted::TenantResolution` to `ApplicationController`;
 - sets `config.action_dispatch.tld_length = 0` in development, so
   `acme.localhost` resolves to subdomain `acme`;
-- creates `TenantsController`, `TenantNotFoundController` and
-  `config/initializers/partitia_tenanted.rb` if they don't exist;
+- creates `TenantNotFoundController` and `config/initializers/partitia_tenanted.rb`
+  if they don't exist;
 - runs `db:migrate`, creating the global database;
 - prints the entry points and what is left to do.
 
 Every step is guarded: a second run changes nothing and asks nothing.
 
 The `:tenant` (`db/migrate`) and `:global` (`db/global_migrate`) migration scopes
-are registered by the engine; the app adds nothing for them.
+are registered by the engine (`Partitia::Support.register_migration_scopes`); the app
+adds nothing for them. Every tenant database, the platform's included, gets every
+`:tenant` migration (host tables too); only `with_platform`'s scope guard keeps code
+to the `partitia_iam_` tables there.
 
 ### After install
 
@@ -79,7 +87,7 @@ untenanted, and the app's own routes redirect it to `/tenant-unknown`.
 With partitia-cognito, a sign-in needs a selected database: the engine adds a
 `Partitia::Cognito.before_sign_in` hook, so `/auth/login` (and `/auth/callback`)
 on an unknown subdomain redirects to `/tenant-unknown`, and on the apex answers
-404 ("sign in at your workspace's address"), both before the IdP. The apex is
+404 ("Sign in at your workspace's address"), both before the IdP. The apex is
 not a sign-in (ADR 0003 §8: apex login asks for the workspace). The platform's
 own sign-in is a host entry point that pins the reserved database for the round
 trip, as the dummy's `/platform/login` does (`identity.rb`); its root's link
@@ -142,18 +150,20 @@ tenant ccjq42tq (acme): storage/development/ccjq42tq.sqlite3
 A database whose file doesn't exist yet is listed as `(database not created)`
 and is not created.
 
-## Customizing
+## System pages
 
-Override actions in the host controllers (`TenantsController`,
-`TenantNotFoundController`), calling `super` or replacing them.
+Both pages are plain HTML from i18n (`partitia_tenanted.system.*` in
+`config/locales/en.yml`), with no layout and no CSS (`Partitia::Support::SystemPage`).
+A client that doesn't ask for HTML gets the message as plain text.
 
-Eject views into the app, where they take precedence over the gem's:
+| Page | When | Host view that replaces it | Locals |
+|---|---|---|---|
+| unknown workspace, 404 | `/tenant-unknown`, where the not-found seam redirects | `app/views/partitia/tenanted/tenant_unknown.html.erb` | `title`, `message`, `link`, `name` |
+| no workspace here, 404 | `/auth/login` and `/auth/callback` on the apex (with partitia-cognito) | `app/views/partitia/tenanted/no_workspace.html.erb` | `title`, `message`, `link` |
 
-```bash
-bin/rails generate partitia:tenanted:views tenants
-bin/rails generate partitia:tenanted:views tenant_not_found
-bin/rails generate partitia:tenanted:views            # both
-```
+A host view is rendered with `layout: false`; it can render a layout itself. Change
+the strings by overriding the i18n keys in the app's locale files. For more than the
+page, override `#unknown` in the host's `TenantNotFoundController`.
 
 ## Console (with partitia-dev)
 

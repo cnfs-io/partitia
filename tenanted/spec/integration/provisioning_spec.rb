@@ -4,9 +4,12 @@ require "rails_helper"
 RSpec.describe "integration: provisioning & isolation", type: :request do
   before { wire_integration! }
 
-  it "seeds one Account and one root with a live token inside the tenant DB" do
+  it "seeds one Account and one unclaimed root inside the tenant DB; its token comes from the bootstrap" do
     tenant = create_tenant!(subdomain: "acme", owner_email: "root@acme.test")
-    token = last_bootstrap_token
+    ApplicationRecord.with_tenant(tenant.handle) do
+      expect(Partitia::Iam::HumanPrincipal.find_by(root: true).link_token_digest).to be_nil
+    end
+    token = bootstrap_token_for("acme")
 
     ApplicationRecord.with_tenant(tenant.handle) do
       expect(Partitia::Iam::Account.count).to eq(1)

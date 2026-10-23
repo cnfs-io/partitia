@@ -1,30 +1,38 @@
 module Partitia
   module Tenanted
-    # The landing surface for a request whose subdomain (or other resolved tenant
-    # name) does not match any registered Tenant. Served on the unknown
-    # subdomain itself.
+    # The "unknown workspace" system page (ADR 0008): where a request lands whose
+    # subdomain (or other resolved tenant name) matches no registered Tenant.
+    # Served on the unknown subdomain itself.
     #
-    # This is where the TenantResolution concern's not-found seam points by
-    # default (the install generator overrides ApplicationController#tenant_not_found
-    # to redirect here). It exists so the out-of-the-box "unknown tenant"
-    # experience is a real, editable page — point it at your signup flow, show a
-    # "claim this subdomain" form, or redirect to the bare-domain registry.
+    # The installer's tenant_not_found_handler redirects here. The page is plain
+    # HTML from i18n (partitia_tenanted.system.tenant_unknown), with no layout. To
+    # make it the app's own (point people at signup, say), place a view at
+    # app/views/partitia/tenanted/tenant_unknown.html.erb: it is rendered with
+    # layout: false and gets the locals title, message, link and name.
     #
-    # The host app gets a thin subclass via the install generator:
+    # The host gets a thin subclass via the install generator, so the route the
+    # engine draws resolves in the host namespace:
     #   class TenantNotFoundController < Partitia::Tenanted::TenantNotFoundController; end
-    # Customize by overriding #unknown (call super or replace) and/or ejecting
-    # the view with: bin/rails generate partitia:tenanted:views tenant_not_found
     class TenantNotFoundController < ::ApplicationController
+      include Partitia::Support::SystemPage
+
+      TEMPLATE = "partitia/tenanted/tenant_unknown".freeze
+
       # The not-found seam's target: resolving the (unknown) tenant here again
       # would send the request back to this page, a redirect loop.
       skip_around_action :switch_tenant, raise: false
 
-      # The resolved-but-unknown tenant name, surfaced to the view. Set by the
-      # not-found seam via flash so it survives the redirect; falls back to the
-      # request subdomain for direct visits.
+      # The resolved-but-unknown tenant name, from the not-found seam's flash (it
+      # survives the redirect), else the request's subdomain for a direct visit.
       def unknown
-        @tenant_name = flash[:unknown_tenant] || request.subdomain
-        render status: :not_found
+        name = flash[:unknown_tenant].presence || request.subdomain.presence
+        scope = "partitia_tenanted.system.tenant_unknown"
+        render_system_page TEMPLATE,
+                           status: :not_found,
+                           title: I18n.t("#{scope}.title"),
+                           message: name ? I18n.t("#{scope}.message", name: name) : I18n.t("#{scope}.message_unnamed"),
+                           link: { text: I18n.t("#{scope}.link"), href: "#{request.protocol}#{request.domain}#{request.port_string}/" },
+                           name: name
       end
     end
   end

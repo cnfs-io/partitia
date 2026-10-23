@@ -18,9 +18,11 @@
 # and copies them into the host's db/global_migrate. So a single run gathers the
 # global migrations of any CNFS gem that ships them; no per-gem invocation.
 #
-# This is the copy-in counterpart to the hardcoded `migrations_paths:
-# db/global_migrate` line the install generator writes. Hosts that instead
-# uncomment the in-place ERB in database.yml don't need this task at all.
+# The copy-in alternative to the registry: the install generator's database.yml
+# reads the engines' migrations in place
+# (`migrations_paths: <%= Partitia::Support.migrations_paths[:global] %>`), so an
+# app that keeps that line never needs this task. One that copies instead points
+# its global database at db/global_migrate and runs this.
 
 namespace :partitia do
   namespace :tenanted do

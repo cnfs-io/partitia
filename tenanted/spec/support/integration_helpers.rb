@@ -18,7 +18,7 @@ module IntegrationHelpers
   end
 
   # A tenant registry row; its after_create provisions the tenant DB and runs the
-  # seeder (Account + root + bootstrap token) inside it.
+  # seeder (Account + root) inside it.
   def create_tenant!(subdomain:, owner_email: "owner@#{subdomain}.test", name: nil)
     Partitia::Tenanted::Tenant.create!(name: name || subdomain.capitalize, subdomain: subdomain, owner_email: owner_email)
   end
@@ -32,9 +32,12 @@ module IntegrationHelpers
     end
   end
 
-  # The bootstrap token the seeder surfaced for the most recently provisioned DB.
-  def last_bootstrap_token
-    Partitia::Iam::TenantSeeder.last_bootstrap_token
+  # Root's link token for the first sign-in, as partitia:iam:bootstrap issues it:
+  # Partitia::Iam::Bootstrap inside the tenant's database.
+  def bootstrap_token_for(subdomain)
+    ApplicationRecord.with_tenant(handle_for(subdomain)) do
+      Partitia::Iam::Bootstrap.call(name: subdomain.capitalize, owner_email: "owner@#{subdomain}.test").token
+    end
   end
 
   # Drive the full OIDC round-trip and stop once the callback has run. The result

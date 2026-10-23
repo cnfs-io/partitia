@@ -40,7 +40,7 @@ RSpec.describe "sign-in where no database is selected", type: :request do
 
     get "/auth/login"
     expect(response).to have_http_status(:not_found)
-    expect(response.body).to include("sign in at your workspace's address")
+    expect(response.body).to include("Sign in at your workspace&#39;s address")
 
     get "/auth/callback", params: { code: "c", state: "s" }
     expect(response).to have_http_status(:not_found)

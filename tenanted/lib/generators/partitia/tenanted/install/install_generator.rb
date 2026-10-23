@@ -9,12 +9,12 @@ module Partitia
       #
       #   bin/rails generate partitia:tenanted:install
       #
-      # The gem provides the models, controllers, views, routes (/tenants,
-      # /tenant-unknown) and the migration scopes (the engine registers the
-      # :tenant and :global planes with Partitia::Support). This generator does the
-      # host-app edits the engine cannot: database.yml, ApplicationRecord and
-      # ApplicationController, development subdomains, the thin host controllers
-      # and the initializer.
+      # The gem provides the models, the /tenant-unknown system page and the
+      # migration scopes (the engine registers the :tenant and :global planes with
+      # Partitia::Support). It is headless (ADR 0008): the tenant console is
+      # partitia-ui's. This generator does the host-app edits the engine cannot:
+      # database.yml, ApplicationRecord and ApplicationController, development
+      # subdomains, the thin host controller and the initializer.
       #
       # Idempotent: every write is guarded, so a second run changes nothing and
       # asks nothing. database.yml is written only when it is missing or is still
@@ -25,7 +25,7 @@ module Partitia
         source_root File.expand_path("templates", __dir__)
 
         desc "Wire this app for partitia-tenanted multi-tenancy (database.yml planes, " \
-             "ApplicationRecord/Controller, host controllers, initializer)."
+             "ApplicationRecord/Controller, host controller, initializer)."
 
         DATABASE_YML = "config/database.yml".freeze
         ENVIRONMENTS = %w[development test production].freeze
@@ -85,10 +85,9 @@ module Partitia
           end
         end
 
-        # 5. Thin host controllers inheriting from the engine's, so the routes the
-        #    engine draws resolve in the host namespace and the app can override.
+        # 5. A thin host controller inheriting from the engine's, so the route the
+        #    engine draws resolves in the host namespace and the app can override.
         def create_host_controllers
-          guarded_template "tenants_controller.rb", "app/controllers/tenants_controller.rb"
           guarded_template "tenant_not_found_controller.rb", "app/controllers/tenant_not_found_controller.rb"
         end
 
@@ -110,8 +109,11 @@ module Partitia
             partitia-tenanted is installed.
 
             Entry points (drawn into your routes by the engine):
-              /tenants          tenant registry, the platform console (denied until step 1)
               /tenant-unknown   landing page for a subdomain with no tenant
+
+            The tenant console (screens over Partitia::Tenanted::Tenant) is
+            partitia-ui's: install it for /tenants. Without it, manage tenants from
+            the console or with the services (Tenant.create!, provision_platform!).
 
             Still to do:
               1. Decide who may use the platform console: set

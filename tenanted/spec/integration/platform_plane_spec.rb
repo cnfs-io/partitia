@@ -5,24 +5,26 @@ RSpec.describe "integration: platform plane", type: :request do
   before { wire_integration! }
 
   describe "the console" do
-    it "denies anonymous, allows a logged-in App Admin, and provisions through it" do
+    # The console's screens are partitia-ui's (ADR 0008); the guard seam and the
+    # provisioning service they call are this gem's, proven here.
+    it "denies anonymous, allows a logged-in App Admin, and provisions through the service" do
       provision_platform!(owner_email: "owner@platform.test")
       _admin, token = seed_app_admin!(email: "admin@platform.test")
 
       host! "example.com" # apex / bare domain
 
-      get "/tenants"
+      get "/platform-console"
       expect(response).to have_http_status(:forbidden)
 
       # App Admin authenticates AS the platform (reserved DB) via invite + token.
       oidc_login(host: "example.com", subject: "admin-sub", email: "admin@platform.test",
                  link_token: token, mode: :platform)
 
-      get "/tenants"
+      get "/platform-console"
       expect(response).to have_http_status(:ok)
 
       expect do
-        post "/tenants", params: { tenant: { name: "NewCo", subdomain: "newco", owner_email: "o@newco.test" } }
+        Partitia::Tenanted::Tenant.create!(name: "NewCo", subdomain: "newco", owner_email: "o@newco.test")
       end.to change(Partitia::Tenanted::Tenant, :count).by(1)
 
       ApplicationRecord.with_tenant(handle_for("newco")) do

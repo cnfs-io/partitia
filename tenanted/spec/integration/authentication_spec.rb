@@ -8,7 +8,7 @@ RSpec.describe "integration: authentication", type: :request do
   describe "root bootstrap (invite-only + token)" do
     it "links the seeded root, grants /dashboard, and consumes the token" do
       create_tenant!(subdomain: "acme", owner_email: "root@acme.test")
-      token = last_bootstrap_token
+      token = bootstrap_token_for("acme")
 
       oidc_login(host: "acme.example.com", subject: "root-sub", email: "root@acme.test", link_token: token)
 
@@ -25,7 +25,7 @@ RSpec.describe "integration: authentication", type: :request do
 
     it "rejects a replay of the consumed bootstrap token" do
       create_tenant!(subdomain: "acme", owner_email: "root@acme.test")
-      token = last_bootstrap_token
+      token = bootstrap_token_for("acme")
       oidc_login(host: "acme.example.com", subject: "root-sub", link_token: token)
 
       oidc_login(host: "acme.example.com", subject: "replayer", link_token: token)

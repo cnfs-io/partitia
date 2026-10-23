@@ -116,8 +116,9 @@ RSpec.describe Partitia::Tenanted::Generators::InstallGenerator do
       expect(app.join("app/controllers/application_controller.rb").read)
         .to include("include Partitia::Tenanted::TenantResolution")
       expect(app.join("config/environments/development.rb").read).to include("tld_length = 0")
-      expect(app.join("app/controllers/tenants_controller.rb")).to exist
       expect(app.join("app/controllers/tenant_not_found_controller.rb")).to exist
+      # Headless (ADR 0008): the tenant console is partitia-ui's
+      expect(app.join("app/controllers/tenants_controller.rb")).not_to exist
       expect(app.join("config/initializers/partitia_tenanted.rb").read).to include("platform_console_guard")
     end
 
@@ -136,7 +137,7 @@ RSpec.describe Partitia::Tenanted::Generators::InstallGenerator do
     it "prints the entry points and what the host still has to do" do
       _, output = run_generator
 
-      expect(output).to include("/tenants", "/tenant-unknown", "platform_console_guard",
+      expect(output).to include("/tenant-unknown", "partitia-ui", "platform_console_guard",
                                 "provision_platform!", "partitia:tenanted:migrate:status")
     end
 

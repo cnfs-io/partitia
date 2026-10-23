@@ -3,17 +3,13 @@ require "partitia/support"
 module Partitia
   module Tenanted
     class Engine < ::Rails::Engine
-      # Declare the migration scopes this gem's topology needs, replacing
-      # partitia-support's generic default ({ primary: "db/migrate" }) wholesale — the
-      # tenanted layer owns its scope names. Two scopes:
-      #   :tenant -> db/migrate         (per-tenant migrations)
+      # The migration scopes a multi-tenant app's databases read, in place of
+      # partitia-support's default ({ primary: "db/migrate" }):
+      #   :tenant -> db/migrate         (every tenant database, the platform's included)
       #   :global -> db/global_migrate  (the shared Tenant registry)
-      # Set at engine load, BEFORE the plugin is registered, so the value is in
-      # place when set_migrations_paths_from walks migrations_paths_for on boot.
-      Partitia::Support.migrations_paths_for.replace(
-        tenant: "db/migrate",
-        global: "db/global_migrate"
-      )
+      # An explicit registration: support collects the paths again if this runs
+      # after its railtie did, so it does not depend on load order.
+      Partitia::Support.register_migration_scopes(tenant: "db/migrate", global: "db/global_migrate")
 
       Partitia::Support.plugins << self
 
@@ -29,7 +25,7 @@ module Partitia
       # or console call outside with_tenant); Storable then simply omits the scope
       # segment rather than raising, so unscoped callers still get a valid path.
       # Assigned at engine-load time (not an initializer) so it is in place before
-      # any model touches storage during boot, mirroring migrations_paths_for.
+      # any model touches storage during boot.
       Partitia::Support.storage_scope = -> { ApplicationRecord.current_tenant }
 
       # Ensure each registered gem's models that are not explicit subclasses of GlobalRecord
@@ -71,11 +67,6 @@ module Partitia
         if defined?(Partitia::Cognito)
           Partitia::Cognito.before_sign_in << Partitia::Tenanted::SIGN_IN_NEEDS_DATABASE
         end
-      end
-
-      # Ship Tailwind-styled views; scaffolding/generators default accordingly.
-      config.generators do |g|
-        g.template_engine :tailwindcss
       end
 
       # Make the rake-task helper available when tasks load.

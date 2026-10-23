@@ -9,6 +9,9 @@ Rails.application.routes.draw do
   get "probe" => "probe#show"
   get "probe-override" => "probe_override#show"
 
+  # A guarded platform-console stand-in (the console's screens are partitia-ui's).
+  get "platform-console" => "platform_console#show"
+
   # --- Plan 004 integration ---------------------------------------------------
   # The auth broker, mounted per Plan 003.
   mount Partitia::Cognito::Engine => "/auth"
