@@ -2,7 +2,7 @@ module Partitia
   module Support
     class Railtie < ::Rails::Railtie
       initializer :set_migrations_paths do
-        Partitia::Support.each_plugin { |plugin| Partitia::Support.set_migrations_paths_from(plugin) }
+        Partitia::Support.collect_migrations_paths!
       end
 
       initializer :set_source_paths do

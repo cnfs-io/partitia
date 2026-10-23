@@ -46,4 +46,43 @@ RSpec.describe Partitia::Support::Config do
     expect(defined?(Rails)).to be_nil
     expect(config_class.instance).to be_a(described_class)
   end
+
+  describe "loaders" do
+    # Stand-ins for anyway_config's optional loaders, registered as they would be
+    # on a machine with ejson on PATH or DOPPLER_TOKEN set.
+    def with_loader(id, values)
+      Anyway.loaders.append(id, ->(**) { values })
+      yield
+    ensure
+      Anyway.loaders.delete(id)
+    end
+
+    it "ignores ejson and doppler, which would override ENV depending on the machine" do
+      ENV["WIDGET_ISSUER"] = "from-env"
+
+      with_loader(:ejson, { "issuer" => "from-ejson" }) do
+        with_loader(:doppler, { "issuer" => "from-doppler" }) do
+          expect(config_class.new.issuer).to eq("from-env")
+        end
+      end
+    end
+
+    it "still reads a loader the app adds itself" do
+      with_loader(:vault, { "issuer" => "from-vault" }) do
+        expect(config_class.new.issuer).to eq("from-vault")
+      end
+    end
+
+    it "lists every registered loader but ejson and doppler, subclasses included" do
+      expect(described_class.configuration_sources).to eq(Anyway.loaders.keys - %i[ejson doppler])
+      expect(config_class.configuration_sources).to eq(described_class.configuration_sources)
+    end
+
+    it "lets a subclass choose its own sources, inherited by its subclasses" do
+      env_only = Class.new(config_class) { self.configuration_sources = [ :env ] }
+
+      expect(Class.new(env_only).configuration_sources).to eq([ :env ])
+      expect(config_class.configuration_sources).not_to eq([ :env ])
+    end
+  end
 end

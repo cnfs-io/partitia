@@ -4,7 +4,8 @@ The lean foundation gem for the CNFS family — the `active_support` analogue. I
 provides the dependency-light primitives every other CNFS gem and every host app
 can depend on freely, in any environment: tagged per-component logging,
 notification-based instrumentation, a config base, the family redaction surface,
-and an engine migration-path registry.
+an engine migration-path registry, the navigation registry, the feature-flag
+seam and the system-page renderer.
 
 `partitia-support` carries **no runtime dependency on Rails or OpenTelemetry**. The
 primitives are usable pre-boot, before Rails loads; where a feature can use Rails
@@ -173,36 +174,113 @@ default (`db/migrate`). Declare it only when you want the engine paths folded in
 ### Configuring which paths are collected
 
 By default the registry collects one scope, `:primary`, from each engine's
-`db/migrate`. Override the map to collect different or additional scopes — for
-example a tenant-scoped path alongside a global one:
+`db/migrate`. An engine whose topology needs other scopes registers them, from its
+engine class or an initializer; partitia-tenanted registers a multi-tenant app's two:
 
 ```ruby
-# before engines are registered
-Partitia::Support.migrations_paths_for.merge!(
-  primary: "db/migrate",
-  tenant:  "db/tenant_migrate"
-)
+Partitia::Support.register_migration_scopes(tenant: "db/migrate", global: "db/global_migrate")
 ```
 
-Each key becomes an independently addressable scope
-(`Partitia::Support.migrations_paths[:tenant]`) you can reference from the matching
-entry in `database.yml`.
+The first registration replaces the default (a multi-tenant app has no `:primary`);
+later ones add scopes. The same scope with another folder raises. Registering after
+the paths were collected collects them again, so the result does not depend on load
+order. Each key is addressable on its own (`Partitia::Support.migrations_paths[:tenant]`)
+from the matching entry in `database.yml`.
 
 | Call | Returns |
 |------|---------|
 | `Partitia::Support.plugins` | the `Set` of registered engines; add to it to register |
-| `Partitia::Support.migrations_paths_for` | the scope→search-path map (configurable) |
-| `Partitia::Support.migrations_paths` | scope→collected-paths, built on boot |
+| `Partitia::Support.register_migration_scopes(**scopes)` | declares scope → folder; returns the map |
+| `Partitia::Support.migrations_paths_for` | the scope → folder map in effect (frozen) |
+| `Partitia::Support.migrations_paths` | scope → collected paths, built on boot |
 | `Partitia::Support.migrations` | the flat list of every migration file found |
+
+## Navigation registry
+
+The navigation contract (ADR 0008 §4), data only: engines add menu items, a shell
+(partitia-ui's, or the app's layout) reads them. Nothing here renders.
+
+```ruby
+# in an engine: initializer "partitia_ui.navigation" do ... end
+Partitia::Support.navigation.add(
+  :main, :tenants,                          # section, item id (unique per section)
+  context: :platform,                       # :tenant, :platform, :default, or an array
+  label: "partitia_ui.navigation.tenants",  # an i18n key, translated by the shell
+  path: ->(view) { view.partitia_ui.tenants_path },  # a String or a callable taking the view
+  icon: "building",                         # a name the shell maps to an icon
+  order: 10,                                # ascending; ties sort by id
+  visible_if: ->(view) { view.current_user&.platform_admin? }  # optional
+)
+
+# in the shell
+Partitia::Support.navigation.items(:main, context: :platform, view: self).each do |item|
+  link_to t(item.label), item.path_for(self)
+end
+```
+
+- **Sections** are the places a shell draws (`:main`, `:user`, `:console`, `:settings`);
+  **contexts** say where it is drawn: `:tenant` (a tenant's app), `:platform` (the
+  platform console), `:default` (the apex, or an app without tenancy).
+- `items` returns the section's items for the context, sorted; with `view:` only those
+  whose `visible_if` passes for it. `visible_if` is where authorization plugs in.
+- Adding an id again replaces the item, so a code reload never duplicates it.
+  `remove(section, id)` and `clear` exist for apps and specs.
+
+It stays small on purpose: many engines depend on it. It grows (badges, breadcrumbs)
+when a real screen needs it.
+
+## Feature flags
+
+One seam engines gate through; the app decides how:
+
+```ruby
+Partitia::Support.feature?(:new_billing, actor: current_user)  # => true or false
+```
+
+It is `true` for every feature until the app sets a resolver, typically flipper:
+
+```ruby
+# config/initializers/flipper.rb
+Partitia::Support.feature_resolver = ->(name, actor) { Flipper.enabled?(name, actor) }
+```
+
+- The name reaches the resolver as a Symbol; the answer is always a boolean.
+- An actor is `nil`, anything responding to `flipper_id`, or a URN string
+  (`"urn:partitia:iam::acme:principal/42"`). A URN string reaches the resolver wrapped
+  in an object whose `flipper_id` is the URN, so the resolver can hand any actor to
+  flipper as it is. Anything else raises `ArgumentError`.
+- partitia-support carries no flipper dependency; the app adds flipper and the line
+  above.
+
+## System pages
+
+The pages plumbing answers itself (ADR 0008 §1: "workspace unknown", "sign-in
+unavailable", the apex 404) render through one controller mixin: minimal plain HTML
+from strings the engine takes from i18n, with no layout and no CSS framework.
+
+```ruby
+class TenantNotFoundController < ApplicationController
+  include Partitia::Support::SystemPage
+
+  def unknown
+    render_system_page "partitia/tenanted/tenant_unknown", status: :not_found,
+                       title: t(".title"), message: t(".message"), name: @name
+  end
+end
+```
+
+The host overrides a page by placing its own view at the same path
+(`app/views/partitia/tenanted/tenant_unknown.html.erb`): it is rendered with
+`layout: false` and gets the locals `title`, `message`, `link` and whatever else the
+page passes. A non-HTML client gets the message as plain text.
 
 ## Configuration
 
 `Partitia::Support::Config` is the config base every CNFS gem's config surface derives
-from (an `anyway_config` subclass). A gem defines one subclass per surface; values
-resolve from `config/<name>.yml` → Rails credentials → ENV, with one precedence,
-pre-boot and without Rails. Secrets resolve through that chain — never inline them
-in source; use `rails credentials:edit` or the ENV var. See the `config` skill for
-the full convention.
+from (an `anyway_config` subclass). A gem defines one subclass per surface. Secrets
+resolve through the chain below — never inline them in source; use
+`rails credentials:edit` or the ENV var. See the `config` skill for the full
+convention.
 
 ```ruby
 module Partitia::Iam
@@ -214,6 +292,27 @@ end
 
 Partitia::Iam::Config.issuer        # singleton delegation — no explicit instantiation
 ```
+
+Values resolve in anyway_config's loader order, each source deep-merged over the one
+before (the last wins):
+
+1. `attr_config` defaults;
+2. `config/<name>.yml`: ERB, then the current environment's section (`<NAME>_CONF=path`
+   replaces the path);
+3. `config/<name>.local.yml`, in development only (`Anyway::Settings.use_local_files`),
+   merged as it is: keys are top-level, not per environment. Gitignored; `cnfs services`
+   writes secrets there (`CNFS_SECRETS_STORE=local`);
+4. with Rails: `credentials[:<name>]`, then `config/credentials/local.yml.enc` in
+   development only;
+5. ENV `<NAME>_*` (nested keys with `__`).
+
+anyway_config's optional **ejson** (an `ejson` binary on PATH) and **doppler**
+(`DOPPLER_TOKEN` set) loaders are **not read**: they come after ENV, so they would
+override it depending on what the machine has installed. `Partitia::Support::Config`
+excludes them per class (`configuration_sources`, anyway_config 2.8), which leaves
+anyway_config's global registry, and other config classes in the app, alone. A loader
+the app registers itself is still read. A class can pick its own list with
+`self.configuration_sources = [:yml, :env]`.
 
 ### Redaction surface
 

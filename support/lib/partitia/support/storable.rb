@@ -26,7 +26,7 @@ module Partitia
     # single-tenant layout). When partitia-tenanted is present it reassigns the hook at
     # boot to return the current tenant handle, so every path is transparently
     # scoped under that handle — with no change here and no per-model include. This
-    # mirrors how migrations_paths_for is owned here and replaced by partitia-tenanted.
+    # mirrors how partitia-tenanted registers its migration scopes here.
     #
     # LAYOUT (segments, in order):
     #   <root> / <kind> [/ <scope>] / <model_key> [/ <record_key>]

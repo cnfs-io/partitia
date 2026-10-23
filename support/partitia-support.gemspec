@@ -32,7 +32,7 @@ Gem::Specification.new do |spec|
   # usable pre-boot (its very purpose is resolving config before/without Rails).
   # Provides the Partitia::Support::Config base class every CNFS gem derives its
   # config classes from (YAML -> credentials -> ENV resolution, typed attrs).
-  spec.add_dependency "anyway_config", "~> 2.7"
+  spec.add_dependency "anyway_config", "~> 2.8" # 2.8: per-class configuration_sources
   # mixlib-shellout backs Partitia::Support::Shell — the one subprocess boundary every
   # CNFS gem shells out through. A real, actively-maintained runtime dep on
   # purpose: it owns the platform-specific process handling (unix.rb/windows.rb,

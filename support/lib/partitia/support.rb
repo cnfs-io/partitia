@@ -6,6 +6,9 @@ require_relative "support/logging"
 require_relative "support/instrumentable"
 require_relative "support/shell"
 require_relative "support/storable"
+require_relative "support/navigation"
+require_relative "support/features"
+require_relative "support/system_page"
 require_relative "support/railtie" if defined?(Rails::Railtie)
 require "active_support/core_ext/string/inflections"
 
@@ -78,12 +81,62 @@ module Partitia
     #   migrations from engines into the app.
     # If the desired workflow is to copy from engines then just hardcode the migrations_paths
     #   or don't declare it and Rails will work as per default
+
+    # The scope collected when no engine registers its own: one database, db/migrate.
+    DEFAULT_MIGRATION_SCOPES = { primary: "db/migrate" }.freeze
+
+    # Declare the migration scopes an app's databases take their migrations from, as
+    # scope => folder (relative to each plugin's root):
+    #
+    #   Partitia::Support.register_migration_scopes(tenant: "db/migrate", global: "db/global_migrate")
+    #
+    # The first registration replaces DEFAULT_MIGRATION_SCOPES (a multi-tenant app has
+    # no :primary); later ones add scopes. Registering a scope again with the same
+    # folder is a no-op, with another folder an ArgumentError.
+    #
+    # Order-independent: registered after the paths were collected (the railtie's
+    # initializer), the paths are collected again, so the result never depends on
+    # whether the engine that registers loads before or after support's railtie.
+    def self.register_migration_scopes(**scopes)
+      @migration_scopes ||= {}
+      scopes.each do |scope, folder|
+        scope = scope.to_sym
+        folder = folder.to_s
+        current = @migration_scopes[scope]
+        if current && current != folder
+          raise ArgumentError, "migration scope #{scope.inspect} is already #{current.inspect}, not #{folder.inspect}"
+        end
+
+        @migration_scopes[scope] = folder
+      end
+      collect_migrations_paths! if @migrations_paths_collected
+      migrations_paths_for
+    end
+
+    # The scope => folder map in effect: the registered scopes, or the default.
     def self.migrations_paths_for
-      @migrations_paths_for ||= { primary: "db/migrate" }
+      (@migration_scopes.nil? || @migration_scopes.empty? ? DEFAULT_MIGRATION_SCOPES : @migration_scopes).dup.freeze
     end
 
     def self.migrations_paths
       @migrations_paths ||= {}
+    end
+
+    # Walk the host and every plugin (each_plugin) and collect each scope's folders.
+    # Run by the railtie's initializer, and again by register_migration_scopes once
+    # it has run.
+    def self.collect_migrations_paths!
+      migrations_paths.clear
+      each_plugin { |plugin| set_migrations_paths_from(plugin) }
+      @migrations_paths_collected = true
+      migrations_paths
+    end
+
+    # Forget the registered scopes and the collected paths (specs).
+    def self.reset_migration_scopes!
+      @migration_scopes = nil
+      @migrations_paths = nil
+      @migrations_paths_collected = false
     end
 
     def self.set_migrations_paths_from(plugin)
