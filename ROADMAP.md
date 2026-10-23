@@ -339,6 +339,20 @@ Found while drawing DIAGRAMS.md (2026-10-22), small, after the pause:
 - [ ] Stale comments: tenanted `install.rake` (a hard-coded `db/global_migrate` line), iam's engine
       (`[:primary]`; it is `[:tenant]` in a multi app)
 
+Remote access (2026-10-23): a browser on another machine than the one serving the app got
+redirected to `localhost` (the issuer and the registered callback both say localhost). Workaround
+today: `ssh -N -L 3000:localhost:3000 -L 9000:localhost:9000 -L 8080:localhost:8080 -L
+8000:localhost:8000 <server>`, then use localhost in the remote browser (`*.localhost` too).
+
+- [ ] `CNFS_HOST` (default `localhost`): `cnfs services` registers
+      `http://$CNFS_HOST:<port><mount>/callback` and the issuer `http://$CNFS_HOST:9000/…` (the
+      authentik hook takes a `host=` setting instead of hard-coding localhost in ISSUER; stack),
+      the app gets the issuer from `config/partitia_cognito.local.yml`; `cnfs server` and
+      `cnfs smoke` use the same host
+- [ ] Multi-tenant over an IP: wildcard DNS for tenant subdomains (`acme.<ip>.sslip.io`, or a
+      dnsmasq wildcard from pdt's `dnsmasq` pcm container); check tenanted's subdomain resolver
+      against it
+
 Headless core (ADR 0008), small, after the pause:
 
 - [ ] iam drops turbo-rails, stimulus-rails, importmap-rails, tailwindcss-rails and its layout;
