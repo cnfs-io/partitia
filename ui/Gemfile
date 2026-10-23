@@ -28,3 +28,7 @@ group :development do
 end
 gem "partitia-support", path: "../support"
 gem "partitia-dev", path: "../dev"
+
+# spec/dummy only: a multi-tenant host, for the tenant console's specs. Never the
+# gemspec: partitia-ui's screens over tenanted are optional (ADR 0008).
+gem "partitia-tenanted", path: "../tenanted"

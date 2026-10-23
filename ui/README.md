@@ -1,8 +1,24 @@
 # Partitia::Ui
-Short description and motivation.
+partitia's UI (ADR 0008): the operator screens over the headless core gems'
+services, their thin controllers and routes, and (D9) the default shell. An app
+that doesn't install it mounts no screens.
 
 ## Usage
-How to use my plugin.
+
+```bash
+bin/rails generate partitia:ui:install   # mounts the engine at /console (a stub until D9)
+```
+
+### Tenant console (with partitia-tenanted)
+
+`/console/tenants`: CRUD over `Partitia::Tenanted::Tenant`, moved from
+partitia-tenanted as it was (ERB views; D9 makes them Phlex). Drawn only when
+partitia-tenanted is loaded. `Partitia::Ui::TenantsController` inherits the host's
+`ApplicationController`, so it renders in the host's layout, and runs
+`Partitia::Tenanted.platform_console_guard` first (403 until the app sets it).
+
+It registers in partitia-support's navigation registry: section `:main`, context
+`:platform`, id `:tenants`, label `partitia_ui.navigation.tenants`, icon `building`.
 
 ## Installation
 Add this line to your application's Gemfile:
