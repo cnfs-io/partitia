@@ -65,8 +65,11 @@ bin/rails partitia:iam:bootstrap                 # single-tenant (OWNER_EMAIL=â€
 bin/rails partitia:iam:bootstrap TENANT=acme     # with partitia-tenanted (TENANT=platform too)
 ```
 
-It prints `ROOT=unclaimed` and `LINK_TOKEN=<token>`, or `ROOT=claimed`. Sign in once
-at `/auth/login?link_token=<token>` (cognito's mount): `Resolution` binds the IdP
+It prints `ROOT=unclaimed`, `LINK_TOKEN=<token>` and `LOGIN_URL=<app URL>/auth/login?link_token=<token>`
+(cognito's mount), or `ROOT=claimed`. The app URL is `URL=http://host:port` when given (the
+address the browser uses; `cnfs bootstrap` sets it from `CNFS_HOST`), else
+`http://localhost:3000`, or `http://<TENANT>.localhost:3000` with partitia-tenanted
+(`TENANT=platform`: no `LOGIN_URL` without `URL`). Sign in once at `LOGIN_URL`: `Resolution` binds the IdP
 identity you use to root and consumes the token. From then on root signs in with no
 token. Each run while unclaimed issues a new token (single use, 7 days) and the old
 one stops working; a database with no root yet (a single-tenant app) is seeded first
