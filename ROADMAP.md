@@ -324,19 +324,23 @@ in Authentik since, use yours.
 
 Found while drawing DIAGRAMS.md (2026-10-22), small, after the pause:
 
-- [ ] ARCHITECTURE §4: the real anyway_config order includes `config/<name>.local.yml` (dev,
+- [x] ARCHITECTURE §4: the real anyway_config order includes `config/<name>.local.yml` (dev,
       flat; `cnfs services` relies on it) and `config/credentials/local.yml.enc`; the ejson and
       doppler loaders would override ENV when present: decide whether `Partitia::Support::Config`
-      disables them
-- [ ] ARCHITECTURE §6 says the platform database holds identity only, but it gets every tenant
+      disables them. Done (2026-10-23): documented; excluded per class
+      (`configuration_sources`, anyway_config ~> 2.8), the global registry untouched
+- [x] ARCHITECTURE §6 says the platform database holds identity only, but it gets every tenant
       migration (host tables too); only `with_platform`'s scope guard limits it. Fix the doc or
-      the migrations
-- [ ] tenanted's Engine body replaces support's `migrations_paths_for` at load time (a multi app
+      the migrations. Done: the doc (one tenanted config has one `migrations_paths`; restricting
+      would need a platform database config of its own, and the guard already enforces it)
+- [x] tenanted's Engine body replaces support's `migrations_paths_for` at load time (a multi app
       has no `:primary` scope); works only because it runs at `Bundler.require`. Make it an
-      explicit registration
-- [ ] The provisioning-time bootstrap token is only in memory (`TenantSeeder.last_bootstrap_token`,
-      racy), so the first sign-in always needs `partitia:iam:bootstrap`: drop it or persist it
-- [ ] Stale comments: tenanted `install.rake` (a hard-coded `db/global_migrate` line), iam's engine
+      explicit registration. Done: `Partitia::Support.register_migration_scopes`, which collects
+      again when called after support's initializer
+- [x] The provisioning-time bootstrap token is only in memory (`TenantSeeder.last_bootstrap_token`,
+      racy), so the first sign-in always needs `partitia:iam:bootstrap`: drop it or persist it.
+      Done: dropped; the seeder seeds root unclaimed with no token
+- [x] Stale comments: tenanted `install.rake` (a hard-coded `db/global_migrate` line), iam's engine
       (`[:primary]`; it is `[:tenant]` in a multi app)
 
 Remote access (2026-10-23): a browser on another machine than the one serving the app got
@@ -355,14 +359,18 @@ today: `ssh -N -L 3000:localhost:3000 -L 9000:localhost:9000 -L 8080:localhost:8
 
 Headless core (ADR 0008), small, after the pause:
 
-- [ ] iam drops turbo-rails, stimulus-rails, importmap-rails, tailwindcss-rails and its layout;
+- [x] iam drops turbo-rails, stimulus-rails, importmap-rails, tailwindcss-rails and its layout;
       tenanted drops tailwindcss-rails
-- [ ] tenanted's tenant console (views and controllers) moves to partitia-ui; until D9 it stays
-      as is behind partitia-ui's mount, or is console- and service-only. Decide at the start
-- [ ] System pages (`tenant-unknown`, sign-in unavailable, apex 404) are plain HTML from i18n,
-      overridable by the host at the same view path
-- [ ] support: the navigation registry (sections per context; items with label, path, icon,
-      order, `visible_if`); engines register in their initializers
+- [x] tenanted's tenant console (views and controllers) moves to partitia-ui; until D9 it stays
+      as is behind partitia-ui's mount, or is console- and service-only. Decided: as is (ERB),
+      `Partitia::Ui::TenantsController` at `/console/tenants` (`partitia:ui:install` stub mounts
+      `/console`), drawn only with partitia-tenanted; the guard stays tenanted's
+- [x] System pages (`tenant-unknown`, sign-in unavailable, apex 404) are plain HTML from i18n,
+      overridable by the host at the same view path (`Partitia::Support::SystemPage`; paths in
+      ARCHITECTURE §8)
+- [x] support: the navigation registry (sections per context; items with label, path, icon,
+      order, `visible_if`); engines register in their initializers. partitia-ui's tenant console
+      is the first item
 - [ ] `cnfs engine check`: the headless rule (no views, layouts or front-end dependencies outside
       `ui` gems; protocol flows and system pages exempt); replaces the ERB-views warning
 
@@ -397,7 +405,8 @@ from both. Two repos, under `~/spaces/cnfs/apps/` (GitHub `cnfs-io/testbed`, `cn
       get a recipe from the catalog with a reason per engine, confirm, `cnfs new`
 - [ ] Feature flags seam: `Partitia::Support.feature?(name, actor:)`, true unless the app wires
       flipper (actors are URNs); appwork engines gate through it; flipper itself is proven in
-      the testbed
+      the testbed. The seam is in support (2026-10-23: `feature_resolver`, actors with
+      `flipper_id` or URN strings); appwork and the testbed are what's left
 
 ## D7 — Production deploy (to scope)
 

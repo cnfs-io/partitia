@@ -10,18 +10,22 @@ an engine checks `defined?(...)`, or the host wires it in an initializer. No eng
 sibling it doesn't declare, so an app picks any subset its recipe names (`single`: everything
 except tenanted and ui; `multi`: adds tenanted).
 
+The core gems are headless (ADR 0008): no front-end gems (turbo, stimulus, importmap,
+tailwind) and no views beyond system pages. Only partitia-ui depends on phlex-rails and the
+front-end gems.
+
 ```mermaid
 flowchart TB
   host["Host Rails app<br/>(cnfs new single | multi)"]
 
   subgraph partitia["partitia gems"]
-    support["partitia-support<br/>Config (anyway_config), plugin registry,<br/>migrations_paths, Instrumentable, UrnConfig"]
+    support["partitia-support<br/>Config (anyway_config), plugin registry,<br/>migration scopes, Instrumentable, UrnConfig,<br/>navigation registry, feature?, SystemPage"]
     dev["partitia-dev<br/>console tooling (pry), dev only"]
     telemetry["partitia-telemetry<br/>OTel bridge, rack_tracing, sentry-rails wiring"]
-    tenanted["partitia-tenanted<br/>tenant from subdomain, DB per tenant,<br/>platform DB, tenant console"]
+    tenanted["partitia-tenanted<br/>tenant from subdomain, DB per tenant,<br/>platform DB, console guard, system pages"]
     iam["partitia-iam<br/>principals, accounts, identity links,<br/>Resolution, root + bootstrap token"]
     cognito["partitia-cognito<br/>OIDC broker: PKCE, ID-token verification"]
-    ui["partitia-ui<br/>Phlex + RubyUI: operator screens,<br/>default shell (ADR 0008, D9)"]
+    ui["partitia-ui<br/>operator screens: the tenant console (ERB until D9),<br/>Phlex + RubyUI, default shell (D9)"]
   end
 
   subgraph ext["key upstream gems"]
@@ -29,7 +33,7 @@ flowchart TB
     art["activerecord-tenanted"]
     jwt["jwt"]
     otel["opentelemetry-*"]
-    phlex["phlex-rails"]
+    phlex["phlex-rails, turbo, stimulus,<br/>importmap, tailwindcss-rails"]
   end
 
   subgraph pcm["pcm services (dev)"]
@@ -56,6 +60,7 @@ flowchart TB
   cognito -. "identity_resolver<br/>(wired in the host's initializer)" .-> iam
   tenanted -. "before_sign_in hook:<br/>no sign-in without a tenant DB" .-> cognito
   iam -. "TenantSeeder on after_provision:<br/>account + root per tenant" .-> tenanted
+  ui -. "tenant console over Tenant,<br/>drawn when tenanted is loaded" .-> tenanted
   tenanted & iam & cognito -. "partitia_* events<br/>(ActiveSupport::Notifications)" .-> telemetry
 
   cognito == "OIDC" ==> authentik
@@ -168,8 +173,8 @@ flowchart LR
 **Not drawn:**
 - Production's Solid databases (`cache`, `queue`, `cable`). tenanted's installer keeps them with
   their own `db/*_migrate` folders, and support's installer wires only `primary`.
-- The platform database has the full tenant schema, host tables included. Only
-  `with_platform`'s scope guard keeps code to the `partitia_iam_` tables there.
+- The platform database has the full tenant schema, host tables included (ARCHITECTURE §6).
+  Only `with_platform`'s scope guard keeps code to the `partitia_iam_` tables there.
 - cognito, telemetry and support have no tables.
 
 ### How migrations reach each database
@@ -183,8 +188,8 @@ through ERB when Rails loads it.
 flowchart LR
   subgraph scopes["migrations_paths_for"]
     sp["support's default<br/>primary: db/migrate"]
-    tp["tenanted's Engine class body replaces it<br/>tenant: db/migrate<br/>global: db/global_migrate"]
-    sp -. "multi app" .-> tp
+    tp["tenanted: register_migration_scopes<br/>tenant: db/migrate<br/>global: db/global_migrate"]
+    sp -. "multi app: replaced" .-> tp
   end
 
   subgraph walk["support railtie initializer"]
@@ -217,24 +222,25 @@ Who writes what:
   why it runs first.
 - iam's installer only checks that the file reads the registry.
 
-The scopes are swapped at load time: tenanted's `Engine` class body runs at `Bundler.require`,
-before support's initializer walks the plugins.
+tenanted declares its scopes with `Partitia::Support.register_migration_scopes`. The first
+registration replaces the default; one made after support's initializer walked the plugins
+makes it walk them again, so the result doesn't depend on load order.
 
 ## 4. Provisioning a tenant
 
-A tenant is created from the console, from seeds (`cnfs new multi` seeds `acme`), from `/tenants`, or
-by `Partitia::Tenanted::Tenant.create!`. All of these go through the `after_create` callback below.
+A tenant is created from the Rails console, from seeds (`cnfs new multi` seeds `acme`), from
+partitia-ui's tenant console (`/console/tenants`), or by `Partitia::Tenanted::Tenant.create!`. All of these go through the `after_create` callback below.
 The platform database goes through the same `run_provision`, with a context that has the same
 shape (`#name`, `#owner_email`), so iam seeds both with one code path.
 
-The plaintext link token from provisioning is only kept in memory (`last_bootstrap_token`), and
-the database stores only its digest. So the first sign-in takes its token from
-`partitia:iam:bootstrap`, which issues a new one.
+Provisioning seeds root unclaimed and issues no token. The first sign-in's link token comes
+from `partitia:iam:bootstrap` (`Partitia::Iam::Bootstrap`), the one place a plaintext token is
+handed out; the database stores only its digest.
 
 ```mermaid
 sequenceDiagram
   autonumber
-  actor Op as Operator<br/>(console, seeds, /tenants)
+  actor Op as Operator<br/>(console, seeds, /console/tenants)
   participant T as Tenant<br/>(global DB)
   participant P as Partitia::Tenanted<br/>run_provision
   participant AR as activerecord-tenanted
@@ -261,9 +267,7 @@ sequenceDiagram
   loop each Partitia::Tenanted.after_provision hook
     P->>S: call(context), span partitia_iam.tenant_seeder.seed
     S->>DB: Account.instance(name: context.name)
-    S->>DB: HumanPrincipal root (email: owner_email)
-    S->>DB: root.issue_link_token! (digest stored, 7 days)
-    S-->>S: plaintext kept in last_bootstrap_token
+    S->>DB: HumanPrincipal root (email: owner_email), unclaimed, no token
   end
   alt a hook raises
     P->>AR: destroy_tenant(handle) (tenants only, platform is left for recovery)
@@ -279,6 +283,7 @@ sequenceDiagram
   alt root has an identity link
     DB-->>Op: ROOT=claimed (no token)
   else unclaimed
+    AR->>DB: root.issue_link_token! (digest stored, 7 days)
     DB-->>Op: ROOT=unclaimed, LINK_TOKEN=... (new token, the old one stops working)
   end
 ```
@@ -286,7 +291,6 @@ sequenceDiagram
 **Not drawn:**
 - In a single app nothing provisions. `partitia:iam:bootstrap` with no `TENANT` seeds the app's
   database through the same `TenantSeeder` on its first run.
-- The single `last_bootstrap_token` slot races under concurrent provisioning. The code says so.
 
 ## 5. A request through a multi app
 
@@ -322,12 +326,12 @@ flowchart TB
   end
 
   subgraph authc["/auth: Partitia::Cognito::SessionsController (ActionController::Base)"]
-    bsi["before_action run_before_sign_in<br/>tenanted's hook: no DB selected, so<br/>unknown: 302 /tenant-unknown, apex: 404"]
+    bsi["before_action run_before_sign_in<br/>tenanted's hook: no DB selected, so<br/>unknown: 302 /tenant-unknown,<br/>apex: 404 system page"]
     flow["login, callback, logout"]
     bsi --> flow
   end
 
-  routes -- "/me, /tenants" --> tr
+  routes -- "/me, /tenant-unknown,<br/>/console/tenants (partitia-ui)" --> tr
   routes -- "/auth/*" --> bsi
 
   span[["server span attributes and child spans<br/>(Partitia::Telemetry::Subscriber)"]]
@@ -344,8 +348,10 @@ flowchart TB
   `partitia_*` spans are roots of their own traces.
 - A Tenant row whose database file is missing makes TenantSelector raise
   `TenantDoesNotExistError`.
-- `/tenants` also runs `platform_console_guard`, which answers 403 until it is set.
-- `/tenant-unknown` skips `switch_tenant`.
+- With partitia-ui installed, `/console/tenants` (`Partitia::Ui::TenantsController`, which
+  inherits the host's `ApplicationController`) also runs `platform_console_guard`, which answers
+  403 until it is set. A `cnfs new multi` app has no partitia-ui, so no `/console`.
+- `/tenant-unknown` skips `switch_tenant` and renders a system page (plain HTML, no layout).
 - In a single app there is no TenantSelector and no `TenantResolution`. The rest is the same.
 
 ## 6. The developer toolchain
@@ -436,7 +442,8 @@ Tempo through `pcm exec`, because Tempo publishes no port.
 Every `Partitia::Support::Config` subclass resolves the same way:
 - `partitia_iam`, `partitia_cognito`, `partitia_telemetry`, `partitia_urn` and
   `partitia_redaction`;
-- the order is anyway_config 2.8's loader registry (`Anyway.loaders` with its Rails overrides);
+- the order is anyway_config 2.8's loader registry (`Anyway.loaders` with its Rails overrides),
+  less ejson and doppler, which `Partitia::Support::Config.configuration_sources` excludes;
 - each source is deep-merged over the one before, so the lowest box wins;
 - `.instance` memoizes the result per class, and `reset_instance!` drops it.
 
@@ -448,11 +455,12 @@ flowchart TB
   cred["credentials[:#lt;name#gt;]<br/>config/credentials.yml.enc"]
   lcred["config/credentials/local.yml.enc<br/>development only"]
   env["ENV #lt;NAME#gt;_*, e.g. PARTITIA_TELEMETRY_ERROR_DSN<br/>nested keys with __, values autocast"]
-  opt["ejson (ejson on PATH), doppler (DOPPLER_TOKEN)<br/>only when present"]
+  opt["ejson (ejson on PATH), doppler (DOPPLER_TOKEN)<br/>excluded: configuration_sources"]
   coerce["coerce_types<br/>telemetry: rack_tracing :boolean"]
   inst["Config.instance (memoized)"]
 
-  def --> yml --> lyml --> cred --> lcred --> env --> opt --> coerce --> inst
+  def --> yml --> lyml --> cred --> lcred --> env --> coerce --> inst
+  opt -. "never read" .-x env
 
   fnoxx["cnfs server, cnfs smoke: fnox exec --<br/>(when the app has fnox.toml)"] -. "puts PARTITIA_* into the process ENV" .-> env
   conf["#lt;NAME#gt;_CONF=path"] -. "replaces the yml path" .-> yml

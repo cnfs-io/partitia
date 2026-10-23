@@ -63,6 +63,12 @@ An engine meets every rule, or the exception is written here with its reason.
   `Partitia::Support.plugins << self` in its engine class. That is how its migrations reach the
   app (`Partitia::Support.migrations_paths`, per scope) and its views and components reach
   Tailwind (`Partitia::Support.source_paths`).
+- An engine whose topology needs other migration scopes declares them with
+  `Partitia::Support.register_migration_scopes` (tenanted: `tenant: "db/migrate"`,
+  `global: "db/global_migrate"`, replacing the default `primary: "db/migrate"`). Registering
+  after support collected the paths collects them again, so load order doesn't matter.
+- An engine with screens adds its menu items to `Partitia::Support.navigation` from an engine
+  initializer (§8).
 - **Exempt: dev** (Q1). It is console tooling, loaded only by `rails console`: no registration,
   config, install generator, tenancy or services (§3–§6, §9). Engines still add their console
   helpers to it (`Partitia::Dev.console`, behind `defined?(Partitia::Dev)`); the earlier apps
@@ -71,10 +77,24 @@ An engine meets every rule, or the exception is written here with its reason.
 ### 4. Configuration
 
 - Settings live in one `Partitia::Support::Config` subclass, `config_name :partitia_<name>` (an
-  engine with no settings has none; callables are not settings, see below). Values resolve from
-  `config/partitia_<name>.yml`, then credentials, then `PARTITIA_<NAME>_*`; nothing reads ENV
-  directly. One exception: telemetry steps aside for the standard `OTEL_*` variables when they
-  are set, as OpenTelemetry's own convention says.
+  engine with no settings has none; callables are not settings, see below). Nothing reads ENV
+  directly. Values resolve in anyway_config's loader order, each source merged over the one
+  before (the last wins):
+  1. `attr_config` defaults;
+  2. `config/partitia_<name>.yml` (ERB, then the environment's section; `PARTITIA_<NAME>_CONF`
+     replaces the path);
+  3. `config/partitia_<name>.local.yml`, development only, merged flat (top-level keys, no
+     environment sections); gitignored, and where `cnfs services` stores secrets
+     (`CNFS_SECRETS_STORE=local`);
+  4. credentials (`partitia_<name>:`), then `config/credentials/local.yml.enc` in development
+     only;
+  5. `PARTITIA_<NAME>_*` (nested keys with `__`).
+- anyway_config's optional ejson and doppler loaders, which run after ENV and would override
+  it whenever the machine has `ejson` on PATH or `DOPPLER_TOKEN` set, are excluded per class
+  (`Partitia::Support::Config.configuration_sources`, anyway_config 2.8); the global registry
+  and the app's other config classes are untouched, and a loader the app adds is still read.
+- One exception: telemetry steps aside for the standard `OTEL_*` variables when they are set,
+  as OpenTelemetry's own convention says.
 - Secrets only from credentials or ENV. A development fallback is allowed only when it is
   labelled not-a-secret and production refuses it.
 - Endpoints default to the pcm service a developer runs (`stack/telemetry`, `stack/authentik`,
@@ -108,8 +128,13 @@ An engine meets every rule, or the exception is written here with its reason.
 
 - Works in a single-tenant app and a multi-tenant one with no code change in the engine.
   Multi-tenant behavior switches on when partitia-tenanted is present.
-- Tenant-plane tables in `db/migrate`; global-plane tables in `db/global_migrate`; the reserved
-  platform database holds identity only (ADR 0003).
+- Tenant-plane tables in `db/migrate`; global-plane tables in `db/global_migrate` (ADR 0003).
+- The reserved platform database is a tenant database (handle `platform`): it gets every
+  `:tenant` migration, the host's tables included. Identity only is a rule of use, not of
+  schema: `with_platform`'s scope guard raises on any table outside
+  `Partitia::Tenanted.platform_table_prefixes` (default `partitia_iam_`). Restricting its
+  migrations would need a database config of its own (activerecord-tenanted has one
+  `migrations_paths` per tenanted config), which the guard makes unnecessary.
 
 ### 7. Observability
 
@@ -131,20 +156,34 @@ An engine meets every rule, or the exception is written here with its reason.
   middleware and seams.
 - **Two exceptions, both plumbing:**
   - protocol flows (cognito's `/auth/login`, `/auth/callback`, `/auth/logout`);
-  - system pages ("workspace unknown", "sign-in unavailable", the apex 404). These are minimal
-    plain HTML from i18n strings with no layout, overridable by the host at the same view path.
+  - system pages, rendered through `Partitia::Support::SystemPage`: minimal plain HTML from i18n
+    strings, no layout, no CSS, plain text for a non-HTML client. A host view at the page's path
+    replaces it (rendered with `layout: false`):
+
+    | Page | Status | Engine | Host view |
+    |---|---|---|---|
+    | workspace unknown (`/tenant-unknown`) | 404 | tenanted | `partitia/tenanted/tenant_unknown` |
+    | no workspace here (`/auth/*` on the apex) | 404 | tenanted (cognito's `before_sign_in`) | `partitia/tenanted/no_workspace` |
+    | sign-in unavailable (the IdP can't be reached) | 503 | cognito | `partitia/cognito/sign_in_unavailable` |
 - **Screens live in `partitia-ui`:** Phlex classes using RubyUI components, with thin
   controllers calling the core's services, mounted only when the app installs it. Keep logic
   out of components, so a toolkit change touches only the view layer.
-- **Navigation:** engines register navigation items in support's registry (sections per
-  context; label, path, icon, order, `visible_if`) and ship no layouts. partitia-ui's shell
-  renders the registry, and the app's layout uses or replaces the shell.
+- **Navigation:** engines register navigation items in support's registry
+  (`Partitia::Support.navigation.add(section, id, context:, label:, path:, icon:, order:,
+  visible_if:)`; label an i18n key, path and `visible_if` callables taking the view) from an
+  engine initializer, and ship no layouts. A shell reads
+  `navigation.items(section, context:, view:)`, filtered and sorted. partitia-ui's shell (D9)
+  renders it, and the app's layout uses or replaces the shell. partitia-ui's tenant console is
+  the first item (`:main`, `:platform`).
+- **Feature flags:** engines gate through `Partitia::Support.feature?(name, actor:)`, true until
+  the app sets `Partitia::Support.feature_resolver` (flipper, typically).
 - **Looks:** components use semantic design tokens (CSS variables, shadcn names) whose values
   the app defines.
 - **Engine controllers** inherit the host's `ApplicationController` unless isolation is the
   point (cognito's broker), which is then stated.
-- **Until the headless cleanup and D9:** tenanted's console and iam's layout are the known
-  exceptions (see below).
+- **Done (headless cleanup, 2026-10-23):** iam and tenanted carry no views but system pages and
+  no front-end gems; tenanted's console is partitia-ui's (`/console/tenants`, still ERB until
+  D9 makes it Phlex).
 
 ### 9. Services
 
@@ -168,10 +207,10 @@ Gaps against the contract, from the code on 2026-10-22. These become D3's work l
 | support | None (D3 done). A railtie, not an engine, so §3, §6 and §8 don't apply |
 | dev | Exempt from §3–§6 and §9 (Q1). Has specs now. No public `Partitia::Dev.reset!` |
 | telemetry | None (D4 done): installed into fresh apps; `cnfs services` provisions GlitchTip and stores the DSN; traces and errors proven end to end (`cnfs smoke`) |
-| tenanted | Not yet headless (§8, ADR 0008): its tenant console moves to partitia-ui, its system page becomes plain HTML, and tailwindcss-rails goes. `db:migrate:global` stays in the `db:` namespace on purpose, beside activerecord-tenanted's `db:migrate:tenant`. Migration status also lists activerecord-tenanted's `development-tenant` template database |
-| iam | Not yet headless (§8, ADR 0008): its layout and front-end dependencies go. README is otherwise the Rails stub (its Integrations section, §2, is written) |
+| tenanted | None for §8 (headless since 2026-10-23: console in partitia-ui, system pages plain HTML, no tailwindcss-rails). `db:migrate:global` stays in the `db:` namespace on purpose, beside activerecord-tenanted's `db:migrate:tenant`. Migration status also lists activerecord-tenanted's `development-tenant` template database |
+| iam | None for §8 (headless since 2026-10-23: no layout, no front-end gems). README's Usage and Installation are still the Rails stub |
 | cognito | Production has no issuer default and fails at the first discovery call rather than at boot (§4). |
-| ui | partitia-ui (ADR 0008): no install generator yet (§5). D9 adds `partitia:ui:install` (Phlex/RubyUI setup, tokens, `@source`), the shell and the tenant console |
+| ui | partitia-ui (ADR 0008): owns the tenant console (ERB, moved as is). `partitia:ui:install` is a stub that mounts the engine at `/console` (§5); D9 adds the Phlex/RubyUI setup, tokens, `@source`, the shell, and the console in Phlex |
 
 ## Wiring an app today
 
@@ -192,15 +231,17 @@ sign-in is required; `cnfs services` registers the Authentik client (public, PKC
 still stock (it writes the global and tenant planes; support's installer then finds them
 wired), then the others as above; `db:prepare`; `Partitia::Tenanted.provision_platform!`, then a
 `Tenant` per tenant (iam seeds each tenant's account and root on creation). `acme.localhost`
-runs in acme's database; an unknown subdomain redirects to `/tenant-unknown`; `/tenants`
-answers 403 until `platform_console_guard` is set. Signing in on a tenant's subdomain needs no
+runs in acme's database; an unknown subdomain redirects to `/tenant-unknown`. The tenant
+console comes with partitia-ui (`partitia:ui:install`, `/console/tenants`, 403 until
+`platform_console_guard` is set); without it tenants are managed from the console or the
+services. Signing in on a tenant's subdomain needs no
 wiring: tenanted selects the tenant's database at the Rack layer, so cognito's callback runs
 there (D6). Where it selects none there is no sign-in: on an unknown subdomain `/auth/login`
 redirects to `/tenant-unknown`, on the apex it is a 404 (tenanted's cognito `before_sign_in`
 hook); the platform's sign-in is a host entry point (the tenanted dummy's `/platform/login`).
 With telemetry, each request's server span carries `tenant.subdomain` and `tenant.handle`. The first sign-in in any database is root's, with its bootstrap link token
-(`bin/rails partitia:iam:bootstrap [TENANT=<subdomain>]`); the template's `/me` shows who is
-signed in.
+(`bin/rails partitia:iam:bootstrap [TENANT=<subdomain>]`; provisioning seeds root unclaimed,
+with no token); the template's `/me` shows who is signed in.
 
 ## Decisions (2026-10-22)
 
