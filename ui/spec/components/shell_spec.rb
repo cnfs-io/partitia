@@ -54,6 +54,8 @@ RSpec.describe Partitia::Ui::Shell do
     expect(form.at("input[name=_method]")["value"]).to eq("delete")
     expect(form["data-turbo"]).to eq("false")
     expect(page.at("[data-shell=sign-in]")).to be_nil
+    # On a phone sign out is its icon, named for screen readers
+    expect(form.at("[data-shell=sign-out]")["aria-label"]).to eq("Sign out")
   end
 
   it "labels a user by email when it has no name, through user_label" do
@@ -102,6 +104,13 @@ RSpec.describe Partitia::Ui::Shell do
 
     expect(page.at("#notice").text).to eq("Saved.")
     expect(page.at("main #page").text).to eq("the page")
+  end
+
+  it "wraps the main nav to a row of its own on a phone, scrolling sideways" do
+    nav = render_shell.at("nav[aria-label=Main]")
+
+    expect(nav["class"].split).to include("order-last", "w-[calc(100%+1.5rem)]", "overflow-x-auto", "sm:order-none", "sm:w-auto")
+    expect(nav.parent["class"].split).to include("flex-wrap", "sm:flex-nowrap")
   end
 
   it "rejects a seam that is not callable" do

@@ -40,9 +40,11 @@ module Partitia
 
       private
 
+      # On a phone the main nav wraps to a row of its own, scrolling sideways, under the brand
+      # and the user menu; from sm up it is one row
       def top_bar
         header(class: "sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur") do
-          div(class: "mx-auto flex h-14 w-full max-w-6xl items-center gap-6 px-4 sm:px-6") do
+          div(class: "mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-6 gap-y-1 px-4 py-2 sm:h-14 sm:flex-nowrap sm:px-6 sm:py-0") do
             brand
             main_nav
             div(class: "ml-auto flex items-center gap-3") { user_menu }
@@ -67,7 +69,8 @@ module Partitia
         items = nav_items(:main)
         return if items.empty?
 
-        nav(class: "flex items-center gap-1 text-sm", aria_label: "Main") do
+        nav(class: "order-last -mx-3 flex w-[calc(100%+1.5rem)] items-center gap-1 overflow-x-auto text-sm sm:order-none sm:mx-0 sm:w-auto sm:overflow-visible",
+            aria_label: "Main") do
           items.each { |item| nav_link(item) }
         end
       end
@@ -76,7 +79,7 @@ module Partitia
         path = item.path_for(view)
         active = current?(path)
         a(href: path,
-          class: [ "inline-flex items-center gap-2 rounded-md px-3 py-1.5 transition-colors",
+          class: [ "inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-3 py-1.5 transition-colors",
                    active ? "bg-muted font-medium text-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground" ],
           aria_current: (active ? "page" : nil),
           data: { shell_nav: item.id }) do
@@ -90,7 +93,7 @@ module Partitia
         user = current_user
         if user
           nav_items(:user).each do |item|
-            a(href: item.path_for(view), class: "text-sm text-muted-foreground hover:text-foreground", data: { shell_nav: item.id }) { label_for(item) }
+            a(href: item.path_for(view), class: "whitespace-nowrap text-sm text-muted-foreground hover:text-foreground", data: { shell_nav: item.id }) { label_for(item) }
           end
           div(class: "flex items-center gap-2", data: { shell: "user" }) do
             span(class: "inline-flex size-8 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground") { initials(user_label(user)) }
@@ -110,10 +113,12 @@ module Partitia
         path = seam_path(:sign_out_path)
         return unless path
 
+        label = t("partitia_ui.shell.sign_out")
         form_for_action(action: path, method: :delete, data: { turbo: "false" }) do
-          Button(type: :submit, variant: :ghost, size: :sm, data: { shell: "sign-out" }) do
+          # On a phone, the icon alone; its name stays for screen readers and the tooltip
+          Button(type: :submit, variant: :ghost, size: :sm, aria_label: label, title: label, data: { shell: "sign-out" }) do
             render Icon.new("log-out")
-            span(class: "ml-2") { t("partitia_ui.shell.sign_out") }
+            span(class: "ml-2 hidden sm:inline") { label }
           end
         end
       end
