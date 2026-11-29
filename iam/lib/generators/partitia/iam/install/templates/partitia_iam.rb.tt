@@ -40,3 +40,9 @@
 #   # :partitia_iam_user_id, so leave this alone unless you change both).
 #   c.session_key = :partitia_iam_user_id
 # end
+<% if @account_handle -%>
+
+# The single-tenant account handle, minted once by partitia:iam:install: every boot stamps the
+# same one into URNs and access-key IDs (ADR 0002 §2). PARTITIA_IAM_ACCOUNT_HANDLE wins over it.
+Partitia::Iam.configure { |c| c.account_handle ||= "<%= @account_handle %>" }
+<% end -%>

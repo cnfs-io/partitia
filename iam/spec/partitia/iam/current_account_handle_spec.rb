@@ -14,4 +14,11 @@ RSpec.describe "Partitia::Iam.current_account_handle" do
     expect(handle).to match(Partitia::Iam::Handle::FORMAT)
     expect(Partitia::Iam.current_account_handle).to eq(handle)
   end
+
+  it "warns, outside tests, that a minted handle lasts only as long as the process" do
+    allow(Rails.env).to receive(:test?).and_return(false)
+    expect(Rails.logger).to receive(:warn).with(/no account_handle pinned; minted \w+ for this process/)
+
+    Partitia::Iam.current_account_handle
+  end
 end

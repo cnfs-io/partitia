@@ -8,7 +8,9 @@ module Partitia
       #   bin/rails generate partitia:iam:install
       #
       #   - config/initializers/partitia_iam.rb   (app-owned, documents the HMAC key
-      #     and the host-tunable knobs; written once, never overwritten)
+      #     and the host-tunable knobs; written once, never overwritten). In a
+      #     single-tenant app it pins the account handle, minted here once, so URNs
+      #     and access-key IDs are the same on every boot (ADR 0002 §2)
       #   - checks config/database.yml reads Partitia::Support.migrations_paths, the
       #     registry iam's migrations reach the app through (ARCHITECTURE §5, Q3).
       #     iam never copies migrations, and leaves database.yml to
@@ -18,7 +20,7 @@ module Partitia
       #
       # iam works with NO initializer in dev/test — the HMAC key falls back to a
       # non-secret development key and the single-tenant account handle is minted
-      # and memoised on first use (ADR 0002 §2).
+      # and memoised per process (ADR 0002 §2), which iam warns about.
       class InstallGenerator < Rails::Generators::Base
         source_root File.expand_path("templates", __dir__)
 
@@ -33,7 +35,8 @@ module Partitia
           if File.exist?(File.join(destination_root, INITIALIZER))
             say_status :skip, "#{INITIALIZER} exists", :blue
           else
-            template "partitia_iam.rb", INITIALIZER
+            @account_handle = Partitia::Iam::Handle.generate unless tenanted?
+            template "partitia_iam.rb.tt", INITIALIZER
           end
         end
 
@@ -53,6 +56,10 @@ module Partitia
             say "  - bin/rails generate partitia:support:install  (points database.yml at the"
             say "    engines' migrations), then bin/rails db:migrate"
           end
+          unless tenanted? || account_handle_pinned?
+            say "  - Pin the account handle (#{INITIALIZER}: c.account_handle = \"<handle>\", or"
+            say "    PARTITIA_IAM_ACCOUNT_HANDLE): unpinned, every boot mints a new one and URNs change."
+          end
           say "  - Production: set PARTITIA_IAM_HMAC_KEY or credentials.partitia_iam.hmac_key."
           say "    The development fallback is NOT a secret; production must not use it."
           say "  - First sign-in: cnfs bootstrap [--tenant <subdomain>] prints LOGIN_URL; open it once"
@@ -69,6 +76,16 @@ module Partitia
         private
 
         def database_yml = File.join(destination_root, DATABASE_YML)
+
+        # Under partitia-tenanted the active tenant's handle is the account handle: no pin
+        def tenanted?
+          !defined?(Partitia::Tenanted).nil?
+        end
+
+        def account_handle_pinned?
+          path = File.join(destination_root, INITIALIZER)
+          File.exist?(path) && File.read(path).match?(/^\s*[^#\s].*account_handle\s*(\|\|)?=/)
+        end
       end
     end
   end

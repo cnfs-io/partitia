@@ -30,6 +30,30 @@ RSpec.describe Partitia::Iam::Generators::InstallGenerator do
     expect(initializer.read).not_to match(/^#\s+iam:$/)
   end
 
+  it "pins a freshly minted account handle in a single-tenant app" do
+    run_generator
+
+    handle = initializer.read[/c\.account_handle \|\|= "(\w+)"/, 1]
+    expect(handle).to match(Partitia::Iam::Handle::FORMAT)
+    expect { load initializer.to_s }.not_to raise_error
+  end
+
+  it "pins no account handle under partitia-tenanted, whose tenant's handle is the account's" do
+    stub_const("Partitia::Tenanted", Module.new)
+
+    output = run_generator
+
+    expect(initializer.read).not_to match(/^Partitia::Iam\.configure/)
+    expect(output).not_to include("Pin the account handle")
+  end
+
+  it "asks an app whose initializer pins no handle to pin one" do
+    root.join("config/initializers").mkpath
+    initializer.write("#   c.account_handle = \"single\"\n")
+
+    expect(run_generator).to include("Pin the account handle", "PARTITIA_IAM_ACCOUNT_HANDLE")
+  end
+
   it "copies no migrations" do
     run_generator
 

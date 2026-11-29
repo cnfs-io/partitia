@@ -64,10 +64,21 @@ module Partitia
       def current_account_handle
         return config.account_handle if config.account_handle
 
-        tenanted_account_handle || (config.account_handle ||= Partitia::Iam::Handle.generate)
+        tenanted_account_handle || (config.account_handle ||= mint_account_handle)
       end
 
       private
+
+      # Unpinned, the handle lives as long as this process: say so once, outside tests
+      def mint_account_handle
+        Partitia::Iam::Handle.generate.tap do |handle|
+          next if defined?(Rails) && Rails.env.test?
+
+          Rails.logger&.warn("partitia-iam: no account_handle pinned; minted #{handle} for this process, " \
+                             "so URNs change on the next boot. Pin it: c.account_handle in " \
+                             "config/initializers/partitia_iam.rb or PARTITIA_IAM_ACCOUNT_HANDLE")
+        end
+      end
 
       # The active tenant handle when running under partitia-tenanted inside a tenant
       # context, else nil. Guarded so single-tenant apps (no partitia-tenanted, no
