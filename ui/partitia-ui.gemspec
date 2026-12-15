@@ -9,7 +9,7 @@ Gem::Specification.new do |spec|
   spec.summary     = "partitia's UI: operator screens and the default shell (Phlex, RubyUI)."
   spec.description = "The tenant console and the default shell over partitia's headless engines (ADR 0008)."
   spec.license     = "MIT"
-  spec.required_ruby_version = ">= 3.2"
+  spec.required_ruby_version = ">= 3.3"
 
   # Prevent pushing this gem to RubyGems.org. To allow pushes either set the "allowed_push_host"
   # to allow pushing to a single host or delete this section to allow pushing to any host.
@@ -42,6 +42,9 @@ Gem::Specification.new do |spec|
   # importmap or Tailwind gem: the app's front end is the app's (its Tailwind compiles
   # partitia-ui's classes through app/assets/tailwind/partitia_ui/engine.css).
   spec.add_dependency "phlex-rails", "~> 2.4"
-  spec.add_dependency "ruby_ui", "~> 1.4"
+  spec.add_dependency "ruby_ui", "~> 1.6"
   spec.add_dependency "tailwind_merge", "~> 1.5"
+  # Lists' pages (Partitia::Ui::List#pagy): Pagy::Offset, which RubyUI's DataTablePagination
+  # reads through its pagy adapter
+  spec.add_dependency "pagy", "~> 43.0"
 end

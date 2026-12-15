@@ -6,7 +6,8 @@ install it mounts no screens.
 
 partitia-ui ships no layout, no JavaScript and no Tailwind build: its screens render in the
 app's layout (usually the shell), the app's Tailwind compiles its classes, and the RubyUI
-components it uses are the app's own source.
+components it uses, and their Stimulus controllers and its own, are the app's own source
+(the installer writes them).
 
 ## Install
 
@@ -28,17 +29,22 @@ and is never replaced) and ends by printing what is left. It:
 | Mounts the engine | `mount Partitia::Ui::Engine => "/console"` in `config/routes.rb` |
 | Phlex (fudge's setup) | `config/initializers/phlex.rb` (`Views::*` in `app/views`, `Components::*` in `app/components`: top-level, ARCHITECTURE Q4), `app/components/base.rb` (`Components::Base`), `app/views/base.rb` (`Views::Base`) |
 | RubyUI | `config/initializers/ruby_ui.rb` (as `ruby_ui:install` writes it), `app/components/ruby_ui/base.rb` |
-| RubyUI components | Alert, Badge, Button, Card, Input, Link, NativeSelect, Table, Typography into `app/components/ruby_ui/<name>/`, through RubyUI's own generator (`ruby_ui:component`), only those missing. None needs JavaScript. More: `bin/rails generate ruby_ui:component <Name>` |
+| RubyUI components | Alert, Badge, Button, Card, DataTable, Form, Input, Link, NativeSelect, Table, Typography into `app/components/ruby_ui/<name>/`, through RubyUI's own generator (`ruby_ui:component`), only those missing. That generator also brings their dependencies (DataTable's Checkbox, DropdownMenu, Pagination), writes their Stimulus controllers into `app/javascript/controllers/ruby_ui/` and pins their packages (`bin/importmap pin @floating-ui/dom` for DropdownMenu). More: `bin/rails generate ruby_ui:component <Name>` |
+| Stimulus controllers | partitia-ui's own, from its templates, into `app/javascript/controllers/partitia_ui/` (identifier `partitia-ui--<name>`): `list_filters_controller.js`. Importmap's `eagerLoadControllersFrom` finds them; a bundler app gets `stimulus:manifest:update`. Not without Stimulus (`app/javascript/controllers/application.js`): the installer says so |
 | The shell's seams | `config/initializers/partitia_ui.rb`, commented |
 | Tailwind sources | `@import "../builds/tailwind/partitia_ui";` in `app/assets/tailwind/application.css` (below) |
 | Design tokens | the token block, appended to the same file, unless it defines `--primary` already |
 
-Front end: the gemspec depends on phlex-rails, ruby_ui (for its generator) and tailwind_merge
-(which RubyUI's components require). Not on turbo, stimulus, importmap or Tailwind: the app's
-choices stay the app's. Nothing partitia-ui renders needs Stimulus. Its forms are plain HTML
-forms (the token, `_method`), so they work with Turbo Drive (a failed save answers 422) and
-without it; links and buttons that leave for the IdP (sign in, sign out) carry
-`data-turbo="false"`.
+Front end: the gemspec depends on phlex-rails, ruby_ui (for its generator), tailwind_merge
+(which RubyUI's components require) and pagy (lists' pages). Not on turbo, stimulus, importmap
+or Tailwind: the app's choices stay the app's. Everything partitia-ui renders works without
+JavaScript; with Turbo and the controllers the installer writes, lists filter and search in
+place (below). Its forms are plain HTML forms (the token, `_method`), so they work with Turbo
+Drive (a failed save answers 422) and without it; links and buttons that leave for the IdP
+(sign in, sign out) carry `data-turbo="false"`.
+
+An app that installed partitia-ui before DataTable: run the installer again (it adds only
+what is missing), restart the server and rebuild Tailwind.
 
 ### Tailwind sources
 
@@ -130,12 +136,12 @@ Navigation contexts: `:default` (an app without tenancy), `:tenant` (a tenant's 
 - Menu items: `Partitia::Support.navigation.add(section, id, context:, label:, path:, icon:,
   order:, visible_if:)` from an engine initializer.
 
-### Lists: filters and sort
+### Lists: filters, sort and pages
 
 A list screen declares what may be filtered and sorted in a `Partitia::Ui::List` subclass;
-the controller builds one from the request's params and the view draws it. All state is in
-the query string (plain GET forms and links, no JavaScript), so a filtered, sorted list is a
-link.
+the controller builds one from the request's params and the view draws it with
+`Partitia::Ui::ListTable`, on RubyUI's DataTable. All state is in the query string, so a
+filtered, sorted page of a list is a link.
 
 ```ruby
 class LeadList < Partitia::Ui::List
@@ -144,23 +150,46 @@ class LeadList < Partitia::Ui::List
                   otherwise: ->(rel) { rel.active }            # ?status=qualified; none: active
   owner :owner                                                 # ?owner=mine | none | <GlobalID>
   date_range :created, column: :created_at                     # ?created_from=…&created_to=…
-  sort :name, :last_name, :first_name                          # ?sort=name, ?sort=-name
+  sort :name, :last_name, :first_name                          # ?sort=name&direction=desc
   sort :created, :created_at
-  default_sort "-created"
+  default_sort "-created"                                      # no sort param: newest first
+  per_page 25                                                  # ?page=2 (the default)
 end
 
 list = LeadList.new(Lead.includes(:owner), params, user: current_user, owners: candidates)
-list.results                                                   # filtered and ordered
+list.results                                                   # filtered and ordered (a relation)
+list.records                                                   # the current page of it
+list.pagy                                                      # the Pagy::Offset
 ```
 
 ```ruby
-render Partitia::Ui::ListFilters.new(list: @list)             # the GET form
-render Partitia::Ui::SortHeader.new(list: @list, key: :name, label: "Name")  # a <th> link
+render Partitia::Ui::ListTable.new(list: @list, id: "leads") do |table|
+  TableHeader do
+    TableRow do
+      table.sort_head(:name, "Name")                           # DataTableSortHead; plain when not sortable
+      TableHead { "Owner" }
+    end
+  end
+  TableBody { @leads.each { |lead| TableRow { ... } } }
+end
 ```
 
+What `ListTable` draws, from where:
+
+| Part | From |
+|---|---|
+| The frame | DataTable's markup (`turbo-frame` `<id>_list`, target `_top`, `ruby-ui--data-table`), plus `data-turbo-action="advance"` so the address bar follows the search and filters (DataTable takes no attributes for its frame) |
+| Search | RubyUI's `DataTableSearch` for the list's first text filter: `ruby-ui--data-table-search` submits it into the frame 300 ms after typing stops, keeping focus; the other state rides along hidden |
+| Filters | `Partitia::Ui::ListFilters`: the other filters as a GET form into the frame. `partitia-ui--list-filters` submits it when a select or date changes, keeps focus, leaves blank fields out of the URL, and hides the Apply button, which is there for no JavaScript (or no controller) |
+| Headers | RubyUI's `DataTableSortHead`: `sort` and `direction` (asc, desc, then back to the list's default), filters kept, the page dropped; `aria-sort` on the column the list is sorted by, the default too |
+| Pages | `1–25 of 132` (and `note:`, a total) and RubyUI's `DataTablePagination` over `list.pagy` (its pagy adapter), the state kept |
+
+Sort and page links leave the frame (target `_top`): a whole-page Turbo visit, as DataTable has
+it. Without Turbo or JavaScript every control is a plain GET.
+
 - Only declared params are read, only String values, and a choice must be one of the
-  filter's choices; sorts are by declared keys only. No param reaches `where` or `order`
-  as SQL.
+  filter's choices; sorts are by declared keys only, directions `asc` or `desc`, the page an
+  integer clamped to the pages there are. No param reaches `where`, `order` or `offset` as SQL.
 - Text filters are `LIKE` through Arel's case-insensitive match (ILIKE on Postgres), so any
   database Rails supports; `%` and `_` in the term are literal.
 - Date ranges include both days, either end open; on a datetime column the days are the
@@ -172,7 +201,9 @@ render Partitia::Ui::SortHeader.new(list: @list, key: :name, label: "Name")  # a
 - Labels, placeholders and a select's `blank:` are i18n keys or Strings; partitia-ui's own
   words are under `partitia_ui.list`.
 - Chosen over ransack: its form and sort helpers are ActionView (not Phlex), its URL names
-  columns and predicates, and "mine" needs the current user it cannot see.
+  columns and predicates, and "mine" needs the current user it cannot see. Pages are pagy's
+  (`Pagy::Offset`, built here rather than with pagy's controller helper, so the page param is
+  read like the rest); RubyUI's adapter reads `page` and `pages` from it.
 
 ## Design tokens
 
@@ -217,8 +248,9 @@ It registers in partitia-support's navigation registry: section `:main`, context
 
 ## Development
 
-`spec/dummy` is a multi-tenant ERB host whose layout renders the shell; the installer has run
-in it (its `app/components/ruby_ui` is RubyUI's source, excluded from RuboCop). Request specs
+`spec/dummy` is a multi-tenant ERB host whose layout renders the shell, with Turbo and Stimulus
+(importmap); the installer has run in it (its `app/components/ruby_ui` is RubyUI's source,
+excluded from RuboCop; `app/javascript/controllers/ruby_ui` and `partitia_ui` the controllers). Request specs
 cover the console, `spec/components` the shell. `cd spec/dummy && bin/rails
 tailwindcss:build` before looking at it in a browser.
 

@@ -1,6 +1,6 @@
 module Partitia
   module Ui
-    # A list screen's filters and sort, read from the query string and applied to a
+    # A list screen's filters, sort and page, read from the query string and applied to a
     # relation. Subclass it per list and declare what may be filtered and sorted; nothing
     # else in the params reaches the query (no column name or direction is taken from them):
     #
@@ -9,24 +9,30 @@ module Partitia
     #     select :status, choices: -> { [ [ "open", "Open" ], ... ] }   # ?status=open
     #     owner :owner                                  # ?owner=mine | none | <GlobalID>
     #     date_range :created, column: :created_at      # ?created_from=2026-01-01&created_to=…
-    #     sort :name, :last_name, :first_name           # ?sort=name, ?sort=-name (descending)
+    #     sort :name, :last_name, :first_name           # ?sort=name&direction=desc
     #     sort :created, :created_at
-    #     default_sort "-created"
+    #     default_sort "-created"                       # no sort param: newest first
+    #     per_page 25                                   # ?page=2
     #   end
     #
     #   list = LeadList.new(Lead.includes(:owner), params, user: current_user, owners: candidates)
     #   list.results  # the relation, filtered and ordered
+    #   list.records  # its current page (list.pagy: the Pagy::Offset)
     #
-    # Partitia::Ui::ListFilters draws the filters as a GET form and Partitia::Ui::SortHeader
-    # the column headers as links, so the whole state lives in the URL (no JavaScript,
-    # ADR 0008). Each filter and sort takes `if:` (a callable): false hides it and ignores
-    # its params (a column an app's mode does not have).
+    # Partitia::Ui::ListTable draws it on RubyUI's DataTable (a Turbo Frame, the search box,
+    # sortable headers, pagination) and Partitia::Ui::ListFilters the typed filters, so the
+    # whole state lives in the URL. Each filter and sort takes `if:` (a callable): false hides
+    # it and ignores its params (a column an app's mode does not have).
     class List
       SORT_PARAM = "sort".freeze
+      DIRECTION_PARAM = "direction".freeze
+      DIRECTIONS = %w[asc desc].freeze
+      PAGE_PARAM = "page".freeze
 
       class_attribute :filter_definitions, instance_writer: false, default: {}.freeze
       class_attribute :sort_definitions, instance_writer: false, default: {}.freeze
       class_attribute :default_sort_value, instance_writer: false, default: nil
+      class_attribute :per_page_value, instance_writer: false, default: 25
 
       class << self
         # Contains (case-insensitive LIKE; ILIKE on Postgres): a named scope taking the
@@ -57,6 +63,11 @@ module Partitia
           self.default_sort_value = value.to_s
         end
 
+        # Records on a page (default 25)
+        def per_page(count)
+          self.per_page_value = Integer(count)
+        end
+
         private
 
         def add_filter(filter)
@@ -84,6 +95,9 @@ module Partitia
 
       def filter(name) = filters.find { |f| f.name.to_s == name.to_s }
 
+      # The first text filter: the one ListTable draws as the search box
+      def search_filter = filters.find { |f| f.kind == :text }
+
       # A filter's value, when its params hold a valid one (else nil): a String, or for a
       # date range a Range of Dates
       def value(name)
@@ -95,38 +109,63 @@ module Partitia
 
       # The relation, filtered and ordered
       def results
-        relation = filters.reduce(@relation) { |rel, f| f.apply(rel, value(f.name), self) }
-        sort = sort_definition
-        return relation unless sort
-
-        sort.apply(relation, sort_direction)
+        @results ||= begin
+          relation = filters.reduce(@relation) { |rel, f| f.apply(rel, value(f.name), self) }
+          sort = sort_definition
+          sort ? sort.apply(relation, sort_direction) : relation
+        end
       end
 
-      # The current sort's key (a String), the params' when declared, else the default
+      # The page the params ask for (?page=), a Pagy::Offset over the results; past the last
+      # page is the last page
+      def pagy
+        @pagy ||= begin
+          count = results.count(:all)
+          last = [ (count.to_f / per_page_value).ceil, 1 ].max
+          Pagy::Offset.new(count: count, page: raw(PAGE_PARAM).to_i.clamp(1, last), limit: per_page_value)
+        end
+      end
+
+      # The current page's records
+      def records = pagy.records(results)
+
+      # The current sort's key (a String): the params' when declared, else the default's
       def sort_key = sort_definition&.key&.to_s
 
-      def sort_direction = (sort_param || default_sort_value).to_s.start_with?("-") ? :desc : :asc
+      # :asc or :desc: the params' with a requested sort, else the default's
+      def sort_direction
+        return requested_direction.to_sym if requested_sort
+
+        default_sort_value.to_s.start_with?("-") ? :desc : :asc
+      end
 
       def sorted_by?(key) = sort_key == key.to_s
 
-      # The list's state as query params (declared keys with a value), merged with `changes`
-      # (nil removes a key): what a link that keeps the filters carries
-      def query(**changes)
-        state = filters.flat_map(&:param_names).to_h { |name| [ name, raw(name) ] }
-        state[SORT_PARAM] = sort_param if sort_param
-        state.merge(changes.transform_keys(&:to_s)).compact_blank
+      def sortable?(key) = sorts.any? { |s| s.key.to_s == key.to_s }
+
+      # The sort the params ask for (a declared key, ?sort=), else nil: the default applies
+      def requested_sort
+        value = raw(SORT_PARAM)
+        value if value && sortable?(value)
       end
 
-      # The query for a column header: sorted by `key`, ascending first, the other way when it
-      # already is
-      def sort_query(key)
-        value = sorted_by?(key) && sort_direction == :asc ? "-#{key}" : key.to_s
-        value = nil if value == default_sort_value
-        query(sort: value)
+      # With a requested sort, "asc" or "desc" (?direction=; asc unless it says desc), else nil
+      def requested_direction
+        return unless requested_sort
+
+        DIRECTIONS.include?(raw(DIRECTION_PARAM)) ? raw(DIRECTION_PARAM) : "asc"
+      end
+
+      # The list's state as query params (declared keys with a value and the requested sort,
+      # never the page), merged with `changes` (nil removes a key): what a link or form that
+      # keeps the filters carries
+      def query(**changes)
+        state = filters.flat_map(&:param_names).to_h { |name| [ name, raw(name) ] }
+        state.merge(sort_query).merge(changes.transform_keys(&:to_s)).compact_blank
       end
 
       # The query with no filter, keeping the sort
-      def clear_query = sort_param ? { SORT_PARAM => sort_param } : {}
+      def clear_query = sort_query
 
       def owner_label(owner) = @owner_label.call(owner)
 
@@ -138,13 +177,10 @@ module Partitia
 
       private
 
-      def sort_param
-        value = raw(SORT_PARAM)
-        value if value && sorts.any? { |s| s.key.to_s == value.delete_prefix("-") }
-      end
+      def sort_query = requested_sort ? { SORT_PARAM => requested_sort, DIRECTION_PARAM => requested_direction } : {}
 
       def sort_definition
-        key = (sort_param || default_sort_value).to_s.delete_prefix("-")
+        key = requested_sort || default_sort_value.to_s.delete_prefix("-")
         sorts.find { |s| s.key.to_s == key }
       end
     end

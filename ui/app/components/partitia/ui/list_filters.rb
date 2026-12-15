@@ -1,25 +1,36 @@
 module Partitia
   module Ui
-    # A list's filters (Partitia::Ui::List) as a GET form: a search box per text filter, a
-    # select per choice or owner filter, two date inputs per date range; Apply submits,
-    # Clear (once something is filtered) drops the filters and keeps the sort. Plain HTML,
-    # no JavaScript (ADR 0008): the state is the query string.
+    # A list's typed filters (Partitia::Ui::List) as a GET form: a select per choice or owner
+    # filter, two date inputs per date range, a search box per text filter not drawn elsewhere
+    # (ListTable draws the first as RubyUI's DataTableSearch: `except:`). The list's other
+    # state (that search, the sort) rides along hidden; the page starts over.
     #
-    #   render Partitia::Ui::ListFilters.new(list: @list)
+    # A select or a date applies on change: partitia-ui's Stimulus controller
+    # (partitia-ui--list-filters, written into the app by partitia:ui:install) submits the form,
+    # into the list's Turbo Frame when `frame_id` is given, and hides the Apply button, which
+    # does it without JavaScript (or without the controller); blank fields stay out of the URL.
+    # Clear (once something is filtered) drops the filters, keeping the sort.
+    #
+    #   render Partitia::Ui::ListFilters.new(list: @list, frame_id: "leads_list", except: :q)
     class ListFilters < Component
-      # action: where the form submits; default the current path
-      def initialize(list:, action: nil)
+      CONTROLLER = "partitia-ui--list-filters".freeze
+
+      # action: where the form submits (default the current path); frame_id: the Turbo Frame
+      # it fills; except: a filter's name drawn elsewhere (kept as a hidden field)
+      def initialize(list:, action: nil, frame_id: nil, except: nil)
         @list = list
         @action = action
+        @frame_id = frame_id
+        @except = except&.to_s
       end
 
       def view_template
-        form(action: action, method: "get", role: "search", class: "mb-4 flex flex-wrap items-end gap-3", data: { list: "filters" }) do
-          @list.filters.each { |filter| field(filter) }
-          sort = @list.query["sort"]
-          input(type: "hidden", name: "sort", value: sort) if sort
+        form(action: action, method: "get", class: "flex flex-wrap items-end gap-3",
+             data: { list: "filters", controller: CONTROLLER, action: "change->#{CONTROLLER}#submit formdata->#{CONTROLLER}#compact", turbo_frame: @frame_id }) do
+          fields.each { |filter| field(filter) }
+          hidden_state
           div(class: "flex items-center gap-2") do
-            Button(type: :submit, variant: :outline) { t("partitia_ui.list.apply") }
+            Button(type: :submit, variant: :outline, data: { list: "apply", "#{CONTROLLER}-target": "apply" }) { t("partitia_ui.list.apply") }
             Link(href: href(@list.clear_query), variant: :ghost, data: { list: "clear" }) { t("partitia_ui.list.clear") } if @list.filtered?
           end
         end
@@ -27,9 +38,17 @@ module Partitia
 
       private
 
+      def fields = @list.filters.reject { |filter| filter.name.to_s == @except }
+
       def action = @action || request.path
 
       def href(query) = query.empty? ? action : "#{action}?#{query.to_query}"
+
+      # What the form does not draw: the other search box's term, the sort
+      def hidden_state
+        drawn = fields.flat_map(&:param_names)
+        @list.query.except(*drawn).each { |name, value| input(type: "hidden", name: name, value: value, autocomplete: "off") }
+      end
 
       def field(filter)
         case filter.kind

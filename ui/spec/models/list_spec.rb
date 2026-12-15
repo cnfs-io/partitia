@@ -114,19 +114,46 @@ RSpec.describe Partitia::Ui::List do
     it "orders by the default, a declared key either way (blanks last), and ignores an undeclared one" do
       expect(titles).to eq(%w[A B C])
       expect(titles(sort: "title")).to eq(%w[A B C])
-      expect(titles(sort: "-title")).to eq(%w[C B A])
+      expect(titles(sort: "title", direction: "desc")).to eq(%w[C B A])
       expect(titles(sort: "due")).to eq(%w[C B A])
-      expect(titles(sort: "-due")).to eq(%w[B C A])
-      expect(titles(sort: "id; DROP TABLE items")).to eq(%w[A B C])
+      expect(titles(sort: "due", direction: "desc")).to eq(%w[B C A])
+      expect(titles(sort: "title", direction: "desc; DROP TABLE items")).to eq(%w[A B C]) # asc
+      expect(titles(sort: "id; DROP TABLE items", direction: "asc")).to eq(%w[A B C]) # the default
       expect(list(sort: "nope").sort_key).to eq("created")
+      expect(list(sort: "nope").sort_direction).to eq(:desc)
     end
 
-    it "builds header queries: ascending first, flipped when sorted, keeping the filters" do
-      expect(list(q: "x").sort_query(:title)).to eq("q" => "x", "sort" => "title")
-      expect(list(q: "x", sort: "title").sort_query(:title)).to eq("q" => "x", "sort" => "-title")
-      expect(list.sort_query(:created)).to eq("sort" => "created")
-      expect(list(sort: "created").sort_query(:created)).to eq({}) # back to the default
-      expect(list(q: "x", status: "done", sort: "due").clear_query).to eq("sort" => "due")
+    it "keeps the requested sort (never the default) in the query, and in the clear query" do
+      expect(list(q: "x").query).to eq("q" => "x")
+      expect(list(q: "x", sort: "title").query).to eq("q" => "x", "sort" => "title", "direction" => "asc")
+      expect(list(sort: "title", direction: "desc").requested_direction).to eq("desc")
+      expect(list(direction: "desc").query).to eq({})
+      expect(list(q: "x", status: "done", sort: "due", direction: "desc", page: "2").clear_query).to eq("sort" => "due", "direction" => "desc")
+      expect(list(q: "x", page: "2").query(q: nil, status: "done")).to eq("status" => "done")
+    end
+  end
+
+  describe "pages" do
+    let(:paged) { Class.new(list_class) { per_page 2 } }
+
+    def page(params) = paged.new(ListRecords::Item.all, params, user: ada)
+
+    before { %w[A B C D E].each_with_index { |t, i| item(t, created_at: i.days.ago) } }
+
+    it "serves the requested page of the results, past the last one the last, as a Pagy::Offset" do
+      expect(page({}).records.map(&:title)).to eq(%w[A B])
+      expect(page({ "page" => "2" }).records.map(&:title)).to eq(%w[C D])
+      expect(page({ "page" => "9" }).records.map(&:title)).to eq(%w[E])
+      expect(page({ "page" => "-1" }).pagy.page).to eq(1)
+      expect(page({ "page" => "x" }).pagy.page).to eq(1)
+
+      pagy = page({ "page" => "2", "q" => "" }).pagy
+      expect([ pagy.count, pagy.pages, pagy.from, pagy.to ]).to eq([ 5, 3, 3, 4 ])
+      expect(described_class.per_page_value).to eq(25)
+    end
+
+    it "counts the filtered results" do
+      expect(page({ "q" => "a" }).pagy.count).to eq(1)
     end
   end
 
