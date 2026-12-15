@@ -476,6 +476,15 @@ Not designed yet. The choices that touch the engines: the production database (t
 SQLite, or Postgres), the deploy target (Kamal, or RWS), and the secrets path (fnox and
 1Password through the space, credentials).
 
+Before an app goes to production:
+- [ ] **Turbo link prefetch.** Turbo 8 GETs a link when the mouse rests on it (~100ms), so
+      sweeping across links runs those pages' queries: on appwork-crm's dashboard tiles, 100+
+      queries with no click (seen 2026-12-15). Decide per host: off app-wide
+      (`<meta name="turbo-prefetch" content="false">` in the layout), or on, with
+      `data-turbo-prefetch="false"` on links to heavy pages (dashboard tiles, the pipeline
+      board). The engines can set the attribute without JavaScript (ADR 0008); the partitia-ui
+      installer could add the meta tag commented out, so each app chooses.
+
 ## D8 — appwork up to the partitia names
 
 The ~45 files across chatter, chorus, gtd, micro_manager and okf still on the old names (see
