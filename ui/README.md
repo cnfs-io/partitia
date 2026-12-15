@@ -28,7 +28,7 @@ and is never replaced) and ends by printing what is left. It:
 | Mounts the engine | `mount Partitia::Ui::Engine => "/console"` in `config/routes.rb` |
 | Phlex (fudge's setup) | `config/initializers/phlex.rb` (`Views::*` in `app/views`, `Components::*` in `app/components`: top-level, ARCHITECTURE Q4), `app/components/base.rb` (`Components::Base`), `app/views/base.rb` (`Views::Base`) |
 | RubyUI | `config/initializers/ruby_ui.rb` (as `ruby_ui:install` writes it), `app/components/ruby_ui/base.rb` |
-| RubyUI components | Alert, Badge, Button, Card, Input, Link, Table, Typography into `app/components/ruby_ui/<name>/`, through RubyUI's own generator (`ruby_ui:component`), only those missing. None needs JavaScript. More: `bin/rails generate ruby_ui:component <Name>` |
+| RubyUI components | Alert, Badge, Button, Card, Input, Link, NativeSelect, Table, Typography into `app/components/ruby_ui/<name>/`, through RubyUI's own generator (`ruby_ui:component`), only those missing. None needs JavaScript. More: `bin/rails generate ruby_ui:component <Name>` |
 | The shell's seams | `config/initializers/partitia_ui.rb`, commented |
 | Tailwind sources | `@import "../builds/tailwind/partitia_ui";` in `app/assets/tailwind/application.css` (below) |
 | Design tokens | the token block, appended to the same file, unless it defines `--primary` already |
@@ -129,6 +129,50 @@ Navigation contexts: `:default` (an app without tenancy), `:tenant` (a tenant's 
   `border-border`), never raw colours, so the app's values apply.
 - Menu items: `Partitia::Support.navigation.add(section, id, context:, label:, path:, icon:,
   order:, visible_if:)` from an engine initializer.
+
+### Lists: filters and sort
+
+A list screen declares what may be filtered and sorted in a `Partitia::Ui::List` subclass;
+the controller builds one from the request's params and the view draws it. All state is in
+the query string (plain GET forms and links, no JavaScript), so a filtered, sorted list is a
+link.
+
+```ruby
+class LeadList < Partitia::Ui::List
+  text :q, scope: :search, label: "leads.filters.q"          # ?q=ann (a named scope, or columns:)
+  select :status, choices: -> { Lead.statuses.keys.map { [ it, it.humanize ] } },
+                  otherwise: ->(rel) { rel.active }            # ?status=qualified; none: active
+  owner :owner                                                 # ?owner=mine | none | <GlobalID>
+  date_range :created, column: :created_at                     # ?created_from=…&created_to=…
+  sort :name, :last_name, :first_name                          # ?sort=name, ?sort=-name
+  sort :created, :created_at
+  default_sort "-created"
+end
+
+list = LeadList.new(Lead.includes(:owner), params, user: current_user, owners: candidates)
+list.results                                                   # filtered and ordered
+```
+
+```ruby
+render Partitia::Ui::ListFilters.new(list: @list)             # the GET form
+render Partitia::Ui::SortHeader.new(list: @list, key: :name, label: "Name")  # a <th> link
+```
+
+- Only declared params are read, only String values, and a choice must be one of the
+  filter's choices; sorts are by declared keys only. No param reaches `where` or `order`
+  as SQL.
+- Text filters are `LIKE` through Arel's case-insensitive match (ILIKE on Postgres), so any
+  database Rails supports; `%` and `_` in the term are literal.
+- Date ranges include both days, either end open; on a datetime column the days are the
+  app's time zone's.
+- The owner filter offers Mine (with a user), Unassigned and each of `owners`, labelled by
+  `owner_label:` (default `Partitia::Ui.user_label`); an owner not offered is never looked up.
+- `if:` (a callable) on a filter or sort leaves it out, params and all (a column an app's
+  configuration does not have).
+- Labels, placeholders and a select's `blank:` are i18n keys or Strings; partitia-ui's own
+  words are under `partitia_ui.list`.
+- Chosen over ransack: its form and sort helpers are ActionView (not Phlex), its URL names
+  columns and predicates, and "mine" needs the current user it cannot see.
 
 ## Design tokens
 

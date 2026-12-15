@@ -58,7 +58,7 @@ RSpec.describe Partitia::Ui::Generators::InstallGenerator do
     run_generator
     run_generator
 
-    expect(generated).to eq([ %w[Alert Badge Card Input Link Table Typography] ])
+    expect(generated).to eq([ %w[Alert Badge Card Input Link NativeSelect Table Typography] ])
   end
 
   it "adds partitia-ui's sources and the design tokens to the app's Tailwind" do

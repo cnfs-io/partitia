@@ -33,7 +33,7 @@ module Partitia
         MOUNT_PATH = "/console".freeze
 
         # What partitia-ui's screens and shell render (RubyUI's names, for ruby_ui:component)
-        RUBY_UI_COMPONENTS = %w[Alert Badge Button Card Input Link Table Typography].freeze
+        RUBY_UI_COMPONENTS = %w[Alert Badge Button Card Input Link NativeSelect Table Typography].freeze
 
         TAILWIND_ENTRY = "app/assets/tailwind/application.css".freeze # tailwindcss-rails 4
         CSSBUNDLING_ENTRY = "app/assets/stylesheets/application.tailwind.css".freeze
