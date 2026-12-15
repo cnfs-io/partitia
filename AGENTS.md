@@ -17,4 +17,14 @@ Working here:
 - Each gem stands alone: `cd <gem> && bundle exec rspec`, `bin/rubocop`. Siblings resolve
   through Gemfile `path:` entries; from elsewhere through gem-local.
 - Apps and engines are made and run with `cnfs`: `cnfs new`, `cnfs server`, `cnfs engine new`.
+- Check RubyGems before building a utility. Before writing general-purpose infrastructure
+  (soft delete, auditing and versioning, state machines, pagination, money, search, rate
+  limiting, file handling, ...), look for a maintained gem: a release within about 18 months,
+  an active repository, a manageable issue count, broad use. Prefer it over our own code
+  unless it conflicts with a partitia convention (events, Phlex screens, engine boundaries) or
+  costs more than it saves. Prefer database-agnostic gems: our apps run SQLite
+  (activerecord-tenanted supports only SQLite). Record the choice and the alternatives
+  weighed in the gem's README or ROADMAP, including a decision to build it ourselves.
+- Avoid `default_scope`: it applies everywhere unseen (associations, joins, counts,
+  validations) and `unscoped` drops every scope. Use a named scope, called where it applies.
 - Commit to main; the person reviews and pushes.
