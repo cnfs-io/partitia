@@ -28,9 +28,10 @@ deliberately refuses to depend on.
 ## Where the plans live
 
 `partitia-support` carries **no gem-local `doc/plans`**. What it was built from is in the
-archived space-level plans (`../../doc/archive/plans`: `005-diagnostic-logging`,
-`006-config-adoption`, `008-telemetry-enrichment-dashboards`); new work comes from
-`../ROADMAP.md`. `progress.md` here is the append-only completion log.
+archived space-level plans (the cnfs docs repo's `archive/plans`: `005-diagnostic-logging`,
+`006-config-adoption`, `008-telemetry-enrichment-dashboards`); new work is planned in the cnfs
+docs repo (`~/spaces/cnfs/cnfs-dev/docs`, unit `support`), where its old completion log
+(`units/support.progress.md`) and patrol log (`units/support.patrol.md`) are kept too.
 
 ## Testing
 
@@ -119,12 +120,13 @@ how a later session would know the claim stopped being true.
 
 ### coherence of docs ↔ plans
 
-- [medium] This gem holds **no gem-local `doc/plans`** — its build is driven by
-  the space-level cross-gem plans (now archived in `../../doc/archive/plans`), and `progress.md` is the
-  completion log. Every plan reference in `progress.md` resolves to a real file
-  under `../../doc/archive/plans`; no doc references a deleted file or a superseded rule.
-  referent: `doc/` here has no `plans/`; grep of `progress.md`'s plan refs
-  (`003`/`006`/`008`) resolves under `../../doc/archive/plans`; README tag examples match
+- [medium] This gem holds **no plans** — its build was driven by the space-level
+  cross-gem plans (archived in the cnfs docs repo's `archive/plans`), and its work is
+  planned in that repo (unit `support`), where the old completion log is
+  `units/support.progress.md`. Every plan reference in that log resolves to a real file
+  under `archive/plans`; no doc references a deleted file or a superseded rule.
+  referent: no `doc/plans`, `progress.md` or `patrol.md` in the gem; grep of the log's plan
+  refs (`003`/`006`/`008`) resolves under the docs repo's `archive/plans`; README tag examples match
   the actual `component_tag` output (`partitia_okf`, not `okf`).
 
 ### features in flux (provisional — not scored)
