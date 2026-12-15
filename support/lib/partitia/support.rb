@@ -17,21 +17,31 @@ require "active_support/core_ext/string/inflections"
 # apps can depend on freely, in any environment.
 module Partitia
   module Support
-    # Derive a component tag from a fully-qualified class/module name: the first
-    # `::`-split segment, underscored and partitia-prefixed. A Partitia engine's
-    # constants are tagged by their engine segment. `"Okf::Button"` =>
-    # `"partitia_okf"`; `"Partitia::Cognito::Session"` => `"partitia_cognito"` (an
-    # already-prefixed segment is left as-is). Anonymous or nameless classes (name
-    # nil or empty), and the bare `Partitia` module, fall back to `"partitia"`.
+    # The top-level namespaces whose engines are tagged by their second segment, each a family
+    # of gems: Partitia's, and any other family that registers itself (appwork's engines add
+    # "Appwork" when loaded). Partitia never names another family; the family names itself.
+    def self.component_namespaces
+      @component_namespaces ||= Set["Partitia"]
+    end
+
+    # Derive a component tag from a fully-qualified class/module name. A registered family's
+    # constants are tagged by family and engine: `"Partitia::Cognito::Session"` =>
+    # `"partitia_cognito"`, `"Appwork::Crm::Deal"` => `"appwork_crm"` (with "Appwork"
+    # registered). Any other name is tagged by its first segment, partitia-prefixed:
+    # `"Okf::Button"` => `"partitia_okf"` (an already-prefixed segment is left as-is).
+    # Anonymous or nameless classes (name nil or empty), and the bare `Partitia` module, fall
+    # back to `"partitia"`.
     #
     # The Logging mixin keys off this rule for its tag. Telemetry (in the separate
-    # partitia-telemetry gem) derives the same rule from notification names, so a gem's
-    # log tags and trace instrumentation-library names stay aligned.
+    # partitia-telemetry gem) subscribes to every family, so a gem's log tags and trace
+    # instrumentation-library names stay aligned.
     def self.component_tag(name)
       segments = name.to_s.split("::")
-      segments.shift if segments.first == "Partitia" && segments.size > 1
+      family = segments.first if component_namespaces.include?(segments.first) && segments.size > 1
+      segments.shift if family
       segment = segments.first&.underscore
       return "partitia" if segment.nil? || segment.empty? || segment == "partitia"
+      return "#{family.underscore}_#{segment}" if family && family != "Partitia"
 
       segment.start_with?("partitia_") ? segment : "partitia_#{segment}"
     end

@@ -40,12 +40,13 @@ module Partitia
   module Telemetry
     class << self
       # The event-name prefixes the bridge subscribes to. Every CNFS gem's events
-      # begin with an underscored-module component ("partitia_okf", "partitia_iam", ...),
-      # so the single "partitia" prefix captures the whole family. Seeded from
-      # Config#prefixes (PARTITIA_TELEMETRY_PREFIXES etc.); hosts may also append
-      # their own via `Partitia::Telemetry.prefixes << "myapp"` before `install!`.
+      # begin with an underscored-module component ("partitia_okf", "appwork_crm", ...),
+      # so one prefix per family captures it: Config#prefixes (PARTITIA_TELEMETRY_PREFIXES
+      # etc.; "partitia" by default), then each family registered in
+      # Partitia::Support.component_namespaces ("appwork"). Hosts may also append their own
+      # via `Partitia::Telemetry.prefixes << "myapp"` before `install!`.
       def prefixes
-        @prefixes ||= Config.prefix_list
+        @prefixes ||= (Config.prefix_list + Partitia::Support.component_namespaces.map(&:underscore)).uniq
       end
 
       # Forget the memoized prefixes (next access re-reads Config). For specs.

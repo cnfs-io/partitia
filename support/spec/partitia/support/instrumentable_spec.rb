@@ -24,6 +24,19 @@ RSpec.describe Partitia::Support::Instrumentable do
         .to eq("partitia_okf.bundle.create")
     end
 
+    it "tags a registered family's engine by family and engine" do
+      namespaces = Partitia::Support.component_namespaces
+      allow(Partitia::Support).to receive(:component_namespaces).and_return(namespaces | [ "Appwork" ])
+
+      expect(described_class.event_name("Appwork::Crm::Deal", :won)).to eq("appwork_crm.deal.won")
+      expect(Partitia::Support.component_tag("Partitia::Iam::User")).to eq("partitia_iam")
+      expect(Partitia::Support.component_tag("Okf::Button")).to eq("partitia_okf")
+    end
+
+    it "tags an unregistered namespace by its first segment, partitia-prefixed" do
+      expect(described_class.event_name("Appwork::Crm::Deal", :won)).to eq("partitia_appwork.deal.won")
+    end
+
     it "reuses component_tag for the component half, so it matches the log tag" do
       component = described_class.event_name("Partitia::Okf::Bundle", :x).split(".").first
       expect(component).to eq(Partitia::Support.component_tag("Partitia::Okf::Bundle"))
