@@ -46,6 +46,8 @@ Gem::Specification.new do |spec|
   # render correctly in Tempo/Grafana.
   spec.add_dependency "opentelemetry-api", "~> 1.1"
   spec.add_dependency "opentelemetry-semantic_conventions", "~> 1.37"
+  # OTel's ActiveSupport::Notifications -> span subscriber (the bridge's Subscriber); API only
+  spec.add_dependency "opentelemetry-instrumentation-active_support", "~> 0.12"
 
   # ActiveSupport::Notifications is the emit-side contract every CNFS gem uses.
   # This is the one heavier dep, but it is the whole point of the bridge and is

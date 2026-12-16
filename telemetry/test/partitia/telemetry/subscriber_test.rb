@@ -56,6 +56,44 @@ class Partitia::Telemetry::SubscriberWithSdkTest < ActiveSupport::TestCase
     assert_equal 1, attributes["partitia_okf.bundle.create.bundle_id"]
   end
 
+  test "redacts nested values: an email inside a hash never reaches the span (the old leak)" do
+    ActiveSupport::Notifications.instrument("partitia_iam.session.open", user: { email: "a@b.c", name: "Ada" }, id: 1) { }
+
+    attributes = span("partitia_iam.session.open").attributes
+
+    assert_equal({ "partitia_iam.session.open.user.name" => "Ada", "partitia_iam.session.open.id" => 1 }, attributes)
+    refute(attributes.values.any? { |v| v.to_s.include?("a@b.c") })
+  end
+
+  test "applies the app's filter_parameters (partial matches)" do
+    saved = ActiveSupport.filter_parameters.dup
+    ActiveSupport.filter_parameters += [ :passw ]
+    ActiveSupport::Notifications.instrument("partitia_okf.bundle.create", new_password: "p", bundle_id: 1) { }
+
+    assert_equal [ "partitia_okf.bundle.create.bundle_id" ], span("partitia_okf.bundle.create").attributes.keys
+  ensure
+    ActiveSupport.filter_parameters = saved
+  end
+
+  test "leaves values OTel does not take (nil, objects) and the error keys out" do
+    assert_raises(RuntimeError) do
+      ActiveSupport::Notifications.instrument("partitia_okf.bundle.create", gone: nil, thing: Object.new, ok: true) { raise "boom" }
+    end
+
+    assert_equal [ "partitia_okf.bundle.create.ok" ], span("partitia_okf.bundle.create").attributes.keys
+    assert_equal "exception", span("partitia_okf.bundle.create").events.first.name
+  end
+
+  test "leaves the payload as it found it" do
+    payload = nil
+    callback = ->(*, p) { payload = p }
+    ActiveSupport::Notifications.subscribed(callback, "partitia_okf.bundle.create") do
+      ActiveSupport::Notifications.instrument("partitia_okf.bundle.create", bundle_id: 1) { }
+    end
+
+    assert_equal({ bundle_id: 1 }, payload)
+  end
+
   test "names the tracer after the event's first segment (the underscored module)" do
     ActiveSupport::Notifications.instrument("partitia_okf.bundle.create") { }
 
