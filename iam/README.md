@@ -141,7 +141,7 @@ Under tenancy the account handle in URNs and access-key IDs is the current
 tenant's handle (`Partitia::Iam.current_account_handle`), unless the host pins
 `account_handle`. A sign-in on a tenant's subdomain has to run in that tenant's
 database, so the tenant must be selected at the Rack layer before cognito's
-callback; see `tenanted/spec/dummy/config/initializers/identity.rb`.
+callback; see `tenanted/test/dummy/config/initializers/identity.rb`.
 
 ## Contributing
 Contribution directions go here.

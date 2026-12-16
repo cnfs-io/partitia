@@ -11,22 +11,29 @@ gem "propshaft"
 
 # Omakase Ruby styling [https://github.com/rails/rubocop-rails-omakase/]
 gem "rubocop-rails-omakase", require: false
+gem "rubocop-minitest", require: false
 
 # Start debugger with binding.b [https://github.com/ruby/debug]
 # gem "debug", ">= 1.0.0"
 
 group :development, :test do
   gem "factory_bot_rails"
-  gem "rspec-rails"
 end
 
 group :development do
-  gem "ruby-lsp-rspec", require: false
   gem "ruby-lsp-rails", require: false
 end
+
 gem "amazing_print"
 
 gem "partitia-support", path: "../support"
 gem "partitia-dev", path: "../dev"
 gem "partitia-telemetry", path: "../telemetry"
 # gem "partitia-tenanted", path: "../tenanted"
+
+group :test do
+  # Line coverage, on with COVERAGE=1
+  gem "simplecov", require: false
+  # Object#stub (minitest 6 ships it separately)
+  gem "minitest-mock"
+end
