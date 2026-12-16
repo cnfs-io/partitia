@@ -274,6 +274,42 @@ The host overrides a page by placing its own view at the same path
 `layout: false` and gets the locals `title`, `message`, `link` and whatever else the
 page passes. A non-HTML client gets the message as plain text.
 
+## Rate limits
+
+Named limits over Rails' `rate_limit` (Rails 7.2+), for any endpoint. An engine
+registers a limit's defaults, the app overrides them, a controller applies one by name:
+
+```ruby
+# an engine, at load (partitia-cognito registers :sign_in, 20 per 60 s)
+Partitia::Support::RateLimit.register(:sign_in, to: 20, within: 60)
+
+# a controller
+class SessionsController < ApplicationController
+  include Partitia::Support::RateLimiting
+  partitia_rate_limit :sign_in, only: %i[new callback]
+end
+```
+
+```yaml
+# config/partitia_rate_limits.yml (or PARTITIA_RATE_LIMITS_LIMITS__SIGN_IN__TO=10)
+production:
+  limits:
+    sign_in: { to: 10, within: 60 }
+```
+
+- `to` requests per client IP in `within` seconds. An app may define a limit no
+  engine registered, with both keys.
+- An unknown name raises `Partitia::Support::RateLimit::UnknownLimit` when the
+  controller class loads. Values are read then too.
+- `only:`/`except:` pass through to `rate_limit`.
+- Over the limit: a `<component>.<controller>.rate_limited` notification (payload
+  `limit`, `to`, `within`, `controller`, `action`), then the system page
+  `partitia/support/rate_limited` with 429 (override it as above; i18n
+  `partitia_support.rate_limited.title`/`.message`).
+- Counts live in the controller's cache store (`config.action_controller.cache_store`,
+  else `Rails.cache`). A `:null_store` never limits, and a per-process store
+  (`:memory_store`) limits per Puma worker; production wants Solid Cache or Redis.
+
 ## Configuration
 
 `Partitia::Support::Config` is the config base every CNFS gem's config surface derives
