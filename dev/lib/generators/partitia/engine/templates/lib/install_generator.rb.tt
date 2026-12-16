@@ -1,0 +1,20 @@
+require "rails/generators"
+
+module <%= layer_module %>
+  module <%= engine_module %>
+    module Generators
+      # Wires <%= gem_name %> into a host app:
+      #
+      #   bin/rails generate <%= layer %>:<%= engine_name %>:install
+      #
+      # Idempotent: every write is guarded; a second run changes nothing (ARCHITECTURE §5).
+      class InstallGenerator < Rails::Generators::Base
+        desc "Wire <%= gem_name %> into the app"
+
+        def mount
+          route %(mount <%= full_module %>::Engine => "/<%= engine_name %>") unless File.read(File.join(destination_root, "config/routes.rb")).include?("<%= full_module %>::Engine")
+        end
+      end
+    end
+  end
+end

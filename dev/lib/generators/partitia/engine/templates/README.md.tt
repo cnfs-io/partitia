@@ -1,0 +1,19 @@
+# <%= gem_name %>
+
+<%= summary %>
+
+## Installation
+
+In the host app's Gemfile, then its installer:
+
+```ruby
+gem "<%= gem_name %>"
+```
+
+```sh
+bin/rails generate <%= layer %>:<%= engine_name %>:install
+```
+
+## License
+
+MIT.

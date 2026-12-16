@@ -1,0 +1,16 @@
+require "partitia/support"
+
+module <%= layer_module %>
+  module <%= engine_module %>
+    # Registered with partitia-support: its db/migrate reaches a host app through the
+    # registry (database.yml's Partitia::Support.migrations_paths), never by copying.
+<% if appwork? -%>
+    # Screens, when it has them, are Phlex on partitia-ui's bases in the host's layout; no
+    # layout, JavaScript or Tailwind build here (ADR 0008).
+<% end -%>
+    class Engine < ::Rails::Engine
+      isolate_namespace <%= full_module %>
+      Partitia::Support.plugins << self
+    end
+  end
+end

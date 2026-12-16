@@ -1,0 +1,10 @@
+# AGENTS.md — <%= gem_name %>
+
+<%= summary %>
+
+- Module `<%= full_module %>`, require `<%= layer %>/<%= engine_name %>`, tables `<%= layer %>_<%= engine_name %>_*`,
+  installer `<%= layer %>:<%= engine_name %>:install`, rake `<%= layer %>:<%= engine_name %>:*`.
+- The engine contract is partitia's `ARCHITECTURE.md`; `cnfs check <%= engine_name %>` holds it to it.
+- Here: `cnfs test <%= engine_name %>`, `cnfs lint <%= engine_name %>`, `cnfs up -d <%= engine_name %> --scratch` (its dummy
+  on a copy of its database), `cnfs db schema <%= engine_name %>` after a migration.
+- No `default_scope`; no JavaScript in the engine<%= appwork? ? "; screens are Phlex on partitia-ui (ADR 0008)" : "" %>.

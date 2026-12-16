@@ -1,0 +1,9 @@
+require "partitia/support"
+require "<%= layer %>/<%= engine_name %>/version"
+require "<%= layer %>/<%= engine_name %>/engine"
+
+module <%= layer_module %>
+  # TODO: what <%= gem_name %> is, for whoever reads the code first.
+  module <%= engine_module %>
+  end
+end
