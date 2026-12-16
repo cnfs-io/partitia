@@ -13,6 +13,8 @@ gem "rubocop-rails-omakase", require: false
 group :development, :test do
   gem "simplecov", require: false
   gem "minitest-mock" # Minitest 6 ships `stub` separately
+  # Seed sets' factories.rb (Partitia::Support::Seeds) run on the app's FactoryBot
+  gem "factory_bot"
   gem "rubocop-minitest", require: false
   gem "rubocop-rails", require: false
 

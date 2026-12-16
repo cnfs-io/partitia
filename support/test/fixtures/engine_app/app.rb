@@ -94,6 +94,7 @@ puts JSON.generate(
   config: ActiveRecord::Base.configurations.configs_for(env_name: Rails.env).to_h { |c| [ c.name, relative(Array(c.migrations_paths)) ] },
   factories: relative(Partitia::Support.factory_paths),
   seeds: relative(Partitia::Support.seed_files),
+  seed_schemas: Partitia::Support::Seeds.schemas.map { |schema| [ schema.owner, schema.entries.map(&:file) ] },
   frozen: Partitia::Support.frozen?,
   late: late,
   unknown: error_of { Partitia::Support.migrations_paths_yaml(:nope) }

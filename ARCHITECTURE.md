@@ -61,8 +61,10 @@ An engine meets every rule, or the exception is written here with its reason.
   The railtie gems (support, dev) have no engine. Support finds the engines by
   walking `Rails::Engine`'s subclasses for the module, and reads each one's Rails `paths`: its
   migrations (`paths["db/migrate"]`, tenanted's `paths["db/global_migrate"]`) reach the app
-  (`Partitia::Support.migrations_paths`, per scope), its factories (`paths["test/factories"]`)
-  and seeds (`paths["db/seeds.rb"]`) are found the same way, and its views and components
+  (`Partitia::Support.migrations_paths`, per scope), its factories (`paths["factories"]`,
+  `lib/<family>/<engine>/factories`, shipped in the gem), its seed schema
+  (`paths["db/seed_schema.yml"]`, `Partitia::Support::Seeds`) and seeds (`paths["db/seeds.rb"]`)
+  are found the same way, and its views and components
   reach Tailwind (`Partitia::Support.source_paths`). The engine's top-level module is its
   family (Partitia, Appwork), which its log tags and telemetry follow; no family registers
   itself.
@@ -260,8 +262,9 @@ An engine meets every rule, or the exception is written here with its reason.
 ### 10. Tests and CI
 
 - Minitest (support D10): `test/dummy`, a host app on SQLite; `test/test_helper.rb` requires
-  `rails/test_help`, which keeps the test database on the schema (`maintain_test_schema`); FactoryBot
-  in `test/factories`. `bin/rails test` and `rake test` run it; `COVERAGE=1` adds SimpleCov.
+  `rails/test_help`, which keeps the test database on the schema (`maintain_test_schema`); FactoryBot's
+  factories in `lib/<family>/<engine>/factories`, shipped so a host's tests and seed sets use them
+  (the dummy host's own in `test/factories`). `bin/rails test` and `rake test` run it; `COVERAGE=1` adds SimpleCov.
 - RuboCop with rubocop-minitest, the gem's `.rubocop.yml` inheriting the repo's `.rubocop-base.yml`.
 - `required_ruby_version` in the gemspec; lockfile platforms `arm64-darwin`,
   `x86_64-linux-gnu`, `aarch64-linux-gnu`.

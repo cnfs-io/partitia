@@ -1,0 +1,9 @@
+# partitia-iam's seed schema (Partitia::Support::Seeds, partitia-support's README): the files of
+# a seed set it reads. people.yml is where a person is defined, once: a human principal, found
+# by email (else name). seed.yml's sign_in: identity_by_email links each one's IdP identity by
+# email, in development.
+format: 1
+files:
+  people:
+    model: Partitia::Iam::HumanPrincipal
+    keys: [email, name]

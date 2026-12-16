@@ -143,9 +143,24 @@ tenant's handle (`Partitia::Iam.current_account_handle`), unless the host pins
 database, so the tenant must be selected at the Rack layer before cognito's
 callback; see `tenanted/test/dummy/config/initializers/identity.rb`.
 
+## Seeds
+
+iam's seed schema (`db/seed_schema.yml`, `Partitia::Support::Seeds`) reads a seed set's
+`people.yml`, where every person is defined once: a human principal, found by `email` (else
+`name`).
+
+```yaml
+# people.yml
+yann: { name: Yann, email: yann@example.com }
+```
+
+With `sign_in: { method: identity_by_email, issuer: <the IdP's issuer> }` in `seed.yml`
+(development only: refused in production), each person with an email gets an identity link
+`(issuer, subject: email)`, so an IdP whose `sub` is the email signs them in as that person.
+
 ## Development
 
-Minitest against the dummy host (`test/dummy`), FactoryBot's factories in `test/factories`:
+Minitest against the dummy host (`test/dummy`), FactoryBot's factories in `lib/partitia/iam/factories` (shipped: `Partitia::Support.factory_paths`):
 
 ```sh
 bin/rails test           # or bundle exec rake test; COVERAGE=1 for SimpleCov

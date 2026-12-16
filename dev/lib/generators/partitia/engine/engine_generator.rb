@@ -13,6 +13,7 @@ module Partitia
     #   lib/generators/<layer>/<name>/install   the installer skeleton (§5)
     #   test/dummy                       a host app on SQLite, its database.yml reading the
     #                                    registry, Procfile.dev on $PORT
+    #   lib/<layer>/<name>/factories     its FactoryBot factories, shipped in the gem (paths["factories"])
     #   test/test_helper.rb, test/coverage.rb, test/factories, a first test: Minitest (bin/rails
     #                                    test, rake test), FactoryBot, minitest-mock, SimpleCov
     #   Gemfile, Rakefile, .gitignore, .rubocop.yml (the repo's .rubocop-base.yml when it has one, with
@@ -83,7 +84,8 @@ module Partitia
         template "AGENTS.md.tt", "#{engine_name}/AGENTS.md"
         template "README.md.tt", "#{engine_name}/README.md", force: true # §5: stock file only
         create_file "#{engine_name}/test/dummy/app/components/.keep", ""
-        create_file "#{engine_name}/test/factories/.keep", ""
+        create_file "#{engine_name}/lib/#{layer}/#{engine_name}/factories/.keep", "" # published (paths["factories"])
+        create_file "#{engine_name}/test/factories/.keep", "" # the dummy host's own
       end
 
       # COVERAGE=1 starts SimpleCov before bin/rails loads the engine, so lib/ counts

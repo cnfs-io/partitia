@@ -43,10 +43,12 @@ class Partitia::Support::EngineAppTest < ActiveSupport::TestCase
     assert_includes seen[:config][:tenant], "engines/alpha/db/migrate"
   end
 
-  test "factories and seeds come from each engine's paths" do
+  test "factories, seed schemas and seeds come from each engine's paths" do
     seen, = boot("single")
 
-    assert_equal %w[engines/beta/test/factories], seen[:factories]
+    # paths["factories"]: lib/<family>/<engine>/factories, declared by the contract
+    assert_equal %w[engines/beta/lib/partitia/beta/factories], seen[:factories]
+    assert_equal [ [ "Partitia::Beta::Engine", %w[beta/things] ] ], seen[:seed_schemas]
     assert_equal %w[engines/beta/db/seeds.rb], seen[:seeds]
   end
 

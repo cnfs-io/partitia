@@ -1,6 +1,11 @@
 module Partitia
   module Support
     class Railtie < ::Rails::Railtie
+      # partitia:seed[path]: a seed set (Partitia::Support::Seeds)
+      rake_tasks do
+        load File.expand_path("tasks/seed.rake", __dir__)
+      end
+
       initializer :set_source_paths do
         Partitia::Support.each_engine { |engine| Partitia::Support.set_source_paths_from(engine) }
       end

@@ -45,7 +45,8 @@ Working here:
 Gems, tests and CI:
 
 - Tests are Minitest (support D10): `test/test_helper.rb`, the host app in `test/dummy`,
-  FactoryBot's factories in `test/factories`, `ActiveSupport::TestCase` with `test "..."` and
+  FactoryBot's factories in `lib/<family>/<engine>/factories` (shipped; the dummy host's own in
+  `test/factories`), `ActiveSupport::TestCase` with `test "..."` and
   `setup`, minitest-mock's `stub`; `COVERAGE=1` for SimpleCov. RuboCop's rubocop-minitest
   settings are the repo's `.rubocop-base.yml`, which every gem's `.rubocop.yml` inherits.
 - A fresh checkout has no test databases. Rails dummies load their schema through

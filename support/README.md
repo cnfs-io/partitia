@@ -292,7 +292,9 @@ end
 
 That is the whole registration. Support finds the engines by walking `Rails::Engine`'s
 subclasses for the module, and reads what it needs from each one's Rails `paths`: its
-migrations (`paths["db/migrate"]`), factories (`paths["test/factories"]`) and seeds
+migrations (`paths["db/migrate"]`), factories (`paths["factories"]`, which the module declares
+as `lib/<family>/<engine>/factories`: `lib` ships in the gem, so a host's FactoryBot loads
+them), seed schema (`paths["db/seed_schema.yml"]`, [Seed sets](#seed-sets)) and seeds
 (`paths["db/seeds.rb"]`). The engine's top-level module is its family (`MyFamily`): its
 constants log and instrument as `my_family_billing`. Including the module in anything but a
 `Rails::Engine` raises; so does including it after boot, when support closes the contract.
@@ -345,9 +347,92 @@ before the first) and fails on an edited or deleted one (`Partitia::Support::Rel
 | `Partitia::Support.migration_scopes` | scope → paths key in effect (frozen) |
 | `Partitia::Support.migrations_paths` | scope → absolute folders; an unknown scope raises |
 | `Partitia::Support.migrations_paths_yaml(scope)` | that scope's folders as YAML, for `database.yml` |
-| `Partitia::Support.factory_paths(*engines)` | the engines' factory folders, for FactoryBot |
+| `Partitia::Support.factory_paths(*engines)` | the engines' published factory folders, for FactoryBot (`definition_file_paths`) |
 | `Partitia::Support.seed_files(*engines)` | the engines' seeds files |
 | `Partitia::Support.freeze!` / `reset!` | closes the contract (the railtie, after boot) / reopens it and resets logging, extensions and navigation (tests) |
+
+## Seed sets
+
+Test data an app provides in one format and loads through the models (validations and
+callbacks run, tenant provisioning included): seeds, not fixtures. A seed set is a directory:
+
+```
+db/seeds/default/
+  seed.yml            format: 1, name, tenants, sign_in
+  people.yml          a root file: root files load first
+  crm/stages.yml      an engine's files, as its seed schema names them
+  crm/contacts.yml
+  factories.rb        optional: bulk data on the engines' published factories
+```
+
+A model file is fixture-like YAML: records keyed by label, other records referred to by label
+(a `belongs_to` takes one, a `has_many` a list, a polymorphic one may say its class, as fixtures
+do: `subject: alice (Appwork::Crm::Contact)`), ERB allowed. One label map spans the set, so a
+host's record can point at an engine's. `_actor: <label>` saves a row as that record
+(`Current.actor`: who created it).
+
+```yaml
+# crm/contacts.yml
+alice:
+  first_name: Alice
+  email: alice.moreau@example.com
+  owner: yann
+  company: harbourview
+  _actor: yann
+```
+
+Each engine declares the files it reads in its seed schema, `db/seed_schema.yml`: the model
+and the natural key a record is found by, so loading again updates rather than duplicates.
+`key:` is one attribute or a list that must all match (an association by its label); `keys:`
+is a list of such keys tried in order, each the row has in full. The host app declares its own
+models the same way (its `db/seed_schema.yml`). A file in two schemas raises.
+
+```yaml
+# appwork-crm's db/seed_schema.yml
+format: 1
+files:
+  crm/stages:    { model: Appwork::Crm::Stage, key: name }
+  crm/companies: { model: Appwork::Crm::Company, keys: [website, name] }
+  crm/deals:     { model: Appwork::Crm::Deal, key: [name, contact] }
+```
+
+The loader reads the schemas through the engine contract (no registry), in catalog dependency
+order (an engine after the engines its gem depends on or installs after, then the host), root
+files first. It raises on a file no schema reads (before loading anything), on an unknown
+label, and on a row without its natural key or with an attribute its model lacks.
+
+`seed.yml`:
+
+```yaml
+format: 1
+name: default
+# partitia-tenanted: each tenant is found by subdomain or created (Tenant's provisioning runs),
+# waited for until ready, and loaded with the set. None: the current database (or tenant).
+tenants:
+  - { name: Acme, subdomain: acme, owner_email: owner@acme.example }
+# How seeded people sign in: none (default), or identity_by_email: each person of
+# people.yml with an email gets an identity link (issuer, subject: email), for an IdP whose sub
+# is the email. Development (and test) only: refused anywhere else.
+sign_in: { method: identity_by_email, issuer: "<%= ENV['OIDC_ISSUER'] %>" }
+```
+
+`factories.rb` runs after the YAML, per tenant, with FactoryBot's methods (the engines'
+published factories loaded), `label(:yann)` for a record of the set and `top_up` for bulk data
+that stays idempotent:
+
+```ruby
+top_up :appwork_crm_lead, 30, owner: label(:yann)   # create_list up to 30 leads Yann owns
+```
+
+Data is fake or anonymised, never a client's real records.
+
+```sh
+bin/rails "partitia:seed[db/seeds/default]"   # default db/seeds/default (or SEED_SET)
+```
+
+```ruby
+Partitia::Support::Seeds.load("db/seeds/default")   # => Result: per tenant, per file, counts
+```
 
 ## Navigation registry
 

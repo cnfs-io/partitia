@@ -53,6 +53,7 @@ class Partitia::Generators::EngineGeneratorTest < ActiveSupport::TestCase
     assert_contains "billing/test/coverage.rb", 'cover "{app,lib}/**/*.rb"'
     assert_contains "billing/test/appwork/billing_test.rb", "class Appwork::BillingTest < ActiveSupport::TestCase",
       "Partitia::Support.engines, Appwork::Billing::Engine"
+    assert_path_exists File.join(@root, "billing/lib/appwork/billing/factories/.keep")
     assert_path_exists File.join(@root, "billing/test/factories/.keep")
     %w[spec .rspec test/integration].each do |gone|
       assert_not File.exist?(File.join(@root, "billing", gone)), "billing/#{gone} should not exist"

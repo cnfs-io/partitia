@@ -1,10 +1,14 @@
 require "json"
 require "pathname"
 require "set"
+require "active_support/core_ext/string/inflections"
 
 module Partitia
   # Partitia::Support is defined in support.rb; this file holds the engine contract.
   module Support
+    # Seed sets, read through the engine contract (each engine's paths["db/seed_schema.yml"])
+    autoload :Seeds, "partitia/support/seeds"
+
     # The engine contract in code (ARCHITECTURE §3): every engine of the family, partitia's
     # and any other's (appwork's), includes it in its engine class.
     #
@@ -16,8 +20,9 @@ module Partitia
     # Including it is all the registration there is: support finds the engines by walking
     # Rails::Engine's subclasses for the ones that include this module, and reads each one's
     # Rails `paths` for its migrations (paths["db/migrate"], tenanted's
-    # paths["db/global_migrate"]), factories (paths["test/factories"]) and seeds
-    # (paths["db/seeds.rb"]). The engine's top-level module is its family (Partitia, Appwork):
+    # paths["db/global_migrate"]), published factories (paths["factories"], which the contract
+    # declares as lib/<family>/<engine>/factories: lib ships in the gem), seed schema
+    # (paths["db/seed_schema.yml"], Partitia::Support::Seeds) and seeds (paths["db/seeds.rb"]). The engine's top-level module is its family (Partitia, Appwork):
     # log tags and telemetry follow it (Partitia::Support.component_namespaces).
     #
     # After boot the contract is closed (Partitia::Support.freeze!, from support's railtie): an
@@ -30,6 +35,16 @@ module Partitia
 
         Partitia::Support.ensure_open!("#{base} includes Partitia::Support::Engine")
         base.extend(ClassMethods)
+        declare_factories(base)
+      end
+
+      # paths["factories"]: lib/<family>/<engine>/factories (Appwork::Crm::Engine:
+      # lib/appwork/crm/factories), where the gem ships them and a host's FactoryBot finds them
+      # (Partitia::Support.factory_paths). An engine that keeps them elsewhere sets its own.
+      def self.declare_factories(base)
+        return if base.name.nil? || base.config.paths["factories"]
+
+        base.config.paths.add "factories", with: "lib/#{base.name.deconstantize.underscore}/factories"
       end
 
       module ClassMethods
@@ -123,9 +138,9 @@ module Partitia
       #   migrations_paths: <%= Partitia::Support.migrations_paths_yaml(:tenant) %>
       def migrations_paths_yaml(scope) = JSON.generate(migrations_paths[scope.to_sym])
 
-      # Every engine's factory folders (paths["test/factories"]), for
+      # Every engine's published factory folders (paths["factories"]), for
       # FactoryBot.definition_file_paths; with engines given, theirs alone.
-      def factory_paths(*only) = (only.empty? ? engines : only).flat_map { |engine| existent_paths(engine, "test/factories") }
+      def factory_paths(*only) = (only.empty? ? engines : only).flat_map { |engine| existent_paths(engine, "factories") }
 
       # Every engine's seeds file (paths["db/seeds.rb"]) that exists.
       def seed_files(*only) = (only.empty? ? engines : only).flat_map { |engine| existent_paths(engine, "db/seeds.rb") }
