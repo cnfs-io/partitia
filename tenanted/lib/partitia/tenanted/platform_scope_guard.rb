@@ -5,8 +5,9 @@ module Partitia
     # tables (allowlisted by prefix, default partitia_iam_) plus Active Record's own
     # internals. Any other table access raises PlatformScopeViolation.
     #
-    # Mechanism (per Plan 001 WS5.3): a `sql.active_record` subscriber scoped to
-    # the block, parsing the table name out of each query. This is a behavioral
+    # Mechanism (per Plan 001 WS5.3): one `sql.active_record` subscriber for the
+    # process, active only on a thread inside `enforce` (a per-thread allowlist,
+    # so other threads' queries are never checked), parsing the table name out of each query. This is a behavioral
     # TRIPWIRE, not a transactional gate — sql.active_record fires after the query
     # executes, so a violating write reaches the reserved DB before the guard
     # raises. That is acceptable pre-v1: no app-model writes should ever happen in
@@ -15,22 +16,22 @@ module Partitia
     module PlatformScopeGuard
       # Always allowed: Active Record's bookkeeping tables.
       AR_INTERNALS = %w[schema_migrations ar_internal_metadata].freeze
+      STATE_KEY = :partitia_platform_prefixes
 
       module_function
 
-      # Run `block` with the guard active. `prefixes` is the allowlist of table
-      # name prefixes (e.g. %w[partitia_iam_]).
+      # Run `block` with the guard active on this thread. `prefixes` is the
+      # allowlist of table name prefixes (e.g. %w[partitia_iam_]).
       def enforce(prefixes, &block)
-        subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") do |event|
-          check!(event.payload, prefixes)
-        end
-
+        previous = ActiveSupport::IsolatedExecutionState[STATE_KEY]
+        ActiveSupport::IsolatedExecutionState[STATE_KEY] = prefixes
         block.call
       ensure
-        ActiveSupport::Notifications.unsubscribe(subscriber) if subscriber
+        ActiveSupport::IsolatedExecutionState[STATE_KEY] = previous
       end
 
-      def check!(payload, prefixes)
+      def check!(payload, prefixes = ActiveSupport::IsolatedExecutionState[STATE_KEY])
+        return unless prefixes
         return if payload[:name] == "SCHEMA"
         return if payload[:cached]
 
@@ -58,4 +59,9 @@ module Partitia
       end
     end
   end
+end
+
+# Every query of the process passes here; outside `enforce` check! returns at once
+ActiveSupport::Notifications.subscribe("sql.active_record") do |*, payload|
+  Partitia::Tenanted::PlatformScopeGuard.check!(payload)
 end
