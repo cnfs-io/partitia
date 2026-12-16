@@ -13,6 +13,10 @@ module Partitia
       has_many :credentials, class_name: "Partitia::Iam::Credential", as: :owner, dependent: :destroy
 
       validates :name, presence: true
+
+      # Hosts extend Principal here (Partitia::Support.extend_model, support D9); its
+      # subclasses inherit what is added. Always the last statement.
+      extension_point
     end
   end
 end

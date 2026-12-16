@@ -59,6 +59,16 @@ Or install it yourself as:
 $ gem install iam
 ```
 
+## Extension point
+
+`Partitia::Iam::Principal` ends with `extension_point` (partitia-support's model extensions,
+D9): a host, or an engine such as appwork-chatter, adds to every principal type from one
+initializer, add-only, by name:
+
+```ruby
+Partitia::Support.extend_model "Partitia::Iam::Principal", with: "Appwork::Chatter::Participant"
+```
+
 ## Integrations
 
 iam requires neither sibling. Each integration is wired from the other side, or
