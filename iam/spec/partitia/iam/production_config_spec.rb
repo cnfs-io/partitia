@@ -31,6 +31,15 @@ RSpec.describe "Partitia::Iam.verify_production_config!" do
     expect { verify }.not_to raise_error
   end
 
+  it "does nothing while assets precompile (SECRET_KEY_BASE_DUMMY)" do
+    config.hmac_key = Partitia::Iam::Config::LEGACY_HMAC_KEY
+    ENV["SECRET_KEY_BASE_DUMMY"] = "1"
+
+    expect { verify }.not_to raise_error
+  ensure
+    ENV.delete("SECRET_KEY_BASE_DUMMY")
+  end
+
   it "refuses an unpinned account handle in a single-tenant app" do
     expect { verify }.to raise_error(Partitia::Iam::ConfigurationError, /no account_handle pinned/)
   end

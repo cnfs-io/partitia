@@ -91,8 +91,10 @@ module Partitia
       # - hmac_key must not be the public LEGACY_HMAC_KEY;
       # - a single-tenant app (no partitia-tenanted) must pin account_handle, or every
       #   process (each Puma worker) mints its own and URNs differ between them.
+      # Skipped where Partitia::Support.production_boot_checks? says so (outside
+      # production, and during assets:precompile).
       def verify_production_config!(env: Rails.env, tenanted: defined?(Partitia::Tenanted))
-        return unless env.to_s == "production"
+        return unless Partitia::Support.production_boot_checks?(env)
 
         if config.hmac_key == Config::LEGACY_HMAC_KEY
           raise ConfigurationError, "partitia-iam: hmac_key is the public development literal. Unset it " \
