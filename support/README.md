@@ -161,6 +161,13 @@ partitia-iam once it resolves one). An engine that knows a piece of context regi
 convention). Rails.event is not durable: work that must not be lost is a job. What has a
 duration stays on ActiveSupport::Notifications (`Instrumentable`): spans.
 
+A model announces through `Partitia::Support::Announced` (`announce(:won, amount: ...)`: the
+name from its class, `Appwork::Crm::Deal` => `crm.deal.won`, with its `id`), and
+`Partitia::Support::Recorded` adds what the family keeps of a record: `creator` and `updater`
+(polymorphic, from the request's actor, `Current.actor`; the table has `creator_type`/`_id` and
+`updater_type`/`_id`) and `<engine>.<record>.created`, `.updated` (`changed`: attribute names,
+never values; none for a touch or a save that changed nothing) and `.destroyed`, after commit.
+
 ## The actor: who a request acts as
 
 The app says once who a request acts as, and where a signed-out visitor signs in; the shell and

@@ -11,6 +11,7 @@ require_relative "support/system_page"
 require_relative "support/rate_limit"
 require_relative "support/extensions"
 require_relative "support/actor"
+require_relative "support/recorded"
 require_relative "support/telemetry"
 require_relative "support/railtie" if defined?(Rails::Railtie)
 require "active_support/core_ext/string/inflections"
