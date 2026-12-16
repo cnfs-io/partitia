@@ -54,9 +54,10 @@ module Partitia
         end
 
         # The filters to give ParameterFilter (and the app's filter_parameters): DEFAULT_FIELDS
-        # anchored, additional_fields as given
+        # anchored, additional_fields as given. Built once (parameter_filter reads them on every
+        # event); reset_instance! forgets them
         def filters
-          DEFAULT_FIELDS.map { |f| /\A#{Regexp.escape(f.to_s)}\z/i } + additional
+          @filters ||= (DEFAULT_FIELDS.map { |f| /\A#{Regexp.escape(f.to_s)}\z/i } + additional).freeze
         end
 
         # A deep copy with every sensitive value masked ("[FILTERED]")
@@ -79,7 +80,7 @@ module Partitia
         end
 
         def reset_instance!
-          @parameter_filter = @parameter_filter_key = nil
+          @parameter_filter = @parameter_filter_key = @filters = nil
           super
         end
 
