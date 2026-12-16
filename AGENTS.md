@@ -40,6 +40,36 @@ Working here:
   <id>` (the docs repo's AGENTS.md). New work is `chorus new item` in the docs repo, never a
   plan file here.
 
+## For reviewers and auditors
+
+What partitia is, so a review judges it as what it is (the `cnfs-audit` skill reads this first):
+
+- **A framework, not a product.** Many CNFS apps are built on these gems; LGAT (schools) is
+  only the first. Judge a default by whether it is safe for most apps. An app tunes its own:
+  one product's needs (a school behind one NAT address, a tenant count) are that app's config,
+  not a defect here.
+- **Load to assume:** the busiest likely consumer, a multi-tenant SaaS with many tenants and
+  users, several Puma workers with threads, and job processes. Shared process state, auth and
+  anything crossing tenants is where a mistake costs most.
+- **Meant to be overridden by the app:**
+  - every gem's config (anyway_config: `config/partitia_<gem>.yml`, credentials,
+    `PARTITIA_<GEM>_*`);
+  - rate limits (`config/partitia_rate_limits.yml`, `limits.<name>`);
+  - the actor and sign-in seams (`Partitia::Support.current_actor`, `.sign_in_path`);
+  - cognito's after-sign-in and after-sign-out paths and its before-sign-in hook;
+  - the model extension interface (`extension_point`, `extend_model`, `on_event`);
+  - ui's `host_fields`;
+  - tenanted's resolvers and `on_tenant_destroy`.
+- **Decided, not gaps** (the docs repo's `units/support.md`, D1-D10, and each gem's unit):
+  - SQLite only, one database per tenant (activerecord-tenanted);
+  - no `default_scope`, no soft delete;
+  - Minitest;
+  - `Rails.event` is not durable, so subscribers enqueue jobs;
+  - seeds go through the models, not fixtures;
+  - services (authentik, telemetry) are the app's, brought up by `cnfs up`, never declared by a gem.
+- **Known work** is in the docs repo: `chorus list --unit <gem>`. A finding an item covers is
+  known, not new.
+
 ## What an agent needs to know
 
 Gems, tests and CI:
