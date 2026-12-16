@@ -1,5 +1,6 @@
 require "partitia/ui/version"
 require "partitia/ui/engine"
+require "partitia/ui/host_fields"
 require "pagy"
 
 # The host's RubyUI kit (ARCHITECTURE Q4: a top-level namespace the library expects).

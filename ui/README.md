@@ -136,6 +136,30 @@ Navigation contexts: `:default` (an app without tenancy), `:tenant` (a tenant's 
 - Menu items: `Partitia::Support.navigation.add(section, id, context:, label:, path:, icon:,
   order:, visible_if:)` from an engine initializer.
 
+### Host fields on an engine's screens
+
+A host that adds a column (or a method) to an engine model (support's `extend_model`, D9)
+shows it on that engine's screens without overriding a view. It declares the fields per
+model, by name, in `config/initializers/partitia_ui.rb`:
+
+```ruby
+Partitia::Ui.host_fields "Appwork::Crm::Contact",
+  show: [ :lgat_referral_source, { lgat_enrolled: ->(contact) { contact.enrolled? ? "Yes" : "No" } } ],
+  form: [ :lgat_referral_source, { lgat_notes: :textarea } ]
+```
+
+- `show:` names (the value is `record.public_send(name)`), or `name => callable(record)`.
+- `form:` names (a text input), or `name => type`: `text email tel url number date textarea`.
+- Labels are the model's `human_attribute_name` (the host's i18n,
+  `activerecord.attributes.appwork/crm/contact.lgat_referral_source`). A subclass (STI)
+  gets its superclass's fields.
+
+An engine screen on `Partitia::Ui::View` has two slots: `host_show_fields(record)` (`{ label
+=> value }`, for its details) and `host_form_fields(record)` (`[Field(name, type)]`, drawn
+with the screen's own inputs, after its own fields). Its controller permits
+`Partitia::Ui::HostFields.permitted(Model)` alongside its own params. crm's show and form
+screens are the first.
+
 ### Lists: filters, sort and pages
 
 A list screen declares what may be filtered and sorted in a `Partitia::Ui::List` subclass;
