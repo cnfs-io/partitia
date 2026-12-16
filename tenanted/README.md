@@ -170,6 +170,25 @@ When partitia-dev is loaded, `rails console` gains `switch!("<handle>")` to ente
 a tenant's database (`switch!` alone to leave), `Tenant` shortcuts under `t`,
 and the current tenant in the prompt.
 
+## Deleting a tenant
+
+Destroying a `Tenant` (the console's Delete) removes its registry row. What happens to
+its database file is `on_tenant_destroy` (`config/partitia_tenanted.yml`, or
+`PARTITIA_TENANTED_ON_TENANT_DESTROY`):
+
+- `keep` (default): the file stays. `each_tenant`, `db:migrate` and the migration status
+  list tenants from the files on disk, so they still include it.
+- `archive`: the file (with its `-wal`/`-shm`) moves to `archive/` beside the tenant
+  databases, as `<handle>-<UTC time>.sqlite3`; it is no longer a tenant on disk and the
+  data is kept (`Partitia::Tenanted.archive_tenant(handle)`).
+- `delete`: the file is deleted (activerecord-tenanted's `destroy_tenant`).
+
+```yaml
+# config/partitia_tenanted.yml
+production:
+  on_tenant_destroy: archive
+```
+
 ## Notes
 
 - `tld_length = 0` is development-only; production resolves subdomains with the

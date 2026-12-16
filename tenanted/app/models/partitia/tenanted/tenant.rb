@@ -39,9 +39,11 @@ module Partitia
       # that fails to seed never survives (ADR 0003 §6).
       after_create_commit :provision_tenant
 
-      # Deleting the row deletes the tenant's database: each_tenant and db:migrate
-      # list tenants from the files on disk, so a kept file stays a tenant there.
-      after_destroy_commit { ApplicationRecord.destroy_tenant(handle) }
+      # What happens to the tenant's database once its row is destroyed:
+      # Partitia::Tenanted.config.on_tenant_destroy (keep, archive, delete).
+      # each_tenant and db:migrate list tenants from the files on disk, so a kept
+      # file is still a tenant there.
+      after_destroy_commit :release_database
 
       private
 
@@ -72,6 +74,16 @@ module Partitia
         end
         if subdomain == Partitia::Tenanted::RESERVED_HANDLE
           errors.add(:subdomain, "cannot be the reserved platform handle")
+        end
+      end
+
+      def release_database
+        case (setting = Partitia::Tenanted.config.on_tenant_destroy.to_s)
+        when "keep" then nil
+        when "archive" then Partitia::Tenanted.archive_tenant(handle)
+        when "delete" then ApplicationRecord.destroy_tenant(handle)
+        else raise Partitia::Tenanted::Error, "partitia_tenanted on_tenant_destroy must be one of " \
+                                              "#{Config::ON_TENANT_DESTROY.join(', ')} (got #{setting.inspect})"
         end
       end
 

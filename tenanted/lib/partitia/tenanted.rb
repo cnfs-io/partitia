@@ -1,5 +1,6 @@
 require "activerecord-tenanted"
 require "partitia/tenanted/version"
+require "partitia/tenanted/config"
 require "partitia/tenanted/resolvers"
 require "partitia/tenanted/platform_scope_guard"
 require "partitia/tenanted/engine"
@@ -184,6 +185,21 @@ module Partitia
         ApplicationRecord.with_tenant(RESERVED_HANDLE) do
           PlatformScopeGuard.enforce(platform_table_prefixes, &block)
         end
+      end
+
+      def config = Config.instance
+
+      # Move a tenant's database files (with -wal, -shm) to archive/ beside them, as
+      # <handle>-<UTC time>: no longer a tenant on disk (each_tenant, db:migrate), still kept.
+      def archive_tenant(handle)
+        path = ApplicationRecord.tenanted_root_config.new_tenant_config(handle).config_adapter.database_path
+        return unless File.exist?(path)
+
+        ApplicationRecord.with_tenant(handle, prohibit_shard_swapping: false) { ApplicationRecord.remove_connection }
+        archive = File.join(File.dirname(path), "archive")
+        FileUtils.mkdir_p(archive)
+        target = File.join(archive, "#{handle}-#{Time.now.utc.strftime('%Y%m%d%H%M%S')}#{File.extname(path)}")
+        [ "", "-wal", "-shm" ].each { |suffix| FileUtils.mv("#{path}#{suffix}", "#{target}#{suffix}") if File.exist?("#{path}#{suffix}") }
       end
 
       # The tenant handles on disk, EXCLUDING the reserved platform handle.
