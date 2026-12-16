@@ -19,6 +19,17 @@ module Partitia
         end
       end
 
+      # Host extensions of engine models (Extensions, support D9). Every registration is
+      # resolved once the app has initialized (after every other to_prepare block, and after
+      # eager loading in production) and again after each reload, from a to_prepare block
+      # registered then, so it runs last; then registration closes.
+      config.after_initialize do |app|
+        Partitia::Support::Extensions.verify!
+        Partitia::Support::Extensions.freeze!
+        Partitia::Support::EventJobs.freeze!
+        app.reloader.to_prepare { Partitia::Support::Extensions.verify! }
+      end
+
       # Make `logger` + `instrument` universally available across the whole
       # application — every registered gem AND the host app — so no class ever
       # needs a manual include to log or instrument. This is the entire point of

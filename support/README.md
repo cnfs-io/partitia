@@ -312,6 +312,73 @@ production:
   shared store (Solid Cache, Redis, Memcached). In production the railtie logs a
   warning at boot when the store is either of those, saying limits won't hold.
 
+## Extending an engine's models (host apps)
+
+How a host app adds to an engine's models without reopening them (support D9). Three parts:
+the engine declares a point, the host registers an add-only module for it, and the host
+reacts to the engine's events through jobs.
+
+**The engine** ends each model a host may extend with `extension_point` (a class macro on
+every `ActiveRecord::Base`; it runs the load hook `:<full_name_underscored>`, e.g.
+`:appwork_crm_contact`). It must be the last statement, after the model's own associations
+and scopes. List the points and the events in the engine's README: both are public API.
+
+```ruby
+class Contact < ApplicationRecord
+  has_many :deals, dependent: :nullify
+  extension_point
+end
+```
+
+**The host** lists every extension in one initializer, by name: engine models can't be
+referenced from an initializer, and names are resolved afresh after every code reload.
+
+```ruby
+# config/initializers/extensions.rb
+Partitia::Support.extend_model "Appwork::Crm::Contact", with: "Lgat::Crm::ContactExtension"
+Partitia::Support.on_event "crm.deal.won", job: "Lgat::Crm::EnrollFromDealJob"
+```
+
+```ruby
+# app/models/lgat/crm/contact_extension.rb (autoloaded, reloadable)
+module Lgat::Crm::ContactExtension
+  extend ActiveSupport::Concern
+
+  included do
+    has_many :enrollments, class_name: "Lgat::Enrollment", foreign_key: :contact_id,
+             dependent: :restrict_with_error
+    scope :enrolled, -> { where(id: Lgat::Enrollment.select(:contact_id)) }
+    before_save { self.lgat_referral_source = lgat_referral_source&.strip } # in-transaction only
+  end
+
+  def enrolled? = enrollments.exists?
+end
+```
+
+- **Add-only.** A module whose instance or class methods, scopes or associations would
+  replace the model's raises `Partitia::Support::Extensions::Conflict` when it is included,
+  in every environment (production too, at boot). Callbacks and validations add. Column
+  readers aren't checked (that would need the database at boot): prefix host columns. To
+  change what the engine does, ask it for a callable slot.
+- **Resolved at boot.** After the app initializes, and after every reload, every
+  registration is resolved: an unknown model, module or `on_event` job, or a model without
+  an `extension_point`, raises `Partitia::Support::Extensions::Error`. Registration closes
+  after boot.
+- **Reload-safe.** The model's last line runs its hook again when it reloads, and the
+  module is included into the new class.
+- **Events to jobs.** `on_event` subscribes to `Rails.event` and enqueues the job for each
+  event of that name, with the payload's keys and `event_context:` (the event's context):
+  `def perform(deal_id:, **)`. The job is built while the event is reported, so a job that
+  carries the tenant (activerecord-tenanted's) carries the reporter's. Delivery is at most
+  once, in process: do the work in the job, never in a subscriber (Rails.event reports, but
+  doesn't raise, a subscriber's error in production). Payload and context values must be
+  job arguments.
+- **Columns** a host adds to an engine table: a migration in the host's `db/migrate`,
+  add-only, prefixed (`lgat_`), nullable or defaulted. Engine screens show them through
+  partitia-ui's host fields (`Partitia::Ui.host_fields`).
+- Never: `class_eval`/`prepend` on an engine model, reopening its class, subclassing it,
+  per-tenant extensions.
+
 ## Production boot checks
 
 `Partitia::Support.production_boot_checks?` is the one rule for whether a gem's

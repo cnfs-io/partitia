@@ -27,7 +27,7 @@ Gem::Specification.new do |spec|
   # run before its own, and a note. Lists are space-separated; a missing key is none.
   spec.metadata["partitia.tenancy"] = "any"
   spec.metadata["partitia.tables"] = "none"
-  spec.metadata["partitia.provides"] = "config logging instrumentation plugin-registry migration-registry navigation feature-flags system-pages urns storage-paths"
+  spec.metadata["partitia.provides"] = "config logging instrumentation plugin-registry migration-registry navigation feature-flags system-pages urns storage-paths model-extensions"
   spec.metadata["partitia.install_after"] = "partitia-tenanted"
 
   spec.required_ruby_version = ">= 3.4"

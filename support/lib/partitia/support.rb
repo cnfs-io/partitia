@@ -8,6 +8,7 @@ require_relative "support/navigation"
 require_relative "support/features"
 require_relative "support/system_page"
 require_relative "support/rate_limit"
+require_relative "support/extensions"
 require_relative "support/railtie" if defined?(Rails::Railtie)
 require "active_support/core_ext/string/inflections"
 
