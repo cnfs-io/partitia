@@ -3,7 +3,7 @@ require_relative "lib/<%= layer %>/<%= engine_name %>/version"
 Gem::Specification.new do |spec|
   spec.name        = "<%= gem_name %>"
 <% if File.exist?(File.join(destination_root, "VERSION")) -%>
-  spec.version     = File.read(File.expand_path("../VERSION", __dir__)).strip # the repo's, lockstep
+  spec.version     = File.read(File.expand_path("../VERSION", File.realpath(__dir__))).strip # the repo's, lockstep (realpath: gem-local links)
 <% else -%>
   spec.version     = <%= full_module %>::VERSION
 <% end -%>

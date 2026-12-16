@@ -2,7 +2,7 @@ require_relative "lib/partitia/dev/version"
 
 Gem::Specification.new do |spec|
   spec.name        = "partitia-dev"
-  spec.version     = File.read(File.expand_path("../VERSION", __dir__)).strip # the repo's, lockstep
+  spec.version     = File.read(File.expand_path("../VERSION", File.realpath(__dir__))).strip # the repo's, lockstep (realpath: gem-local links)
   spec.authors     = [ "Robert Roach" ]
   spec.email       = [ "rjayroach@gmail.com" ]
   spec.homepage    = "https://github.com/cnfs-io/partitia"
