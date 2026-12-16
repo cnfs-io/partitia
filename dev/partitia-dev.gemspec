@@ -28,7 +28,7 @@ Gem::Specification.new do |spec|
   spec.metadata["partitia.groups"] = "development test"
   spec.metadata["partitia.notes"] = "Console tooling, loaded by rails console only: no installer (ARCHITECTURE Q1)"
 
-  spec.required_ruby_version = ">= 3.2.0"
+  spec.required_ruby_version = ">= 3.4"
 
   spec.files = Dir.chdir(File.expand_path(__dir__)) do
     Dir["{app,config,db,lib}/**/*", "MIT-LICENSE", "Rakefile", "README.md"]

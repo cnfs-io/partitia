@@ -9,7 +9,7 @@ Gem::Specification.new do |spec|
   spec.summary     = "partitia's UI: operator screens and the default shell (Phlex, RubyUI)."
   spec.description = "The tenant console and the default shell over partitia's headless engines (ADR 0008)."
   spec.license     = "MIT"
-  spec.required_ruby_version = ">= 3.2"
+  spec.required_ruby_version = ">= 3.4"
 
   # Prevent pushing this gem to RubyGems.org. To allow pushes either set the "allowed_push_host"
   # to allow pushing to a single host or delete this section to allow pushing to any host.

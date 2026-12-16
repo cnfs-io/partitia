@@ -32,7 +32,7 @@ Gem::Specification.new do |spec|
   spec.metadata["partitia.provides"] = "tenancy tenant-resolution tenant-provisioning platform-database"
   spec.metadata["partitia.notes"] = "Makes the app multi-tenant: its installer rewrites a stock database.yml, so it runs first"
 
-  spec.required_ruby_version = ">= 3.2.0"
+  spec.required_ruby_version = ">= 3.4"
 
   spec.files = Dir.chdir(File.expand_path(__dir__)) do
     Dir["{app,config,db,lib}/**/*", "MIT-LICENSE", "Rakefile", "README.md"]
