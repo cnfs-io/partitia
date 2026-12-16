@@ -48,7 +48,7 @@ RSpec.describe Partitia::Dev::Builder do
     it "does not touch the Prompt module at registration time" do
       builder.prompt_segment { "x" }
 
-      expect(Partitia::Dev::PryExt::Prompt.segment_registry).to be_empty
+      expect(Partitia::Dev::Console::Prompt.segment_registry).to be_empty
     end
 
     it "raises without a block" do

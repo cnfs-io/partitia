@@ -13,7 +13,6 @@ gem "propshaft"
 gem "rubocop-rails-omakase", require: false
 
 group :development, :test do
-  gem "pry-rails"
   gem "rspec-rails"
 end
 

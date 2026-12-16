@@ -1,0 +1,7 @@
+# Omakase Ruby styling for Rails
+inherit_gem: { rubocop-rails-omakase: rubocop.yml }
+
+AllCops:
+  TargetRubyVersion: 4.0
+  Exclude:
+    - spec/dummy/db/schema.rb

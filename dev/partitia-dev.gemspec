@@ -36,11 +36,6 @@ Gem::Specification.new do |spec|
 
   spec.add_dependency "rails", ">= 8.1.3"
 
-  # Console / debugging tooling. Providing a consistent Pry-based console
-  # experience across CNFS apps is a core purpose of this gem, so these are
-  # runtime dependencies rather than development-only.
-  spec.add_dependency "pry", ">= 0.16"
-  spec.add_dependency "pry-rails", "~> 0.3"
-  spec.add_dependency "pry-byebug", "~> 3.12"
+  # The console is Rails' own IRB console (railties brings irb); amazing_print for `ap`.
   spec.add_dependency "amazing_print", "~> 2.0"
 end

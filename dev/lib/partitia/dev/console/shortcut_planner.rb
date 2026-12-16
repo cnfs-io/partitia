@@ -1,10 +1,10 @@
 module Partitia
   module Dev
-    module PryExt
+    module Console
       # Turns the namespace registry (populated via Partitia::Dev.console { |c|
       # c.namespace Partitia::Okf, "o" }) into a concrete list of model shortcuts,
       # deriving each shortcut code from the model's class name and resolving
-      # collisions deterministically. Pure logic: it knows nothing about Pry or
+      # collisions deterministically. Pure logic: it knows nothing about IRB or
       # the console `main` object, so it can be unit-tested in isolation.
       #
       # For each registered [namespace module, prefix letter] the planner finds

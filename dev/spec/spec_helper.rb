@@ -1,10 +1,10 @@
 # Plain RSpec, no Rails boot: the Builder DSL and registries are dependency-free,
-# and the pry_ext pieces under test (ShortcutPlanner, ConsoleMethods memoization,
+# and the console pieces under test (ShortcutPlanner, ConsoleMethods memoization,
 # Prompt rendering) need only ActiveRecord::Base for model discovery, never a
-# database connection or a live Pry session.
+# database connection or a live IRB session.
 require "active_record"
 require "partitia/dev"
-require "partitia/dev/pry_ext"
+require "partitia/dev/console"
 
 Dir[File.join(__dir__, "support", "**", "*.rb")].sort.each { |file| require file }
 
@@ -28,7 +28,7 @@ RSpec.configure do |config|
     %i[@namespaces @models @commands @prompt_segments @before_resets @reset_tasks].each do |ivar|
       Partitia::Dev.remove_instance_variable(ivar) if Partitia::Dev.instance_variable_defined?(ivar)
     end
-    prompt = Partitia::Dev::PryExt::Prompt
+    prompt = Partitia::Dev::Console::Prompt
     prompt.remove_instance_variable(:@segment_registry) if prompt.instance_variable_defined?(:@segment_registry)
   end
 end

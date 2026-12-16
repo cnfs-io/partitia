@@ -31,4 +31,3 @@ group :development do
   gem "ruby-lsp-rails", require: false
 end
 gem "amazing_print"
-gem "pry-rails"

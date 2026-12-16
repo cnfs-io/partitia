@@ -1,13 +1,13 @@
 module Partitia
   module Dev
-    module PryExt
-      # Methods made available at the Pry/Rails console prompt.
+    module Console
+      # Methods made available at the Rails console prompt.
       #
-      # In a hand-written ~/.pryrc these would be defined as top-level methods
-      # (because .pryrc is evaluated into the console's `main` object). Inside a
+      # In a hand-written ~/.irbrc these would be defined as top-level methods
+      # (because it is evaluated into the console's `main` object). Inside a
       # gem we instead collect them in a module and extend the console's `main`
-      # binding with it (see Partitia::Dev::Railtie), which keeps them out of the
-      # global Object namespace while preserving the same prompt ergonomics:
+      # with it (Console.wire), which keeps them out of the global Object
+      # namespace while preserving the same prompt ergonomics:
       #
       #   def_model_shortcuts "ob", Okf::Bundle
       #   obf 3   # => Okf::Bundle.find(3), memoized for repeat calls
