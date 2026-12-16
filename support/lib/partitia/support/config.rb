@@ -35,10 +35,67 @@ module Partitia
     # Works pre-boot and without Rails, consistent with partitia-support's charter:
     # anyway_config's Rails integrations (credentials source, config/configs
     # autoloading) activate only when Rails is loaded.
+    #
+    # Production requirements, one mechanism for every gem (ARCHITECTURE §4: production
+    # refuses a missing or development-only setting), all following
+    # Partitia::Support.production_boot_checks? (so not during assets:precompile):
+    #
+    #   required_in_production :issuer, :client_id   # anyway_config's required ..., env: :production
+    #   production_check("hmac_key is the public development literal") { hmac_key != LEGACY }
+    #
+    # support's railtie runs verify_production! on every config that declares either, after
+    # the app's initializers: loading the config raises Anyway::Config::ValidationError on a
+    # missing key, and a failing check raises ProductionError.
     class Config < Anyway::Config
       EXCLUDED_SOURCES = %i[ejson doppler].freeze
 
+      # A production check failed at boot.
+      class ProductionError < Anyway::Config::ValidationError; end
+
+      # The configs that declare production requirements (support's railtie verifies them).
+      def self.production_verified = (@production_verified ||= [])
+
       class << self
+        # Keys production must set: anyway_config's `required ..., env: :production`, declared
+        # only where production boot checks run (decided when the class loads, by
+        # anyway_config's environment: Rails.env, or ANYWAY_ENV without Rails).
+        def required_in_production(*names, **nested)
+          production_verify!
+          return unless Partitia::Support.production_boot_checks?(Anyway::Settings.current_environment)
+
+          required(*names, env: :production, **nested)
+        end
+
+        # A production requirement beyond presence: the block runs on the loaded config at
+        # boot and passes when truthy; else ProductionError with the message.
+        def production_check(message, &check)
+          production_verify!
+          production_checks << [ message, check ]
+        end
+
+        def production_checks = (@production_checks ||= [])
+
+        # Where production boot checks run: load the config (its required_in_production keys)
+        # and run its production checks. Returns the config, or nil when skipped.
+        def verify_production!(env = Anyway::Settings.current_environment)
+          return unless Partitia::Support.production_boot_checks?(env)
+
+          config = instance
+          failed = production_checks.reject { |_, check| config.instance_exec(&check) }.map(&:first)
+          raise ProductionError, "#{config_name}: #{failed.join('; ')}" if failed.any?
+
+          config
+        end
+
+        private
+
+        def production_verify!
+          list = Partitia::Support::Config.production_verified
+          list << self unless list.include?(self)
+        end
+
+        public
+
         # Singleton instance + delegation so `Partitia::Iam::Config.issuer` works without
         # instantiating everywhere. (Same pattern anyway_config's install
         # generator produces — beware attribute names that shadow Anyway::Config

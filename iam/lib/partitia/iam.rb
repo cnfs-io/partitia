@@ -24,8 +24,7 @@ module Partitia
     class Config < Partitia::Support::Config
       config_name :partitia_iam
 
-      # The literal that was the default until 2026-12: public, so production refuses it
-      # (Partitia::Iam.verify_production_config!).
+      # The literal that was the default until 2026-12: public, so production refuses it.
       LEGACY_HMAC_KEY = "iam-development-hmac-key-not-a-secret"
 
       # Salt for the key derived from secret_key_base when hmac_key is unset.
@@ -41,10 +40,22 @@ module Partitia
       def hmac_key
         super.presence || Rails.application.key_generator.generate_key(HMAC_KEY_SALT, 32)
       end
-    end
 
-    # Raised at boot when production would run on an insecure or unstable setting.
-    class ConfigurationError < StandardError; end
+      # Production boot checks (Partitia::Support::Config; support's railtie runs them after
+      # the app's initializers, skipped during assets:precompile).
+      production_check "hmac_key is the public development literal. Unset it (it is then derived from " \
+                       "secret_key_base) or set a real key in credentials.partitia_iam.hmac_key / PARTITIA_IAM_HMAC_KEY" do
+        hmac_key != LEGACY_HMAC_KEY
+      end
+
+      # A single-tenant app (no partitia-tenanted) pins account_handle, or every process (each
+      # Puma worker) mints its own and URNs differ between them.
+      production_check "no account_handle pinned in a single-tenant production app; each process would mint " \
+                       "its own and URNs would differ between workers. Pin it: c.account_handle in " \
+                       "config/initializers/partitia_iam.rb or PARTITIA_IAM_ACCOUNT_HANDLE" do
+        Partitia::Iam.tenanted? || account_handle.present?
+      end
+    end
 
     MINT_LOCK = Mutex.new
     private_constant :MINT_LOCK
@@ -68,7 +79,7 @@ module Partitia
       # single-tenant fills the account segment with a REAL handle, never a
       # sentinel). A host pins it via `Partitia::Iam.configure { |c| c.account_handle = ... }`
       # or PARTITIA_IAM_ACCOUNT_HANDLE; production single-tenant refuses to boot
-      # without a pin (verify_production_config!), because each Puma worker would
+      # without a pin (Config's production check), because each Puma worker would
       # mint its own.
       #
       # Under multi-tenancy the active tenant's handle IS the account handle: the
@@ -87,28 +98,8 @@ module Partitia
         @minted_account_handle = nil
       end
 
-      # Production boot checks, run from the engine's after_initialize:
-      # - hmac_key must not be the public LEGACY_HMAC_KEY;
-      # - a single-tenant app (no partitia-tenanted) must pin account_handle, or every
-      #   process (each Puma worker) mints its own and URNs differ between them.
-      # Skipped where Partitia::Support.production_boot_checks? says so (outside
-      # production, and during assets:precompile).
-      def verify_production_config!(env: Rails.env, tenanted: defined?(Partitia::Tenanted))
-        return unless Partitia::Support.production_boot_checks?(env)
-
-        if config.hmac_key == Config::LEGACY_HMAC_KEY
-          raise ConfigurationError, "partitia-iam: hmac_key is the public development literal. Unset it " \
-                                    "(it is then derived from secret_key_base) or set a real key in " \
-                                    "credentials.partitia_iam.hmac_key / PARTITIA_IAM_HMAC_KEY"
-        end
-
-        return if tenanted || config.account_handle.present?
-
-        raise ConfigurationError, "partitia-iam: no account_handle pinned in a single-tenant production app; " \
-                                  "each process would mint its own and URNs would differ between workers. " \
-                                  "Pin it: c.account_handle in config/initializers/partitia_iam.rb " \
-                                  "or PARTITIA_IAM_ACCOUNT_HANDLE"
-      end
+      # Whether partitia-tenanted is loaded (the active tenant's handle is the account handle)
+      def tenanted? = !defined?(Partitia::Tenanted).nil?
 
       private
 

@@ -14,6 +14,12 @@ module Partitia
         Partitia::Support.freeze!
       end
 
+      # Production: every config's required_in_production keys and production checks
+      # (Partitia::Support::Config), after the app's initializers (where pins are set).
+      config.after_initialize do
+        Partitia::Support::Config.production_verified.each(&:verify_production!)
+      end
+
       # Production: say at boot when rate limits (partitia_rate_limit) can't hold
       # because the controllers' cache store is a null or memory store.
       config.after_initialize do

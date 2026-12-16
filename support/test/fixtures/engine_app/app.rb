@@ -48,6 +48,14 @@ if ENV["SCENARIO"] == "tenanted"
   end
 end
 
+# A gem's config with a production check (Partitia::Support::Config), which support's railtie
+# verifies after boot: PROBE_KEY=literal fails it
+class ProbeConfig < Partitia::Support::Config
+  config_name :probe
+  attr_config key: "real"
+  production_check("key is the literal") { key != "literal" }
+end
+
 class EngineApp < Rails::Application
   config.root = FIXTURE
   config.logger = Logger.new($stdout)

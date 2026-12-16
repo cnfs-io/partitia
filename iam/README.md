@@ -36,9 +36,9 @@ How to use my plugin.
   loaded, where the current tenant's handle is used.
 - `session_key`, `region`: see `lib/partitia/iam.rb`.
 
-The production checks run in the engine's `after_initialize`
-(`Partitia::Iam.verify_production_config!`) and raise
-`Partitia::Iam::ConfigurationError`. They follow
+The production checks are `Partitia::Iam::Config`'s (`production_check`, partitia-support's
+mechanism): support's railtie runs them after the app's initializers and raises
+`Partitia::Support::Config::ProductionError`. They follow
 `Partitia::Support.production_boot_checks?`: skipped while `SECRET_KEY_BASE_DUMMY`
 is set (`assets:precompile` in Rails' Dockerfile).
 

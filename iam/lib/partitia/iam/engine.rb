@@ -15,10 +15,6 @@ module Partitia
       # host's controllers, which render in the host's layout.
       include Partitia::Support::Engine
 
-      # Production refuses the public HMAC literal and, single-tenant, an unpinned
-      # account handle. After the app's initializers, which is where a pin is set.
-      config.after_initialize { Partitia::Iam.verify_production_config! }
-
       # Register identity seeding into partitia-tenanted's provisioning hook — but only
       # when partitia-tenanted is present (guarded: zero effect in single-tenant apps,
       # ADR 0001 §5). Registered once at after_initialize (not to_prepare, so no

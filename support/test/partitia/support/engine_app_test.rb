@@ -7,8 +7,8 @@ require "rbconfig"
 # (test/fixtures/engine_app), each case in its own process: boot is global to a process, and
 # this suite runs without Rails.
 class Partitia::Support::EngineAppTest < ActiveSupport::TestCase
-  def boot(scenario, env: "development")
-    out, status = Open3.capture2e({ "SCENARIO" => scenario, "RAILS_ENV" => env }, RbConfig.ruby,
+  def boot(scenario, env: "development", vars: {})
+    out, status = Open3.capture2e({ "SCENARIO" => scenario, "RAILS_ENV" => env, **vars }, RbConfig.ruby,
                                   "-I", File.expand_path("../../../lib", __dir__),
                                   File.expand_path("../../fixtures/engine_app/app.rb", __dir__))
     line = out.lines.reverse.find { |l| l.start_with?("{") }
@@ -89,5 +89,16 @@ class Partitia::Support::EngineAppTest < ActiveSupport::TestCase
 
     assert seen[:frozen]
     assert_match(/ERROR -- : database.yml misses engine migrations/, out)
+  end
+
+  test "runs the configs' production checks after boot, in production only" do
+    seen, = boot("single", env: "production", vars: { "PROBE_KEY" => "literal" })
+
+    assert_equal "Partitia::Support::Config::ProductionError", seen[:error]
+    assert_equal "probe: key is the literal", seen[:message]
+
+    seen, = boot("single", vars: { "PROBE_KEY" => "literal" })
+
+    assert seen[:frozen]
   end
 end

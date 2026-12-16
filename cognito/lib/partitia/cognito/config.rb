@@ -28,9 +28,10 @@ module Partitia
     # jwks_ttl (seconds) are how long the discovery document and JWKS stay in
     # Rails.cache; an unknown `kid` still refetches the JWKS at once.
     #
-    # issuer and client_id are required in production (anyway_config raises
-    # Anyway::Config::ValidationError when the config loads; the engine loads it
-    # at boot there), except during assets:precompile (SECRET_KEY_BASE_DUMMY).
+    # issuer and client_id are required in production (required_in_production:
+    # anyway_config raises Anyway::Config::ValidationError when the config loads;
+    # partitia-support's railtie loads it at boot there, so production fails at boot,
+    # not at the first sign-in), except during assets:precompile (SECRET_KEY_BASE_DUMMY).
     class Config < Partitia::Support::Config
       CLIENT_TYPES = %w[public confidential].freeze
 
@@ -44,9 +45,7 @@ module Partitia
                   discovery_ttl: 3600,
                   jwks_ttl: 3600
 
-      # Production only, and not during assets:precompile (Partitia::Support.production_boot_checks?).
-      # Decided when the class loads: anyway_config's environment (Rails.env, or ANYWAY_ENV without Rails).
-      required :issuer, :client_id if Partitia::Support.production_boot_checks?(Anyway::Settings.current_environment)
+      required_in_production :issuer, :client_id
 
       def confidential?
         case client_type.to_s
