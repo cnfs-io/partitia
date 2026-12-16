@@ -7,6 +7,8 @@ pushes the gems to the private gem server.
 
 ## Unreleased
 
+## 0.1.1 (2026-12-16)
+
 - support: the boot check of `database.yml`'s migrations_paths logs instead of raising while
   `PARTITIA_SUPPORT_INSTALLING` is set, so a fresh app's installers (which boot it) run; cnfs
   new's template sets it until they have wired `database.yml`. With 0.1.0 `cnfs new` could not

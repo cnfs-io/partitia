@@ -1,14 +1,14 @@
 PATH
   remote: ../dev
   specs:
-    partitia-dev (0.1.0)
+    partitia-dev (0.1.1)
       amazing_print (~> 2.0)
       rails (~> 8.1, >= 8.1.4)
 
 PATH
   remote: ../support
   specs:
-    partitia-support (0.1.0)
+    partitia-support (0.1.1)
       activesupport (~> 8.1, >= 8.1.4)
       anyway_config (~> 2.8)
       opentelemetry-api (~> 1.1)
@@ -18,17 +18,17 @@ PATH
 PATH
   remote: ../tenanted
   specs:
-    partitia-tenanted (0.1.0)
+    partitia-tenanted (0.1.1)
       activerecord-tenanted (~> 0.9.0)
-      partitia-support (= 0.1.0)
+      partitia-support (= 0.1.1)
       rails (~> 8.1, >= 8.1.4)
 
 PATH
   remote: .
   specs:
-    partitia-ui (0.1.0)
+    partitia-ui (0.1.1)
       pagy (~> 43.0)
-      partitia-support (= 0.1.0)
+      partitia-support (= 0.1.1)
       phlex-rails (~> 2.4)
       rails (~> 8.1, >= 8.1.4)
       ruby_ui (~> 1.6)
@@ -485,10 +485,10 @@ CHECKSUMS
   pagy (43.8.9) sha256=fe8545b54417d6e344b02bf1ef62cee7597987b551f724e547fa465a96394457
   parallel (2.3.0) sha256=f75a3e904101ce6a1ccb6b8dc800cbafd42166d83330192438dcf29395167a6f
   parser (3.3.14.0) sha256=62f8f76af7b919425ee2d811880e9dcb8011ab40bfd59970dfb583141697e58f
-  partitia-dev (0.1.0)
-  partitia-support (0.1.0)
-  partitia-tenanted (0.1.0)
-  partitia-ui (0.1.0)
+  partitia-dev (0.1.1)
+  partitia-support (0.1.1)
+  partitia-tenanted (0.1.1)
+  partitia-ui (0.1.1)
   phlex (2.4.3) sha256=dd251ef37d5586841888c72e5cb4c5f3bb08accb06f34aee379aaac25c823366
   phlex-rails (2.4.0) sha256=2bcddbd488681acb25753bab1887d3ac150e644244ff8ba307f2171a4d0195f5
   pp (0.6.4) sha256=dfcb0fce700c41456265922884f9fe195d7fbb0674a3578e6c0f69588e82b570
