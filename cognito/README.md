@@ -63,7 +63,7 @@ development:
   issuer: http://localhost:9000/application/o/<app-slug>/
   client_id: <app-slug>
   scopes: [openid, email, profile]
-test:        # stubs; specs use WebMock
+test:        # stubs; tests use WebMock
   issuer: http://authentik.test/application/o/<app-slug>/
   client_id: test-client-id
 production:  # issuer and client_id from PARTITIA_COGNITO_* or credentials
@@ -125,18 +125,18 @@ Where tenanted selected no database there is nothing to sign in to: tenanted add
 ## Development
 
 ```sh
-bundle exec rspec        # IdP stubbed with WebMock; no network, no container
+bin/test                 # IdP stubbed with WebMock; no network, no container
 bin/rubocop
 ```
 
-The live discovery spec runs against pcm's Authentik and is skipped otherwise:
+The live discovery test runs against pcm's Authentik and is skipped otherwise:
 
 ```sh
 pcm up authentik
-AUTHENTIK_ISSUER=http://localhost:9000/application/o/<slug>/ bundle exec rspec spec/integration
+AUTHENTIK_ISSUER=http://localhost:9000/application/o/<slug>/ bin/test test/integration/authentik_test.rb
 ```
 
-The dummy (`spec/dummy`, DB-less) mounts the engine at `/auth`.
+The dummy (`test/dummy`, DB-less) mounts the engine at `/auth`.
 
 ## License
 
