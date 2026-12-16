@@ -11,6 +11,11 @@
 #   service_name   default: the app's module name, underscored
 #   otlp_endpoint  default: http://localhost:4318 (pcm's stack/telemetry collector)
 #   rack_tracing   default: true (request spans; PARTITIA_TELEMETRY_RACK_TRACING=false)
+#   jobs_tracing, http_tracing (default true), db_tracing (default false)
+#   service_version, deployment_environment (default: Rails.env): resource attributes
+#
+# In production the exporter must not be the localhost default, and with sentry-rails the
+# error DSN must be set: the app refuses to boot otherwise.
 #
 # The standard OTEL_* variables still win (OTel's convention): with
 # OTEL_SERVICE_NAME set the SDK names the service, and with
@@ -26,6 +31,8 @@ OpenTelemetry::SDK.configure do |c|
   if (service_name = telemetry.sdk_service_name)
     c.service_name = service_name
   end
+  # service.version and deployment.environment.name (OTEL_RESOURCE_ATTRIBUTES wins)
+  c.resource = OpenTelemetry::SDK::Resources::Resource.create(telemetry.sdk_resource_attributes)
 
   if (endpoint = telemetry.sdk_traces_endpoint)
     c.add_span_processor(
@@ -36,6 +43,8 @@ OpenTelemetry::SDK.configure do |c|
   end
 
 <%= request_tracing_snippet -%>
+
+<%= snippet("instrumentation.rb") -%>
 end
 
 # Attach partitia-support's notification -> span bridge. The Railtie already

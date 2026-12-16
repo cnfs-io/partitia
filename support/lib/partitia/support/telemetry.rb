@@ -38,6 +38,10 @@ module Partitia
         "Run `bin/rails g partitia:support:telemetry` (adds the SDK and " \
         "config/initializers/opentelemetry.rb).".freeze
 
+      # A log tag (config.log_tags) with the request's trace id, so a log line leads to its
+      # trace: "trace=<hex>"; nothing outside a trace
+      LOG_TAG = ->(_request) { (id = Partitia::Support::Telemetry.trace_id) && "trace=#{id}" }
+
       class << self
         # The Notifications prefixes the span bridge subscribes to: Config#prefixes
         # (PARTITIA_TELEMETRY_PREFIXES, "partitia" by default), then each registered family
@@ -96,6 +100,14 @@ module Partitia
         def installed?
           !!@installed
         end
+
+        # The current trace's id (hex), or nil outside a recorded trace: for log tags and error
+        # reports (the Sentry SDK keeps a trace id of its own, not OpenTelemetry's)
+        def trace_id
+          context = OpenTelemetry::Trace.current_span.context
+          context.hex_trace_id if context.valid?
+        end
+
 
         private
 

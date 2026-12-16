@@ -61,4 +61,8 @@ class Partitia::Support::ExtensionsAppTest < ActiveSupport::TestCase
     assert_equal({ id: 7, sub: "[FILTERED]", subdomain: "acme", user: { email: "[FILTERED]" }, ssn: "[FILTERED]" }, result[:event])
     assert_equal({ sub: "[FILTERED]", ssn: "[FILTERED]", q: "y" }, result[:params])
   end
+
+  test "telemetry adds the trace id to the app's log tags, after its own" do
+    assert_equal %w[request_id trace], boot("redaction")[:log_tags]
+  end
 end

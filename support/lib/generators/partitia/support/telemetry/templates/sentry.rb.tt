@@ -19,5 +19,7 @@ if Partitia::Support::Telemetry::Config.error_reporting?
     # Rails.error.report and Rails' own reported errors reach GlitchTip too
     # (sentry-rails leaves this off by default)
     config.rails.register_error_subscriber = true
+
+<%= snippet("sentry_trace_id.rb") -%>
   end
 end

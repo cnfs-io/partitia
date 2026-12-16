@@ -53,13 +53,60 @@ class Partitia::Support::TelemetryGeneratorCases < ActiveSupport::TestCase
 
     assert_equal [ "bundle add #{Generator::GEMS.join(" ")}" ], commands
     %w[opentelemetry-instrumentation-rack opentelemetry-instrumentation-action_pack
-       opentelemetry-instrumentation-action_view].each { |gem| assert_includes Generator::GEMS, gem }
+       opentelemetry-instrumentation-action_view opentelemetry-instrumentation-active_job
+       opentelemetry-instrumentation-net_http opentelemetry-instrumentation-active_record].each { |gem| assert_includes Generator::GEMS, gem }
     assert_includes read("config/initializers/opentelemetry.rb"), "Partitia::Support::Telemetry::Config"
     assert_includes read("config/initializers/opentelemetry.rb"), "sdk_traces_endpoint"
     assert_includes read("config/initializers/sentry.rb"), "error_reporting?"
     assert_includes read("config/initializers/sentry.rb"), "Sentry.init"
     assert_includes output, "pcm up telemetry glitchtip"
     assert_includes output, "PARTITIA_TELEMETRY_ERROR_DSN"
+  end
+
+  test "configures the resource and jobs, HTTP and db tracing behind their settings" do
+    generate
+
+    initializer = read("config/initializers/opentelemetry.rb")
+
+    assert_includes initializer, "telemetry.sdk_resource_attributes"
+    assert_includes initializer, "if Partitia::Support::Telemetry::Config.jobs_tracing"
+    assert_includes initializer, %(c.use "OpenTelemetry::Instrumentation::ActiveJob", propagation_style: :child)
+    assert_includes initializer, %(c.use "OpenTelemetry::Instrumentation::Net::HTTP")
+    assert_includes initializer, "if Partitia::Support::Telemetry::Config.db_tracing"
+  end
+
+  test "the initializers it writes, and those it upgrades, are valid Ruby" do
+    generate
+    %w[opentelemetry sentry].each do |name|
+      RubyVM::InstructionSequence.compile(read("config/initializers/#{name}.rb"))
+    end
+
+    install_before_rack_tracing
+    generate
+    RubyVM::InstructionSequence.compile(read("config/initializers/opentelemetry.rb"))
+  end
+
+  test "tags each error with the OpenTelemetry trace id (before_send)" do
+    generate
+
+    sentry = read("config/initializers/sentry.rb")
+
+    assert_includes sentry, "config.before_send = lambda"
+    assert_includes sentry, "event.tags[:otel_trace_id] = trace_id"
+  end
+
+  test "upgrading a sentry.rb without the trace id injects it into its Sentry.init block, once" do
+    install_before_rack_tracing
+    File.write(File.join(@root, "config/initializers/sentry.rb"), "Sentry.init do |sentry|\n  sentry.dsn = nil\nend\n")
+
+    output = generate
+
+    assert_includes read("config/initializers/sentry.rb"), "sentry.before_send = lambda"
+    assert_includes output, "sentry.rb: the trace id on errors"
+    before = read("config/initializers/sentry.rb")
+    generate
+
+    assert_equal before, read("config/initializers/sentry.rb")
   end
 
   # sentry-rails leaves it off: without it Rails.error.report never reaches GlitchTip
@@ -135,6 +182,7 @@ class Partitia::Support::TelemetryGeneratorCases < ActiveSupport::TestCase
 
     assert initializer.start_with?(OLD_INITIALIZER.lines.first(3).join)
     assert_includes initializer, %(config.use "OpenTelemetry::Instrumentation::Rack")
+    assert_includes initializer, %(config.use "OpenTelemetry::Instrumentation::ActiveJob", propagation_style: :child)
     refute_includes initializer, "c.use"
     assert_includes output, "opentelemetry-instrumentation-rack"
     assert_includes output, "opentelemetry.rb: request tracing"

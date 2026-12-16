@@ -16,6 +16,7 @@ class ExtensionsApp < Rails::Application
   config.eager_load = Rails.env.production?
   config.enable_reloading = !Rails.env.production?
   config.active_support.deprecation = :silence
+  config.log_tags = [ :request_id ]
 
   # The host's config/initializers/extensions.rb
   initializer "host.extensions" do
@@ -47,7 +48,8 @@ if ENV["SCENARIO"] == "redaction"
   Rails.event.subscribe(recorder)
   Rails.event.notify("test.redaction.checked", **payload)
   request = ActionDispatch::Request.new(Rails.application.env_config.merge("QUERY_STRING" => "sub=x&ssn=1&q=y"))
-  puts JSON.generate(event: reported, params: request.filtered_parameters)
+  log_tags = Rails.application.config.log_tags.map { |tag| tag == Partitia::Support::Telemetry::LOG_TAG ? "trace" : tag }
+  puts JSON.generate(event: reported, params: request.filtered_parameters, log_tags: log_tags)
   exit
 end
 

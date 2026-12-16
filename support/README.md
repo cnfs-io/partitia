@@ -187,10 +187,11 @@ bin/rails g partitia:support:telemetry
 ```
 
 adds `opentelemetry-sdk`, `opentelemetry-exporter-otlp`, `sentry-rails` and OTel's Rack,
-ActionPack and ActionView instrumentation to the Gemfile, and writes
+ActionPack, ActionView, ActiveJob, Net::HTTP and ActiveRecord instrumentation to the Gemfile, and writes
 `config/initializers/opentelemetry.rb` (the SDK from `Telemetry::Config`) and
 `config/initializers/sentry.rb` (GlitchTip, on only with an `error_dsn`). Idempotent: an
-existing initializer is the app's. An app made with `partitia-telemetry` gets its
+existing initializer is the app's, a block added since it was written (jobs, HTTP and db
+tracing; the trace id on errors) injected into it once. An app made with `partitia-telemetry` gets its
 initializers' `Partitia::Telemetry` renamed and the gem dropped from its Gemfile. `cnfs new`
 runs it with support unless the recipe says `telemetry: false`.
 
@@ -212,6 +213,18 @@ spans off; the `partitia_*` spans still export, each a root.
 | `error_dsn` | `PARTITIA_TELEMETRY_ERROR_DSN` | nil: error reporting off | GlitchTip/Sentry DSN. A secret: credentials or ENV only |
 | `prefixes` | `PARTITIA_TELEMETRY_PREFIXES` (comma list) | `partitia` | Notifications families the span bridge subscribes to |
 | `rack_tracing` | `PARTITIA_TELEMETRY_RACK_TRACING` | `true` | request spans (Rack, ActionPack, ActionView) |
+| `jobs_tracing` | `PARTITIA_TELEMETRY_JOBS_TRACING` | `true` | a span per job, in the trace that enqueued it (ActiveJob) |
+| `http_tracing` | `PARTITIA_TELEMETRY_HTTP_TRACING` | `true` | a span per outgoing Net::HTTP request |
+| `db_tracing` | `PARTITIA_TELEMETRY_DB_TRACING` | `false` | ActiveRecord spans (model operations) |
+| `service_version` | `PARTITIA_TELEMETRY_SERVICE_VERSION` | nil: left out | OTel `service.version` (a release, a commit) |
+| `deployment_environment` | `PARTITIA_TELEMETRY_DEPLOYMENT_ENVIRONMENT` | `Rails.env` | OTel `deployment.environment.name` |
+
+In production (`Partitia::Support.production_boot_checks?`) the app refuses to boot when it
+exports (an SDK is configured) to the localhost default endpoint with no `OTEL_EXPORTER_*` or
+`OTEL_TRACES_EXPORTER`, and when sentry-rails is in the app without an `error_dsn`. Each
+request's log lines carry its trace id (`trace=<hex>`, a log tag the railtie adds:
+`Partitia::Support::Telemetry::LOG_TAG`), and each error sent to GlitchTip the tag
+`otel_trace_id` (the installer's `before_send`), so a log line or an error leads to its trace.
 
 The standard `OTEL_*` variables still win for the SDK: with `OTEL_SERVICE_NAME` the SDK names
 the service; with `OTEL_EXPORTER_OTLP_(TRACES_)ENDPOINT` or `OTEL_TRACES_EXPORTER` it builds the
