@@ -1,0 +1,28 @@
+{
+  "ignored_warnings": [
+    {
+      "warning_type": "Redirect",
+      "warning_code": 18,
+      "fingerprint": "1d62ab7205e9594888d95db928659bd57e5117a1030884b35a63762a6ee03293",
+      "check_name": "Redirect",
+      "message": "Possible unprotected redirect",
+      "file": "../../app/controllers/partitia/ui/tenants_controller.rb",
+      "line": 54,
+      "link": "https://brakemanscanner.org/docs/warning_types/redirect/",
+      "code": "redirect_to(Partitia::Tenanted::Tenant.find(params.expect(:id)), :notice => t(\"partitia_ui.tenants.notices.updated\"), :status => :see_other)",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Partitia::Ui::TenantsController",
+        "method": "update"
+      },
+      "user_input": "params.expect(:id)",
+      "confidence": "Weak",
+      "cwe_id": [
+        601
+      ],
+      "note": "Accepted: the target is a record found by id (redirect_to a model: its path in this app, never a host from the request) (Partitia::Tenanted::Tenant, the console's own)."
+    }
+  ],
+  "brakeman_version": "8.1.1"
+}

@@ -14,6 +14,10 @@ module Partitia
     class ApplicationController < ActionController::Base
       include Partitia::Support::Instrumentable
       include Partitia::Support::Logging
+
+      # Explicit, as ActionController::Base is not the host's: a forged logout (DELETE) is refused.
+      # The OIDC redirects (login, callback) are GETs, which forgery protection does not check.
+      protect_from_forgery with: :exception
     end
   end
 end
