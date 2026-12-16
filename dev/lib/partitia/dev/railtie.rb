@@ -9,6 +9,12 @@ module Partitia
         # Rails runs `console` blocks only when a Rails console session starts
         # (rails console / bin/rails c), so the Pry wiring never loads in the
         # web or job processes.
+        # partitia:dev:schema, :scratch, :reset (a Railtie's tasks are not loaded by themselves,
+        # as an Engine's lib/tasks are)
+        rake_tasks do
+          load File.expand_path("../../tasks/partitia_dev_tasks.rake", __dir__)
+        end
+
         console do
           require_relative "pry_ext"
           Partitia::Dev::PryExt.setup!
