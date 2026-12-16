@@ -10,6 +10,8 @@ module Partitia
       #     example.com             -> nil   (no subdomain)
       #     203.0.113.5             -> nil   (IP host, never a tenant)
       #     acme.staging.example.com -> "acme" (leftmost label by default)
+      #     acme.172-31-16-185.sslip.io -> "acme" (an IP's wildcard DNS name)
+      #     172-31-16-185.sslip.io  -> nil   (that IP's apex)
       #
       # Ported from Apartment's Subdomain/FirstSubdomain elevators, with two
       # improvements folded in:
@@ -20,6 +22,9 @@ module Partitia
       #     treat it as a soft enhancement and fall back to a leftmost-label
       #     parse so the resolver still works in a lean app without it.
       #   * IP-address hosts are rejected — an IP is never a tenant subdomain.
+      #   * An IP's wildcard DNS name (sslip.io, nip.io: 172-31-16-185.sslip.io,
+      #     172.31.16.185.nip.io) is the apex, as localhost is: what is left of
+      #     it is the subdomain. PublicSuffix would take the IP's label as one.
       #
       # Options:
       #   excluded: subdomains that should resolve to nil (run untenanted).
@@ -29,12 +34,18 @@ module Partitia
       #             (acme.staging -> "acme"). Default true, matching the common
       #             "tenant is always the leftmost label" convention. Set false
       #             to use the full subdomain string (acme.staging -> "acme.staging").
+      #   ip_dns: the wildcard DNS zones that name an IP (<ip>.<zone>, the IP's
+      #             dots or dashes). Default %w[sslip.io nip.io]; [] turns it off.
       class Subdomain < Base
         DEFAULT_EXCLUDED = %w[www].freeze
+        DEFAULT_IP_DNS = %w[sslip.io nip.io].freeze
+        # An IPv4 address as a wildcard DNS name writes it: 172-31-16-185 or 172.31.16.185
+        IP_LABELS = /\A(?:(?<sub>.+)\.)?\d{1,3}(?<sep>[.-])\d{1,3}\k<sep>\d{1,3}\k<sep>\d{1,3}\z/
 
-        def initialize(excluded: DEFAULT_EXCLUDED, first_label_only: true)
+        def initialize(excluded: DEFAULT_EXCLUDED, first_label_only: true, ip_dns: DEFAULT_IP_DNS)
           @excluded = Array(excluded).map(&:to_s).freeze
           @first_label_only = first_label_only
+          @ip_dns = Array(ip_dns).map { |z| z.to_s.downcase.delete_prefix(".") }.freeze
         end
 
         def call(request)
@@ -55,6 +66,9 @@ module Partitia
         def extract_subdomain(request)
           host = request.host.to_s
           return nil if host.empty? || ip_host?(host)
+
+          ip_name = ip_dns_name(host)
+          return present_or_nil(ip_name[:sub]) if ip_name
 
           if public_suffix_available?
             # default_rule: nil: an unlisted TLD (*.localhost in dev) raises and takes the
@@ -89,6 +103,13 @@ module Partitia
           return nil if labels.length <= 2
 
           present_or_nil(labels[0...-2].join("."))
+        end
+
+        # The match when host is <subdomain.>?<ip>.<zone> for an ip_dns zone, else nil
+        def ip_dns_name(host)
+          host = host.downcase
+          zone = @ip_dns.find { |z| host.end_with?(".#{z}") }
+          zone && IP_LABELS.match(host.delete_suffix(".#{zone}"))
         end
 
         def ip_host?(host)

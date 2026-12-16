@@ -42,4 +42,22 @@ class Partitia::Tenanted::Resolvers::SubdomainTest < ActiveSupport::TestCase
     assert_nil resolve("admin.example.com", excluded: %w[admin])
     assert_equal "acme", resolve("acme.example.com", excluded: %w[admin])
   end
+
+  test "an IP's sslip.io or nip.io name is the apex: the tenant is what is left of it" do
+    assert_equal "acme", resolve("acme.172-31-16-185.sslip.io")
+    assert_nil resolve("172-31-16-185.sslip.io")
+    assert_equal "acme", resolve("acme.172.31.16.185.nip.io")
+    assert_nil resolve("172.31.16.185.nip.io")
+    assert_equal "acme", resolve("ACME.172-31-16-185.SSLIP.IO")
+    assert_equal "acme.staging", resolve("acme.staging.10-0-0-1.sslip.io", first_label_only: false)
+    assert_nil resolve("www.10-0-0-1.sslip.io")
+  end
+
+  test "ip_dns names the zones; a name in no zone, or not an IP's, parses as any host" do
+    assert_equal "acme", resolve("acme.10-0-0-1.ip.example", ip_dns: %w[ip.example])
+    assert_nil resolve("10-0-0-1.ip.example", ip_dns: %w[ip.example])
+    # Off: PublicSuffix takes the IP's label as a subdomain, as before
+    assert_equal "acme.10-0-0-1", resolve("acme.10-0-0-1.sslip.io", ip_dns: [], first_label_only: false)
+    assert_equal "shop", resolve("shop.sslip.io")
+  end
 end
