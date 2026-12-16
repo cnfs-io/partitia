@@ -30,7 +30,7 @@ Gem::Specification.new do |spec|
   spec.metadata["partitia.provides"] = "config logging instrumentation plugin-registry migration-registry navigation feature-flags system-pages urns storage-paths"
   spec.metadata["partitia.install_after"] = "partitia-tenanted"
 
-  spec.required_ruby_version = ">= 3.2.0"
+  spec.required_ruby_version = ">= 3.4"
 
   spec.files = Dir.chdir(File.expand_path(__dir__)) do
     Dir["{app,config,db,lib}/**/*", "MIT-LICENSE", "Rakefile", "README.md"]

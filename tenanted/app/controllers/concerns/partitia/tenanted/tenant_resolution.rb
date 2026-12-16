@@ -35,7 +35,12 @@ module Partitia
       private
 
       def switch_tenant(&block)
-        tenant_name = Partitia::Tenanted.tenant_resolver.call(request)
+        # The Rack layer (Partitia::Tenanted.request_handle, run by
+        # activerecord-tenanted's middleware) has already resolved this request
+        # and kept the result in request.env: reuse it rather than query the
+        # global registry a second time. Without the middleware, this resolves.
+        resolution = Partitia::Tenanted.request_resolution(request)
+        tenant_name = resolution.name
 
         # The `outcome` payload key makes the three resolution paths distinct in a
         # trace: untenanted (blank), switched, or not_found. The handle is added
@@ -45,23 +50,18 @@ module Partitia
           if tenant_name.blank?
             payload[:outcome] = "untenanted"
             yield
+          elsif resolution.handle.nil?
+            # The resolver parsed a name that no Tenant has. A resolved-but-unknown
+            # tenant is an expected outcome, not a span error: record it and run
+            # the not-found seam inside the same span.
+            payload[:outcome] = "not_found"
+            tenant_not_found(tenant_name)
           else
-            # The resolver only parsed a subdomain/host/header value; look it up to
-            # a Tenant to (a) confirm registration and (b) recover the immutable
-            # routing key. The database is keyed by `handle`, never the mutable
-            # subdomain (ADR 0002 §5 / ADR 0003 §5).
-            begin
-              tenant = Partitia::Tenanted::Tenant.find_by!(subdomain: tenant_name)
-            rescue ActiveRecord::RecordNotFound
-              # A resolved-but-unknown tenant is an expected outcome, not a span
-              # error — record it and run the not-found seam inside the same span.
-              payload[:outcome] = "not_found"
-              next tenant_not_found(tenant_name)
-            end
-
+            # The database is keyed by the Tenant's immutable `handle`, never the
+            # mutable subdomain (ADR 0002 §5 / ADR 0003 §5).
             payload[:outcome] = "switched"
-            payload[:handle]  = tenant.handle
-            ApplicationRecord.with_tenant(tenant.handle, &block)
+            payload[:handle]  = resolution.handle
+            ApplicationRecord.with_tenant(resolution.handle, &block)
           end
         end
       end

@@ -1,4 +1,4 @@
-# Dev tooling for the partitia repo (not the gems' runtime: each gem uses its own Ruby).
+# Dev tooling for the partitia repo, and the Ruby every gem runs on (CI pins the same version).
 #
 # chrome-devtools-axi: the browser for agents (and people) doing UI work (D7). A CLI over
 # Chrome DevTools: open, snapshot (accessibility tree with @uids), click/fill, screenshot,
@@ -7,5 +7,6 @@
 # Needs Google Chrome installed.
 
 [tools]
+ruby = "4.0.10"
 node = "26"
 "npm:chrome-devtools-axi" = "0.1.39"

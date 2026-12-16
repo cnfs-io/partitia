@@ -17,7 +17,7 @@ module IntegrationHelpers
     Partitia::Tenanted::Tenant.find_by(subdomain: subdomain).handle
   end
 
-  # A tenant registry row; its after_create provisions the tenant DB and runs the
+  # A tenant registry row; its after_create_commit provisions the tenant DB and runs the
   # seeder (Account + root) inside it.
   def create_tenant!(subdomain:, owner_email: "owner@#{subdomain}.test", name: nil)
     Partitia::Tenanted::Tenant.create!(name: name || subdomain.capitalize, subdomain: subdomain, owner_email: owner_email)

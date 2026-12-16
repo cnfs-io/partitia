@@ -128,7 +128,7 @@ module Partitia
       # The active tenant handle when running under partitia-tenanted inside a tenant
       # context, else nil. Guarded so single-tenant apps (no partitia-tenanted, no
       # activerecord-tenanted) never reach this branch. The current-tenant accessor
-      # was verified against activerecord-tenanted 0.7.0
+      # was verified against activerecord-tenanted 0.7.0 and again on 0.9.0
       # (ActiveRecord::Tenanted.connection_class.current_tenant).
       def tenanted_account_handle
         return nil unless defined?(Partitia::Tenanted) && defined?(ActiveRecord::Tenanted)

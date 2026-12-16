@@ -32,7 +32,7 @@ Gem::Specification.new do |spec|
   spec.metadata["partitia.provides"] = "tenancy tenant-resolution tenant-provisioning platform-database"
   spec.metadata["partitia.notes"] = "Makes the app multi-tenant: its installer rewrites a stock database.yml, so it runs first"
 
-  spec.required_ruby_version = ">= 3.2.0"
+  spec.required_ruby_version = ">= 3.4"
 
   spec.files = Dir.chdir(File.expand_path(__dir__)) do
     Dir["{app,config,db,lib}/**/*", "MIT-LICENSE", "Rakefile", "README.md"]
@@ -41,7 +41,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency "rails", ">= 8.1.3"
 
   # The per-tenant database engine this gem builds on.
-  spec.add_dependency "activerecord-tenanted"
+  spec.add_dependency "activerecord-tenanted", "~> 0.9.0"
 
   # Lean CNFS foundation: provides the pre-boot tenant migration-path registry
   # that this engine registers its db/migrate path with.

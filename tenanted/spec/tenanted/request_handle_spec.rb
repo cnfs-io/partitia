@@ -35,6 +35,22 @@ RSpec.describe "Partitia::Tenanted.request_handle" do
     expect(app.config.active_record_tenanted.tenant_resolver.call(FakeRequest.new(host: "acme.localhost"))).to eq(tenant.handle)
   end
 
+  it "looks the tenant up once per request, keeping the result in request.env" do
+    tenant = create_tenant!(subdomain: "acme")
+    request = FakeRequest.new(host: "acme.localhost")
+    queries = []
+    callback = ->(*, payload) { queries << payload[:sql] if payload[:sql].include?("partitia_tenanted_tenants") }
+
+    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") do
+      2.times { Partitia::Tenanted.request_handle(request) }
+      Partitia::Tenanted.request_resolution(request)
+    end
+
+    expect(queries.size).to eq(1)
+    expect(request.env[Partitia::Tenanted::REQUEST_RESOLUTION_KEY])
+      .to eq(Partitia::Tenanted::Resolution.new("acme", tenant.handle))
+  end
+
   it "puts the tenant on the request's span (partitia-telemetry's server span)" do
     tenant = create_tenant!(subdomain: "acme")
     allow(Partitia::Support::Instrumentable).to receive(:set_span_context)

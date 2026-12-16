@@ -6,7 +6,7 @@
 # inversion slots reset to their defaults.
 module TenancyHelpers
   # Create a registered tenant. Triggers provisioning (create_tenant + the
-  # after_provision registry) via Tenant#after_create.
+  # after_provision registry) via Tenant#after_create_commit.
   def create_tenant!(subdomain:, name: subdomain.capitalize, owner_email: "owner@#{subdomain}.test")
     Partitia::Tenanted::Tenant.create!(name: name, subdomain: subdomain, owner_email: owner_email)
   end
