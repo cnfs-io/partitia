@@ -46,6 +46,26 @@ module Partitia
           left.each { |item| say "  - #{item}", :yellow }
         end
 
+        # Whether an initializer sets Partitia::Support.<seam> (current_actor, sign_in_path)
+        def actor_seam_wired?(seam)
+          Dir.glob(File.join(destination_root, "config/initializers/*.rb"))
+             .any? { |path| File.read(path).match?(/^\s*Partitia::Support\.#{seam}\s*=/) }
+        end
+
+        # Who an engine acts for and where a signed-out visitor signs in are the app's, set once
+        # for every engine (Partitia::Support.current_actor, .sign_in_path): leave what is unset.
+        # With partitia-iam the default (the controller's current_user) is right.
+        def check_actor_seams
+          unless actor_seam_wired?(:current_actor) || locked?("partitia-iam")
+            left << "Who acts: unless the controller's current_user is the user, set Partitia::Support.current_actor " \
+                    "(config/initializers/partitia_support.rb), once for every engine"
+          end
+          return if actor_seam_wired?(:sign_in_path) || !locked?("partitia-cognito")
+
+          left << "Sign-in link: in config/initializers/partitia_support.rb, set Partitia::Support.sign_in_path = " \
+                  "->(controller) { controller.partitia_cognito.login_path }"
+        end
+
         # Whether database.yml reads the engines' migrations through partitia-support
         # (migrations_paths_yaml); the old migrations_paths[:scope] form does not count.
         def migrations_registry? = file_matches?(DATABASE_YML, /#{Regexp.escape(REGISTRY)}/)

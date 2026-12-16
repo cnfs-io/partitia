@@ -161,6 +161,29 @@ partitia-iam once it resolves one). An engine that knows a piece of context regi
 convention). Rails.event is not durable: work that must not be lost is a job. What has a
 duration stays on ActiveSupport::Notifications (`Instrumentable`): spans.
 
+## The actor: who a request acts as
+
+The app says once who a request acts as, and where a signed-out visitor signs in; the shell and
+every engine read it. With partitia-iam's `Authenticatable` (it defines `current_user`) the
+default is already right:
+
+```ruby
+# config/initializers/partitia_support.rb
+Partitia::Support.current_actor = ->(controller) { Partitia::Iam::Current.user } # default: controller's current_user
+Partitia::Support.sign_in_path  = ->(controller_or_view) { controller_or_view.partitia_cognito.login_path }
+Partitia::Support.actor_label   = ->(actor) { actor.email }                      # default: name, else email
+Partitia::Support.parent_controller = "::ApplicationController"                  # engines' base controller
+```
+
+An engine's controllers inherit `Partitia::Support.parent_controller` and include
+`Partitia::Support::ActsForPrincipal`: `current_actor` (memoized, a helper, and
+`Partitia::Support::Current.actor` for the models), and `before_action :require_principal`,
+which renders partitia-ui's `SignInRequired` card with 401 (a bare 401 without partitia-ui). An
+engine narrows who counts (`acting_principal?`); an app overrides one engine's seams on its
+controller, in `to_prepare`: `Appwork::Gtd::ApplicationController.actor_seam = ->(controller) { ... }`
+(and `sign_in_path_seam`). `Partitia::Support.actor_for(controller_or_view)` answers for a
+navigation item's `visible_if`; `Partitia::Support.label_for(actor)` names one.
+
 ## Telemetry
 
 `Partitia::Support::Telemetry` (support D7; the gem `partitia-telemetry` until 2026-12-16)

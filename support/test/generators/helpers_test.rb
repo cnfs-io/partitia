@@ -20,7 +20,7 @@ class Partitia::Support::Generators::HelpersTest < ActiveSupport::TestCase
 
     def say_status(status, message, color = nil) = @said << [ "#{status} #{message}", color ]
 
-    public :exist?, :read, :file_matches?, :locked?, :left, :print_left, :migrations_registry?, :check_migrations_registry
+    public :exist?, :read, :file_matches?, :locked?, :left, :print_left, :migrations_registry?, :check_migrations_registry, :check_actor_seams
   end
 
   setup do
@@ -84,5 +84,27 @@ class Partitia::Support::Generators::HelpersTest < ActiveSupport::TestCase
     refute @installer.check_migrations_registry
     assert_match(/missing config\/database.yml/, output)
     assert_equal 2, @installer.left.count { |step| step.include?("partitia:support:install") }
+  end
+
+  test "the actor seams: asks for who acts and the sign-in link until an initializer sets them" do
+    write "Gemfile.lock", "GEM\n  specs:\n    partitia-cognito (0.1.0)\n"
+    @installer.check_actor_seams
+
+    assert_equal 2, @installer.left.size
+    assert_match(/Partitia::Support.current_actor/, @installer.left.first)
+    assert_match(/Partitia::Support.sign_in_path/, @installer.left.last)
+
+    write "config/initializers/partitia_support.rb", "Partitia::Support.current_actor = ->(c) { c.me }\nPartitia::Support.sign_in_path = ->(c) { \"/in\" }\n"
+    @installer.left.clear
+    @installer.check_actor_seams
+
+    assert_empty @installer.left
+  end
+
+  test "the actor seams: with partitia-iam the default actor is right; no cognito, no link asked" do
+    write "Gemfile.lock", "GEM\n  specs:\n    partitia-iam (0.1.0)\n"
+    @installer.check_actor_seams
+
+    assert_empty @installer.left
   end
 end

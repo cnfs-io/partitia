@@ -1,0 +1,6 @@
+en:
+  partitia_ui:
+    sign_in_required:
+      title: "Sign in to continue"
+      description: "This part of the app is for its signed-in people; sign in to use it."
+      sign_in: "Sign in"

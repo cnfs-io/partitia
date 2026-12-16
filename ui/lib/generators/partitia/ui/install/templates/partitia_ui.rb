@@ -4,11 +4,11 @@
 # partitia-support's navigation registry, so it depends on no other partitia gem. Each
 # seam is a callable given the view (the Rails view context).
 
-# Who is signed in. Default: the view's current_user, when the controller exposes one
-# (Partitia::Iam::Authenticatable does).
+# Who is signed in, the name the user menu shows and the sign-in link are partitia-support's
+# actor seams, set once for the shell and every engine (Partitia::Support.current_actor,
+# .actor_label, .sign_in_path; default: the controller's current_user, its name else email,
+# no link). Set these only for the shell to differ.
 # Partitia::Ui.current_user = ->(view) { Partitia::Iam::Current.user }
-
-# The name the user menu shows. Default: name, else email.
 # Partitia::Ui.user_label = ->(user) { user.email }
 
 # The user menu's sign-in link (signed out) and sign-out button (signed in, a DELETE).

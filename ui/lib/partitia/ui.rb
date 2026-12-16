@@ -18,7 +18,10 @@ module Partitia
   #
   # The shell reads everything app-specific through the seams below, so it depends on no
   # other partitia gem. Each is a callable taking the Rails view context (the `view`
-  # navigation items get), set from config/initializers/partitia_ui.rb:
+  # navigation items get), set from config/initializers/partitia_ui.rb. current_user,
+  # sign_in_path and user_label default to partitia-support's actor seams
+  # (Partitia::Support.current_actor, .sign_in_path, .actor_label), which the app sets once
+  # for the shell and every engine; set them here only for the shell to differ:
   #
   #   Partitia::Ui.current_user  = ->(view) { Partitia::Iam::Current.user }
   #   Partitia::Ui.sign_in_path  = ->(view) { view.partitia_cognito.login_path }
@@ -43,24 +46,19 @@ module Partitia
       handle.blank? || handle.to_s == Partitia::Tenanted::RESERVED_HANDLE ? :platform : :tenant
     end
 
-    # The signed-in principal, when the host exposes one as a view helper
-    # (Partitia::Iam::Authenticatable's helper_method :current_user does).
-    DEFAULT_CURRENT_USER = ->(view) { view.current_user if view.respond_to?(:current_user) }
-
-    DEFAULT_USER_LABEL = lambda do |user|
-      %i[name email].each do |attr|
-        value = user.public_send(attr) if user.respond_to?(attr)
-        return value.to_s if value.present?
-      end
-      user.to_s
-    end
+    # The request's actor (partitia-support's seam: the controller's current_user unless the
+    # app sets Partitia::Support.current_actor)
+    DEFAULT_CURRENT_USER = ->(view) { Partitia::Support.actor_for(view) }
 
     SEAMS = %i[context current_user user_label sign_in_path sign_out_path].freeze
 
     class << self
       # Callables (view) -> a path, or nil for none: the shell's sign-in link (signed
-      # out) and sign-out button (signed in). Unset, the shell shows neither.
-      attr_reader :sign_in_path, :sign_out_path
+      # out) and sign-out button (signed in). Unset, the shell shows neither (sign_in_path:
+      # unless the app set Partitia::Support.sign_in_path).
+      attr_reader :sign_out_path
+
+      def sign_in_path = @sign_in_path || Partitia::Support.sign_in_path
 
       SEAMS.each do |seam|
         define_method(:"#{seam}=") do |callable|
@@ -72,7 +70,7 @@ module Partitia
 
       def context = @context || DEFAULT_CONTEXT
       def current_user = @current_user || DEFAULT_CURRENT_USER
-      def user_label = @user_label || DEFAULT_USER_LABEL
+      def user_label = @user_label || Partitia::Support.actor_label
 
       # Every seam back to its default (specs).
       def reset!
