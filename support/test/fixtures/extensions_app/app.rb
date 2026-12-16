@@ -7,6 +7,7 @@ require "active_job/railtie"
 require "partitia/support"
 
 ENV["DATABASE_URL"] = "sqlite3::memory:"
+ENV["PARTITIA_REDACTION_ADDITIONAL_FIELDS"] = "ssn" if ENV["SCENARIO"] == "redaction"
 
 class ExtensionsApp < Rails::Application
   config.root = __dir__
@@ -36,6 +37,17 @@ begin
   ExtensionsApp.initialize!
 rescue => e
   puts JSON.generate(error: e.class.name, message: e.message)
+  exit
+end
+
+if ENV["SCENARIO"] == "redaction"
+  payload = { id: 7, sub: "x", subdomain: "acme", user: { email: "a@b.c" }, ssn: "1" }
+  reported = nil
+  recorder = Object.new.tap { |r| r.define_singleton_method(:emit) { |event| reported = event[:payload] } }
+  Rails.event.subscribe(recorder)
+  Rails.event.notify("test.redaction.checked", **payload)
+  request = ActionDispatch::Request.new(Rails.application.env_config.merge("QUERY_STRING" => "sub=x&ssn=1&q=y"))
+  puts JSON.generate(event: reported, params: request.filtered_parameters)
   exit
 end
 

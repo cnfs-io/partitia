@@ -54,4 +54,11 @@ class Partitia::Support::ExtensionsAppTest < ActiveSupport::TestCase
       assert_match message, result[:message]
     end
   end
+
+  test "the family's redaction joins the app's filter_parameters: Rails.event and request params" do
+    result = boot("redaction")
+
+    assert_equal({ id: 7, sub: "[FILTERED]", subdomain: "acme", user: { email: "[FILTERED]" }, ssn: "[FILTERED]" }, result[:event])
+    assert_equal({ sub: "[FILTERED]", ssn: "[FILTERED]", q: "y" }, result[:params])
+  end
 end

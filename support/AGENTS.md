@@ -112,9 +112,10 @@ how a later session would know the claim stopped being true.
   inlined in `lib`.
 - [medium] The family-wide "never log / never attach as a span attribute" list is
   **config, not scattered constants**: `Partitia::Support::RedactionConfig` owns
-  `DEFAULT_FIELDS`, extended by **merge** (`additional_fields` is unioned onto the
-  defaults, never replacing them). It is the single source of what counts as a
-  sensitive field.
+  `DEFAULT_FIELDS` (exact names), extended by **merge** (`additional_fields`, partial
+  matches, unioned onto the defaults), on top of the app's `filter_parameters`. One list for
+  params, logs, Rails.event and spans, applied through `ActiveSupport::ParameterFilter`
+  (`filter`, `redact`: nested hashes too); the railtie adds it to the app's filter_parameters.
   referent: `Partitia::Support::RedactionConfig < Config` exists with `DEFAULT_FIELDS` +
   `additional_fields` merged in `sensitive_fields`; the `logging`/`telemetry`
   skills point redaction here.
@@ -132,6 +133,6 @@ how a later session would know the claim stopped being true.
 
 ### features in flux (provisional — not scored)
 
-- **Redaction consumption**: `RedactionConfig.sensitive_fields` is read by partitia-telemetry's
-  span bridge (sensitive payload keys never become span attributes) and by iam's and cognito's
-  enrichment guards.
+- **Redaction consumption**: `RedactionConfig.redact` is applied by `Partitia::Support::Telemetry`
+  to every span's attributes (sensitive values, nested ones included, never become span
+  attributes); `sensitive_fields` by iam's and cognito's enrichment guards.

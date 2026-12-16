@@ -56,3 +56,61 @@ class Partitia::Support::RedactionConfigTest < ActiveSupport::TestCase
     assert_equal %i[client_secret email], (leaky.keys & Partitia::Support::RedactionConfig.sensitive_fields).sort
   end
 end
+
+class Partitia::Support::RedactionConfigFilterTest < ActiveSupport::TestCase
+  RedactionConfig = Partitia::Support::RedactionConfig
+
+  teardown do
+    ActiveSupport.filter_parameters = @saved if @saved
+    RedactionConfig.reset_instance!
+    ENV.delete("PARTITIA_REDACTION_ADDITIONAL_FIELDS")
+  end
+
+  def with_app_filters(*filters)
+    @saved = ActiveSupport.filter_parameters.dup
+    ActiveSupport.filter_parameters += filters
+  end
+
+  test "masks the defaults at any depth, in hashes and arrays of hashes" do
+    filtered = RedactionConfig.filter(id: 7, user: { email: "a@b.c", name: "Ada" }, links: [ { code: "c" } ])
+
+    assert_equal({ id: 7, user: { email: "[FILTERED]", name: "Ada" }, links: [ { code: "[FILTERED]" } ] }, filtered)
+  end
+
+  test "matches the defaults exactly: sub and code are not subdomain and country_code" do
+    filtered = RedactionConfig.filter(sub: "x", subdomain: "acme", country_code: "SG", session: "s")
+
+    assert_equal({ sub: "[FILTERED]", subdomain: "acme", country_code: "SG", session: "[FILTERED]" }, filtered)
+  end
+
+  test "applies the app's filter_parameters, partial matches included" do
+    with_app_filters(:passw, :token)
+
+    filtered = RedactionConfig.filter(new_password: "p", reset_token: "t", title: "x")
+
+    assert_equal({ new_password: "[FILTERED]", reset_token: "[FILTERED]", title: "x" }, filtered)
+    assert RedactionConfig.sensitive_field?(:new_password)
+  end
+
+  test "additional_fields match partially, like filter_parameters" do
+    ENV["PARTITIA_REDACTION_ADDITIONAL_FIELDS"] = "ssn,birth"
+    RedactionConfig.reset_instance!
+
+    filtered = RedactionConfig.filter(ssn: "1", date_of_birth: "d", nested: { patient_ssn: "2" })
+
+    assert_equal({ ssn: "[FILTERED]", date_of_birth: "[FILTERED]", nested: { patient_ssn: "[FILTERED]" } }, filtered)
+  end
+
+  test "redact drops what filter would mask, nested values included" do
+    redacted = RedactionConfig.redact(id: 7, email: "a@b.c", user: { email: "a@b.c", name: "Ada" })
+
+    assert_equal({ id: 7, user: { name: "Ada" } }, redacted)
+  end
+
+  test "leaves the input alone" do
+    payload = { email: "a@b.c" }
+    RedactionConfig.filter(payload)
+
+    assert_equal({ email: "a@b.c" }, payload)
+  end
+end
