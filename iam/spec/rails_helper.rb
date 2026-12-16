@@ -49,6 +49,7 @@ RSpec.configure do |config|
   # both so examples don't leak into one another (order is randomized).
   config.before do
     Partitia::Iam.config.account_handle = nil
+    Partitia::Iam.reset_minted_account_handle!
     Partitia::Iam::Current.reset
   end
 

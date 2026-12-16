@@ -15,6 +15,11 @@ RSpec.describe "Partitia::Iam.current_account_handle" do
     expect(Partitia::Iam.current_account_handle).to eq(handle)
   end
 
+  it "keeps the minted handle off the config (the config stays unpinned)" do
+    Partitia::Iam.current_account_handle
+    expect(Partitia::Iam.config.account_handle).to be_nil
+  end
+
   it "warns, outside tests, that a minted handle lasts only as long as the process" do
     allow(Rails.env).to receive(:test?).and_return(false)
     expect(Rails.logger).to receive(:warn).with(/no account_handle pinned; minted \w+ for this process/)

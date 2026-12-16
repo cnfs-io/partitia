@@ -11,6 +11,30 @@ partitia-ui's.
 ## Usage
 How to use my plugin.
 
+## Configuration
+
+`Partitia::Iam::Config` (`config/partitia_iam.yml`, `credentials.partitia_iam`,
+`PARTITIA_IAM_*`):
+
+- `hmac_key`: the server-side key for access-key secret digests (HMAC-SHA256).
+  Unset, it is derived from `secret_key_base`
+  (`Rails.application.key_generator.generate_key("partitia_iam/hmac_key", 32)`),
+  so there is no extra secret to manage. Rotating `secret_key_base` then invalidates
+  every stored access-key secret; set `hmac_key` in credentials or
+  `PARTITIA_IAM_HMAC_KEY` to decouple them. Production refuses to boot on the old
+  public literal `iam-development-hmac-key-not-a-secret`.
+- `account_handle`: the account segment of URNs and access-key IDs in a
+  single-tenant app. `partitia:iam:install` pins one in
+  `config/initializers/partitia_iam.rb`; `PARTITIA_IAM_ACCOUNT_HANDLE` wins over it.
+  Unpinned, each process mints its own (so each Puma worker differs, and every boot
+  changes it); production refuses to boot without a pin unless partitia-tenanted is
+  loaded, where the current tenant's handle is used.
+- `session_key`, `region`: see `lib/partitia/iam.rb`.
+
+The production checks run in the engine's `after_initialize`
+(`Partitia::Iam.verify_production_config!`) and raise
+`Partitia::Iam::ConfigurationError`.
+
 ## Installation
 Add this line to your application's Gemfile:
 
