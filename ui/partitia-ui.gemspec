@@ -42,6 +42,9 @@ Gem::Specification.new do |spec|
   # importmap or Tailwind gem: the app's front end is the app's (its Tailwind compiles
   # partitia-ui's classes through app/assets/tailwind/partitia_ui/engine.css).
   spec.add_dependency "phlex-rails", "~> 2.4"
-  spec.add_dependency "ruby_ui", "~> 1.4"
+  spec.add_dependency "ruby_ui", "~> 1.6"
   spec.add_dependency "tailwind_merge", "~> 1.5"
+  # Lists' pages (Partitia::Ui::List#pagy): Pagy::Offset, which RubyUI's DataTablePagination
+  # reads through its pagy adapter
+  spec.add_dependency "pagy", "~> 43.0"
 end
