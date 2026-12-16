@@ -65,9 +65,11 @@ module Partitia
         # First sighting of this identity: provision a principal + link on the spot.
         # A distinct span (iam.resolution.provision_jit) so JIT writes are separable
         # from the cheap known-identity path.
+        # The model's transaction, not ActiveRecord::Base's: under partitia-tenanted
+        # Base is the global database, not the tenant's.
         principal = nil
         instrument(:provision_jit, issuer: @assertion.issuer) do
-          ActiveRecord::Base.transaction do
+          Partitia::Iam::Principal.transaction do
             principal = Partitia::Iam::HumanPrincipal.create!(name: @assertion.display_name, email: @assertion.email)
             create_link(principal)
           end
@@ -75,6 +77,10 @@ module Partitia
         # After the create commits — id + issuer host only, never subject/email.
         logger.info { "jit provision: created principal id=#{principal.id} issuer=#{@assertion.issuer}" }
         success(principal)
+      rescue ActiveRecord::RecordNotUnique
+        # Another request (a double click, a second tab) bound this identity first
+        link = find_link or raise
+        success(link.principal)
       end
 
       # Operators/App Admins/root: known identity returns its principal; unknown
@@ -89,10 +95,13 @@ module Partitia
         principal = Partitia::Iam::HumanPrincipal.find_by_link_token(@link_token)
         return failure(INVALID_LINK_TOKEN) unless principal
 
-        ActiveRecord::Base.transaction do
+        # Another bind may have consumed the token since the lookup: roll back ours
+        bound = Partitia::Iam::Principal.transaction do
           create_link(principal)
-          principal.consume_link_token!
+          principal.consume_link_token! or raise ActiveRecord::Rollback
         end
+        return failure(INVALID_LINK_TOKEN) unless bound
+
         logger.info { "invite bind: principal id=#{principal.id} bound via link token" }
         success(principal)
       end

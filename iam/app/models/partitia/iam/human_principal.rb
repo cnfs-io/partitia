@@ -51,11 +51,20 @@ module Partitia
           .tap { |principal| logger.debug { "find_by_link_token: #{principal ? 'hit' : 'miss'}" } }
       end
 
-      # Single-use: clear the token once consumed.
+      # Single-use: clear the token once consumed. Conditional on the digest this
+      # record loaded, so of two binds racing on one token only one consumes it.
+      # Whether this call consumed it.
       def consume_link_token!
         instrument(:consume_link_token) do
-          update!(link_token_digest: nil, link_token_expires_at: nil)
+          next false if link_token_digest.nil?
+
+          cleared = { link_token_digest: nil, link_token_expires_at: nil }
+          next false unless self.class.where(id:, link_token_digest:).update_all(cleared) == 1
+
+          assign_attributes(cleared)
+          clear_attribute_changes(cleared.keys)
           logger.info { "link token consumed for principal id=#{id}" }
+          true
         end
       end
 
