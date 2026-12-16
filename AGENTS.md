@@ -17,6 +17,13 @@ Working here:
 - Each gem stands alone: `cd <gem> && bundle exec rspec`, `bin/rubocop`. Siblings resolve
   through Gemfile `path:` entries; from elsewhere through gem-local.
 - Apps and engines are made and run with `cnfs`: `cnfs new`, `cnfs server`, `cnfs engine new`.
+- Cross-cutting first: before building something in one engine or app, ask whether partitia's
+  gems, appwork's engines and the apps would all want it (rate limiting, redaction, an HTTP
+  client with timeouts, an installer or console helper). If so, it is a strong candidate for
+  partitia-support (or a partitia gem of its own when it needs a dependency support must not
+  carry): a seam the engine uses and the app configures in one place, the engine keeping only
+  its use of it. Say so to the person and file it in the docs repo's `support` unit rather
+  than building it locally (support's D6).
 - Commits: on a branch (chorus guards main), the person reviews and pushes. A commit for a
   catalog row carries the trailer `Chorus-Item: <unit>#<slug>`, for an item `Chorus-Item:
   <id>` (the docs repo's AGENTS.md). New work is `chorus new item` in the docs repo, never a
