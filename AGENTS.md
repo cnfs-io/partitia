@@ -67,6 +67,7 @@ What partitia is, so a review judges it as what it is (the `cnfs-audit` skill re
   - `Rails.event` is not durable, so subscribers enqueue jobs;
   - seeds go through the models, not fixtures;
   - services (authentik, telemetry) are the app's, brought up by `cnfs up`, never declared by a gem.
+- **Domain notes and ADRs** go to the cnfs docs repo, never into this repo: the glossary and decisions to the unit (`units/<gem>.md`), ADRs to its `adrs/`. Skills that default to `docs/adr/`, `GLOSSARY.md` or `CONTEXT.md` here (domain-modeling, grill-with-docs) write there instead.
 - **Known work** is in the docs repo: `chorus list --unit <gem>`. A finding an item covers is
   known, not new.
 
