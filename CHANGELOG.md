@@ -7,6 +7,7 @@ pushes the gems to the private gem server.
 
 ## Unreleased
 
+## 0.1.0 (2026-12-16)
 - First release of the family: partitia-support (config, the migration and plugin
   registries, navigation, the actor seam, Recorded and Announced, seed sets, telemetry),
   partitia-dev (the console and the engine generator), partitia-tenanted (a database per
