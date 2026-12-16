@@ -166,6 +166,10 @@ module Partitia
     #
     #   def perform(deal_id:, **) = ...
     #
+    # The payload arrives filtered: Rails.event applies filter_parameters before any
+    # subscriber, so email:, token: and the like are "[FILTERED]". Pass ids; the job loads
+    # the record.
+    #
     # Delivery is at most once, in process; durability starts at the job. A subscriber's error
     # is raised in development and test and reported (not raised) in production, as Rails.event
     # does; hence a job, never work in the subscriber.

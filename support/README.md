@@ -613,7 +613,9 @@ end
   carries the tenant (activerecord-tenanted's) carries the reporter's. Delivery is at most
   once, in process: do the work in the job, never in a subscriber (Rails.event reports, but
   doesn't raise, a subscriber's error in production). Payload and context values must be
-  job arguments.
+  job arguments. The payload arrives filtered: Rails.event applies `filter_parameters`
+  before any subscriber, so `email:`, `token:` and the like reach the job as
+  `"[FILTERED]"`. Pass ids and load the record in the job.
 - **Columns** a host adds to an engine table: a migration in the host's `db/migrate`,
   add-only, prefixed (`lgat_`), nullable or defaulted. Engine screens show them through
   partitia-ui's host fields (`Partitia::Ui.host_fields`).
