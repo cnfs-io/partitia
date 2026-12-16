@@ -42,13 +42,13 @@ Partitia::Cognito.after_sign_in_path  = "/"
 Partitia::Cognito.after_sign_out_path = "/"
 
 # --- Platform console guard (ADR 0003 §7) -----------------------------------
-# Allow iff the session resolves to a principal in the RESERVED database (an App
-# Admin); deny otherwise. Runs in controller context (instance_exec). Kept as a
-# named constant so the test harness can re-apply it after per-example resets.
+# Allow iff the session's URN is the platform's and resolves to a principal in the
+# RESERVED database (an App Admin); deny otherwise. Runs in controller context
+# (instance_exec). Kept as a named constant so the test harness can re-apply it after per-example resets.
 IDENTITY_CONSOLE_GUARD = lambda do
-  principal_id = session[Partitia::Cognito.session_key]
-  allowed = principal_id.present? &&
-            Partitia::Tenanted.with_platform { Partitia::Iam::Principal.exists?(id: principal_id) }
+  urn = Partitia::Iam::Urn.parse(session[Partitia::Cognito.session_key])
+  allowed = urn.valid? && urn.account == Partitia::Tenanted::RESERVED_HANDLE &&
+            Partitia::Tenanted.with_platform { Partitia::Iam::Principal.exists?(id: urn.resource_id) }
   head :forbidden unless allowed
 end
 Partitia::Tenanted.platform_console_guard = IDENTITY_CONSOLE_GUARD

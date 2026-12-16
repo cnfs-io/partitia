@@ -16,9 +16,11 @@ class ProbeController < ApplicationController
     render plain: "ok"
   end
 
-  # Test-only session writer (the real writer is partitia-cognito's SessionsController).
+  # Test-only session writer (the real writer is partitia-cognito's SessionsController):
+  # the URN of the principal with that id.
   def sign_in
-    session[Partitia::Iam.config.session_key] = params[:id]
+    session[Partitia::Iam.config.session_key] =
+      Partitia::Iam::Urn.build(account: Partitia::Iam.current_account_handle, resource_type: "user", resource_id: params[:id])
     head :ok
   end
 end

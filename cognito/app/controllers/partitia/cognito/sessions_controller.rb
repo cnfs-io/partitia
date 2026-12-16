@@ -90,7 +90,7 @@ module Partitia
 
           if result.success?
             event[:outcome] = "success"
-            establish_session(result.principal.id)
+            establish_session(result.principal)
             logger.info { "sign-in ok: principal id=#{result.principal.id}" }
             redirect_to configured_path(Partitia::Cognito.after_sign_in_path), allow_other_host: false
           else
@@ -130,9 +130,11 @@ module Partitia
           ActiveSupport::SecurityUtils.secure_compare(params[:state].to_s, stash["state"].to_s)
       end
 
-      def establish_session(principal_id)
+      # The principal's URN, not its bare id: the URN's account is the tenant's
+      # handle, so iam drops a cookie replayed on another tenant (or the platform).
+      def establish_session(principal)
         reset_session
-        session[Partitia::Cognito.session_key] = principal_id
+        session[Partitia::Cognito.session_key] = principal.respond_to?(:to_urn) ? principal.to_urn.to_s : principal.id
       end
 
       # The IdP can't be reached: a 503, not a failed-sign-in redirect (a retry

@@ -2,7 +2,7 @@ module Partitia
   module Iam
     # Controller concern that resolves the canonical principal from the session
     # each request and exposes it as `current_user` / `Partitia::Iam::Current.user`
-    # (ADR 0004). The session carries the canonical user id (never an IdP subject);
+    # (ADR 0004). The session carries the canonical user's URN (never an IdP subject);
     # the broker (partitia-cognito) writes it after a successful resolution. This is
     # the substrate Pundit wiring builds on (deferred to Plan 004).
     #
@@ -23,8 +23,7 @@ module Partitia
       # partitia-tenanted the apex has no identity plane to query).
       def resolve_current_user
         instrument_iam(:authenticate_request) do |event|
-          principal_id = session[Partitia::Iam.config.session_key]
-          Partitia::Iam::Current.user = principal_id.presence && Partitia::Iam::Principal.find_by(id: principal_id)
+          Partitia::Iam::Current.user = session_principal
           event[:authenticated] = !Partitia::Iam::Current.user.nil?
           # Rails.event's principal (support D6/D8): the URN, never the session id
           Partitia::Support::EventContext.set(principal: Partitia::Iam::Current.user&.to_urn&.to_s)
@@ -35,6 +34,15 @@ module Partitia
 
       def current_user
         Partitia::Iam::Current.user
+      end
+
+      # The session holds the principal's URN (cognito writes it). A URN of another
+      # account (another tenant's cookie, the platform's) resolves to nobody.
+      def session_principal
+        parsed = Partitia::Iam::Urn.parse(session[Partitia::Iam.config.session_key])
+        return nil unless parsed.valid? && parsed.account == Partitia::Iam.current_account_handle
+
+        Partitia::Iam::Principal.find_by(id: parsed.resource_id)
       end
 
       # Halt anonymous requests. 401 by default; a host that wants a login
