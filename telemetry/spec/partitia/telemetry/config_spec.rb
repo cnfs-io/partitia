@@ -56,6 +56,15 @@ RSpec.describe Partitia::Telemetry::Config do
     end
   end
 
+  describe "families" do
+    it "subscribes to each family registered with support, after the configured prefixes" do
+      allow(Partitia::Support).to receive(:component_namespaces).and_return(Set["Partitia", "Appwork"])
+      Partitia::Telemetry.reset_prefixes!
+
+      expect(Partitia::Telemetry.prefixes).to eq(%w[partitia appwork])
+    end
+  end
+
   describe "rack_tracing" do
     { "false" => false, "0" => false, "no" => false, "true" => true, "1" => true }.each do |value, expected|
       it "is #{expected} with PARTITIA_TELEMETRY_RACK_TRACING=#{value}" do
