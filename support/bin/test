@@ -1,5 +1,8 @@
 #!/usr/bin/env ruby
-$: << File.expand_path("../test", __dir__)
-
+# The suite is Rails-free (rails/plugin/test would load Rails): bin/test [test files], default all.
+$LOAD_PATH.unshift File.expand_path("../test", __dir__), File.expand_path("../lib", __dir__)
 require "bundler/setup"
-require "rails/plugin/test"
+
+tests = ARGV.empty? ? Dir[File.expand_path("../test/**/*_test.rb", __dir__)] : ARGV.dup
+ARGV.clear
+tests.each { |file| require File.expand_path(file) }

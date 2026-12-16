@@ -28,7 +28,7 @@ module OtelSpanCapture
   # the duration of the block, then end it. Yields the live span. This is the
   # exact shape of partitia/telemetry/subscriber.rb's Context.attach, so a log line
   # fired inside the block sees this span via Trace.current_span.
-  def with_active_span(tracer_name = "partitia_support_spec")
+  def with_active_span(tracer_name = "partitia_support_test")
     configure!
     span = OpenTelemetry.tracer_provider.tracer(tracer_name).start_span("test")
     token = OpenTelemetry::Context.attach(

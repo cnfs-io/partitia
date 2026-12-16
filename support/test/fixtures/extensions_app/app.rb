@@ -1,4 +1,4 @@
-# A Rails app for extensions_app_spec.rb, run in its own process: boots with the extension
+# A Rails app for extensions_app_test.rb, run in its own process: boots with the extension
 # registrations SCENARIO names, then prints what it sees as JSON (or the boot error).
 require "json"
 require "rails"

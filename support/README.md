@@ -448,11 +448,11 @@ live in `partitia-telemetry`.
 
 ## Development
 
-Run the specs from the gem root — plain RSpec, no dummy app (the primitives are
+Run the tests from the gem root — Minitest, no dummy app (the primitives are
 unit-testable without Rails, and the suite exercises the degrade paths directly):
 
 ```bash
-bundle exec rspec
+bundle exec rake test
 ```
 
 ## License

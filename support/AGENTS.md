@@ -35,9 +35,10 @@ docs repo (`~/spaces/cnfs/cnfs-dev/docs`, unit `support`), where its old complet
 
 ## Testing
 
-`bundle exec rspec` at the gem root (plain RSpec, no dummy app — the primitives
-are unit-testable without Rails). The suite exercises the degrade paths (Rails
-absent, OTel absent) directly, which is why it must stay Rails-free to run.
+`bundle exec rake test` (or `bin/test [files]`) at the gem root (Minitest, no dummy app — the
+primitives are unit-testable without Rails). The suite exercises the degrade paths (Rails
+absent, OTel absent) directly, which is why it must stay Rails-free to run: `test_helper.rb`
+skips railties' Minitest plugin, which would define `Rails`. `COVERAGE=1` for SimpleCov.
 
 ## #coherence
 

@@ -11,7 +11,10 @@ gem "sqlite3"
 gem "rubocop-rails-omakase", require: false
 
 group :development, :test do
-  gem "rspec"
+  gem "simplecov", require: false
+  gem "minitest-mock" # Minitest 6 ships `stub` separately
+  gem "rubocop-minitest", require: false
+  gem "rubocop-rails", require: false
 
   # SDK + in-memory exporter are HOST-side concerns, pulled in here ONLY so the
   # instrumentation specs can prove that spans actually emit when a host wires
