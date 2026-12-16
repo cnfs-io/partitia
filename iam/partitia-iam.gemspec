@@ -2,22 +2,23 @@ require_relative "lib/partitia/iam/version"
 
 Gem::Specification.new do |spec|
   spec.name        = "partitia-iam"
-  spec.version     = Partitia::Iam::VERSION
+  spec.version     = File.read(File.expand_path("../VERSION", __dir__)).strip # the repo's, lockstep
   spec.authors     = [ "Robert Roach" ]
   spec.email       = [ "rjayroach@gmail.com" ]
-  spec.homepage    = "TODO"
-  spec.summary     = "TODO: Summary of Partitia::Iam."
-  spec.description = "TODO: Description of Partitia::Iam."
+  spec.homepage    = "https://github.com/cnfs-io/partitia"
+  spec.summary     = "Identity for partitia apps: accounts, principals, credentials, IdP links, root bootstrap."
+  spec.description = "Accounts, principals (human and machine), credentials, identity links to an IdP, " \
+                     "and the root principal's bootstrap. Headless (ADR 0008): its surface is models, " \
+                     "services and the Authenticatable concern the host mixes into its controllers."
   spec.license     = "MIT"
   spec.required_ruby_version = ">= 3.4"
 
-  # Prevent pushing this gem to RubyGems.org. To allow pushes either set the "allowed_push_host"
-  # to allow pushing to a single host or delete this section to allow pushing to any host.
-  spec.metadata["allowed_push_host"] = "TODO: Set to 'http://mygemserver.com'"
+  # Never rubygems.org: the private gem server cnfs release pushes to (cnfs gems; --to sets it)
+  spec.metadata["allowed_push_host"] = ENV.fetch("CNFS_GEMS_PUSH_HOST", "http://localhost:9292/private")
 
   spec.metadata["homepage_uri"] = spec.homepage
-  spec.metadata["source_code_uri"] = "TODO: Put your gem's public repo URL here."
-  spec.metadata["changelog_uri"] = "TODO: Put your gem's CHANGELOG.md URL here."
+  spec.metadata["source_code_uri"] = "https://github.com/cnfs-io/partitia/tree/main/iam"
+  spec.metadata["changelog_uri"] = "https://github.com/cnfs-io/partitia/blob/main/CHANGELOG.md"
 
   # The engine catalog (partitia ARCHITECTURE §9), read by cnfs's recipe resolver and
   # `cnfs engine list`: what this engine needs (gem names), the apps it fits (single, multi,
@@ -32,9 +33,9 @@ Gem::Specification.new do |spec|
     Dir["{app,config,db,lib}/**/*", "MIT-LICENSE", "Rakefile", "README.md"]
   end
 
-  spec.add_dependency "rails", ">= 8.1.3"
+  spec.add_dependency "rails", "~> 8.1", ">= 8.1.4"
   # Config base (Partitia::Support::Config) + the migration-path plugin registry.
-  spec.add_dependency "partitia-support"
+  spec.add_dependency "partitia-support", "= #{spec.version}"
   # Optional, detected at runtime with defined? and deliberately NOT declared:
   # partitia-tenanted (after_provision seeding, tenant account handle) and
   # partitia-dev (console shortcuts).

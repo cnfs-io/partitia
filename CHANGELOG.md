@@ -1,0 +1,18 @@
+# Changelog
+
+partitia's gems are released in lockstep: one version (the root `VERSION`) for
+partitia-support, -dev, -tenanted, -iam, -cognito and -ui, each pinning its siblings to
+it exactly. `cnfs release` moves Unreleased under the new version, tags `vX.Y.Z` and
+pushes the gems to the private gem server.
+
+## Unreleased
+
+- First release of the family: partitia-support (config, the migration and plugin
+  registries, navigation, the actor seam, Recorded and Announced, seed sets, telemetry),
+  partitia-dev (the console and the engine generator), partitia-tenanted (a database per
+  tenant on activerecord-tenanted ~> 0.9.0), partitia-iam, partitia-cognito (OIDC sign-in)
+  and partitia-ui (Phlex and RubyUI screens, the tenant console).
+- Rails `~> 8.1, >= 8.1.4` (8.1.4.1's security fixes), Ruby `>= 3.4`.
+- tenanted: an IP's sslip.io or nip.io name is the apex, so `acme.172-31-16-185.sslip.io`
+  is tenant acme.
+- cognito and ui: `protect_from_forgery with: :exception`, explicit.

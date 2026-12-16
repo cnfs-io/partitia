@@ -2,10 +2,10 @@ require_relative "lib/partitia/tenanted/version"
 
 Gem::Specification.new do |spec|
   spec.name        = "partitia-tenanted"
-  spec.version     = Partitia::Tenanted::VERSION
+  spec.version     = File.read(File.expand_path("../VERSION", __dir__)).strip # the repo's, lockstep
   spec.authors     = [ "Robert Roach" ]
   spec.email       = [ "rjayroach@gmail.com" ]
-  spec.homepage    = "TODO"
+  spec.homepage    = "https://github.com/cnfs-io/partitia"
   spec.summary     = "Multi-tenant support for CNFS Rails apps (database-per-tenant)."
   spec.description = "Provides the tenant layer for CNFS apps built on " \
                     "activerecord-tenanted: a global Tenant registry, tenant " \
@@ -14,13 +14,12 @@ Gem::Specification.new do |spec|
                     "Headless: the tenant console is in partitia-ui."
   spec.license     = "MIT"
 
-  # Prevent pushing this gem to RubyGems.org. To allow pushes either set the "allowed_push_host"
-  # to allow pushing to a single host or delete this section to allow pushing to any host.
-  spec.metadata["allowed_push_host"] = "TODO: Set to 'http://mygemserver.com'"
+  # Never rubygems.org: the private gem server cnfs release pushes to (cnfs gems; --to sets it)
+  spec.metadata["allowed_push_host"] = ENV.fetch("CNFS_GEMS_PUSH_HOST", "http://localhost:9292/private")
 
   spec.metadata["homepage_uri"] = spec.homepage
-  spec.metadata["source_code_uri"] = "TODO: Put your gem's public repo URL here."
-  spec.metadata["changelog_uri"] = "TODO: Put your gem's CHANGELOG.md URL here."
+  spec.metadata["source_code_uri"] = "https://github.com/cnfs-io/partitia/tree/main/tenanted"
+  spec.metadata["changelog_uri"] = "https://github.com/cnfs-io/partitia/blob/main/CHANGELOG.md"
 
   # The engine catalog (partitia ARCHITECTURE §9), read by cnfs's recipe resolver and
   # `cnfs engine list`: what this engine needs (gem names), the apps it fits (single, multi,
@@ -38,14 +37,14 @@ Gem::Specification.new do |spec|
     Dir["{app,config,db,lib}/**/*", "MIT-LICENSE", "Rakefile", "README.md"]
   end
 
-  spec.add_dependency "rails", ">= 8.1.3"
+  spec.add_dependency "rails", "~> 8.1", ">= 8.1.4"
 
   # The per-tenant database engine this gem builds on.
   spec.add_dependency "activerecord-tenanted", "~> 0.9.0"
 
   # Lean CNFS foundation: provides the pre-boot tenant migration-path registry
   # that this engine registers its db/migrate path with.
-  spec.add_dependency "partitia-support"
+  spec.add_dependency "partitia-support", "= #{spec.version}"
 
   # Headless (ADR 0008): no front-end gems. The tenant console is partitia-ui's.
 
