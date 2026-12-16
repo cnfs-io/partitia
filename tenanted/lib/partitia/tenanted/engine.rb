@@ -13,21 +13,6 @@ module Partitia
 
       Partitia::Support.plugins << self
 
-      # PROGRESSIVE ENHANCEMENT: teach partitia-support's storage paths about tenancy.
-      # Partitia::Support::Storable builds paths through a swappable scope hook that
-      # defaults to "no scope" (flat, single-tenant layout). When this gem is
-      # present, every app IS multi-tenant, so we reassign the hook to the current
-      # tenant handle. Each model's storage_path then gains a per-tenant segment
-      # (<kind>/<handle>/<model_key>/…) with no change to partitia-support and no
-      # per-model wiring — the same inversion partitia-support uses for migrations.
-      #
-      # The hook returns nil when there is no tenant context (e.g. a global-plane
-      # or console call outside with_tenant); Storable then simply omits the scope
-      # segment rather than raising, so unscoped callers still get a valid path.
-      # Assigned at engine-load time (not an initializer) so it is in place before
-      # any model touches storage during boot.
-      Partitia::Support.storage_scope = -> { ApplicationRecord.current_tenant }
-
       # Ensure each registered gem's models that are not explicit subclasses of GlobalRecord
       # are subtenant classes. to_prepare, not after_initialize: a code reload in
       # development gives the engines fresh ApplicationRecord classes, which would
