@@ -24,7 +24,7 @@ class Partitia::Ui::Generators::InstallGeneratorTest < ActiveSupport::TestCase
   def run_generator
     original_new = GENERATOR.method(:new)
     generated, root = self.generated, self.root
-    record = ->(names) do
+    record = ->(names, **) do
       generated << names
       names.each { |name| root.join("app/components/ruby_ui", name.underscore).mkpath }
     end

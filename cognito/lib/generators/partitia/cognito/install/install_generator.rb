@@ -1,4 +1,5 @@
 require "rails/generators/base"
+require "partitia/support/generators/helpers"
 
 module Partitia
   module Cognito
@@ -21,6 +22,8 @@ module Partitia
       # provider have no defaults and raise ConfigurationError if used unset
       # (ADR 0004). The initializer satisfies both seams.
       class InstallGenerator < Rails::Generators::Base
+        include Partitia::Support::Generators::Helpers
+
         source_root File.expand_path("templates", __dir__)
 
         # What a callback request carries that must never reach the log (§5).
@@ -44,7 +47,7 @@ module Partitia
 
         # 1. Mount the broker engine so <mount>/login, /callback, /logout resolve.
         def mount_engine
-          if host_file("config/routes.rb").include?("Partitia::Cognito::Engine")
+          if read("config/routes.rb").include?("Partitia::Cognito::Engine")
             say_status :skip, "config/routes.rb already mounts Partitia::Cognito::Engine", :yellow
           else
             route %(mount Partitia::Cognito::Engine => "#{mount_path}")
@@ -55,7 +58,7 @@ module Partitia
         #    the broker->IAM identity_resolver seam, and sets the sign-in policy.
         def create_initializer
           path = "config/initializers/partitia_cognito.rb"
-          return say_status(:skip, "#{path} exists", :yellow) if host_file?(path)
+          return say_status(:skip, "#{path} exists", :yellow) if exist?(path)
 
           template "partitia_cognito.rb", path
         end
@@ -63,7 +66,7 @@ module Partitia
         # 3. Non-secret connection values. client_secret never goes here.
         def create_config
           path = "config/partitia_cognito.yml"
-          return say_status(:skip, "#{path} exists", :yellow) if host_file?(path)
+          return say_status(:skip, "#{path} exists", :yellow) if exist?(path)
 
           template "partitia_cognito.yml", path
         end
@@ -72,7 +75,7 @@ module Partitia
         #    code and state in clear; the nonce shows in the login redirect). Injects into the host's filter list; never rewrites it.
         def filter_oauth_params
           path = "config/initializers/filter_parameter_logging.rb"
-          unless host_file?(path)
+          unless exist?(path)
             create_file path, <<~RUBY
               # Partial matches are filtered too (e.g. :code also filters code_verifier).
               Rails.application.config.filter_parameters += #{filter_list}
@@ -80,11 +83,11 @@ module Partitia
             return
           end
 
-          missing = missing_filters(host_file(path))
+          missing = missing_filters(read(path))
           return say_status(:skip, "#{path} already filters #{FILTERED_PARAMS.join(', ')}", :yellow) if missing.empty?
 
           anchor = /filter_parameters \+= \[\n?/
-          if host_file(path).match?(anchor)
+          if read(path).match?(anchor)
             inject_into_file path, "  #{missing.map { |p| ":#{p}" }.join(', ')},\n", after: anchor
           else
             append_to_file path, "\n# partitia-cognito: the OAuth code, state and nonce.\n" \
@@ -136,14 +139,6 @@ module Partitia
 
         def issuer
           "#{AUTHENTIK_URL}/application/o/#{app_slug}/"
-        end
-
-        def host_file?(path)
-          File.exist?(File.join(destination_root, path))
-        end
-
-        def host_file(path)
-          File.read(File.join(destination_root, path))
         end
 
         def missing_filters(content)

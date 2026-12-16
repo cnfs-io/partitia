@@ -1,4 +1,5 @@
 require "rails/generators/base"
+require "partitia/ui/generators/helpers"
 
 module Partitia
   module Ui
@@ -33,6 +34,8 @@ module Partitia
       # Idempotent: every write is guarded (a file that exists is kept, a line that is
       # there is not added again); a second run changes nothing and asks nothing.
       class InstallGenerator < Rails::Generators::Base
+        include Partitia::Ui::Generators::Helpers
+
         source_root File.expand_path("templates", __dir__)
 
         ROUTES = "config/routes.rb".freeze
@@ -49,9 +52,7 @@ module Partitia
         CONTROLLERS_DIR = "app/javascript/controllers".freeze
         STIMULUS_APPLICATION = "#{CONTROLLERS_DIR}/application.js".freeze # stimulus:install's
 
-        TAILWIND_ENTRY = "app/assets/tailwind/application.css".freeze # tailwindcss-rails 4
         CSSBUNDLING_ENTRY = "app/assets/stylesheets/application.tailwind.css".freeze
-        SOURCES_IMPORT = %(@import "../builds/tailwind/partitia_ui";).freeze
         TOKENS_MARKER = "partitia-ui: design tokens (begin)".freeze
 
         desc "Mount partitia-ui (#{MOUNT_PATH}), set up Phlex and RubyUI, its components, the design tokens and Tailwind sources."
@@ -83,12 +84,7 @@ module Partitia
         end
 
         def ruby_ui_components
-          missing = RUBY_UI_COMPONENTS.reject { |name| exist?("app/components/ruby_ui/#{name.underscore}") }
-          if missing.empty?
-            say_status :identical, "app/components/ruby_ui (#{RUBY_UI_COMPONENTS.join(', ')})", :blue
-          else
-            generate_ruby_ui_components(missing)
-          end
+          add_ruby_ui_components(RUBY_UI_COMPONENTS, engine: "partitia:ui", require_setup: false)
         end
 
         def stimulus_controllers
@@ -110,7 +106,7 @@ module Partitia
 
         def tailwind
           if exist?(TAILWIND_ENTRY)
-            tailwind_sources(TAILWIND_ENTRY)
+            add_tailwind_sources("partitia_ui", label: "partitia-ui")
             tailwind_tokens(TAILWIND_ENTRY)
           elsif exist?(CSSBUNDLING_ENTRY)
             tailwind_tokens(CSSBUNDLING_ENTRY)
@@ -123,11 +119,7 @@ module Partitia
           end
         end
 
-        def tailwind_build
-          return unless exist?(TAILWIND_ENTRY) && exist?("bin/rails") && tailwindcss_rails?
-
-          rails_command "tailwindcss:build", abort_on_failure: false
-        end
+        def tailwind_build = build_tailwind
 
         def check_layout
           layouts = %w[app/views/layouts/application.rb app/views/layouts/application.html.erb]
@@ -152,21 +144,10 @@ module Partitia
             (bin/rails generate ruby_ui:component <Name> adds more); their Stimulus controllers
             and partitia-ui's: app/javascript/controllers/ruby_ui and partitia_ui.
           MSG
-          return if left.empty?
-
-          say "Left to do:", :yellow
-          left.each { |item| say "  - #{item}", :yellow }
+          print_left
         end
 
         private
-
-        def left = @left ||= []
-
-        def exist?(rel) = File.exist?(File.join(destination_root, rel))
-
-        def read(rel) = File.read(File.join(destination_root, rel))
-
-        def file_matches?(rel, pattern) = exist?(rel) && read(rel).match?(pattern)
 
         # A file the app owns once written: created when absent, never replaced.
         def keep_or_copy(template_name, rel)
@@ -179,29 +160,6 @@ module Partitia
 
         def ruby_ui_lib = Gem.loaded_specs.fetch("ruby_ui").full_require_paths.first
 
-        # RubyUI's way: its generator copies each component's source into the app
-        # (app/components/ruby_ui/<name>/). It writes under Rails.root, so it runs only
-        # when that is where this generator writes (always, from bin/rails generate).
-        def generate_ruby_ui_components(names)
-          unless File.expand_path(destination_root) == Rails.root.to_s
-            raise Thor::Error, "partitia:ui:install: ruby_ui:component writes into Rails.root, not #{destination_root}"
-          end
-
-          require "generators/ruby_ui/component_generator"
-          Rails::Generators.invoke("ruby_ui:component", names, behavior: :invoke)
-        end
-
-        def tailwind_sources(entry)
-          return say_status(:identical, "#{entry} (partitia-ui's sources)", :blue) if read(entry).include?(SOURCES_IMPORT)
-
-          line = "\n/* partitia-ui's classes (tailwindcss-rails writes this file from its engine.css) */\n#{SOURCES_IMPORT}\n"
-          if read(entry).match?(/^@import\s+["']tailwindcss["'];?\s*$/)
-            insert_into_file entry, line, after: /^@import\s+["']tailwindcss["'];?\s*$/
-          else
-            prepend_to_file entry, "#{line.lstrip}\n"
-          end
-        end
-
         def tailwind_tokens(entry)
           css = read(entry)
           if css.include?(TOKENS_MARKER)
@@ -211,10 +169,6 @@ module Partitia
           else
             append_to_file entry, "\n#{File.read(File.join(self.class.source_root, 'tokens.css'))}"
           end
-        end
-
-        def tailwindcss_rails?
-          exist?("Gemfile.lock") && read("Gemfile.lock").match?(/^\s{4}tailwindcss-rails\s/)
         end
       end
     end
