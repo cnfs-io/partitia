@@ -30,6 +30,11 @@ module Partitia
 
     class Error < StandardError; end
 
+    # A request's tenant: the resolved name (nil: untenanted) and its handle (nil:
+    # no such Tenant). Kept in request.env under REQUEST_RESOLUTION_KEY.
+    Resolution = Data.define(:name, :handle)
+    REQUEST_RESOLUTION_KEY = "partitia.tenanted.resolution".freeze
+
     # Raised inside a `with_platform` block when SQL touches a tenanted table that
     # is not on the platform allowlist (ADR 0003 §2 behavioral mitigation).
     class PlatformScopeViolation < Error; end
@@ -105,20 +110,31 @@ module Partitia
       end
 
       # The handle of the tenant a request names, or nil (no name, or no such
-      # Tenant). The Rack-layer resolver (see Engine): the app's tenant_resolver
-      # parses a name, the global registry maps it to the database handle.
+      # Tenant). The Rack-layer resolver (see Engine).
+      def request_handle(request)
+        request_resolution(request).handle
+      end
+
+      # The request's tenant: the name the app's tenant_resolver parses and the
+      # handle the global registry maps it to (nil when no Tenant has that name).
+      #
+      # Looked up once per request and kept in request.env, so the Rack layer
+      # (activerecord-tenanted's middleware, through request_handle) and the
+      # TenantResolution concern share one global query.
       #
       # It runs inside the request's server span (partitia-telemetry's
       # rack_tracing), so it puts tenant.subdomain and tenant.handle on that span:
       # every request's trace says which tenant it was for. A no-op without an
       # OpenTelemetry SDK or with rack_tracing off.
-      def request_handle(request)
-        name = tenant_resolver.call(request)
-        return nil if name.blank?
-
-        handle = Tenant.find_by(subdomain: name)&.handle
-        Partitia::Support::Instrumentable.set_span_context("tenant.subdomain" => name, "tenant.handle" => handle)
-        handle
+      def request_resolution(request)
+        request.env[REQUEST_RESOLUTION_KEY] ||= begin
+          name = tenant_resolver.call(request).presence
+          handle = name && Tenant.find_by(subdomain: name)&.handle
+          if name
+            Partitia::Support::Instrumentable.set_span_context("tenant.subdomain" => name, "tenant.handle" => handle)
+          end
+          Resolution.new(name, handle)
+        end
       end
 
       # The ordered after_provision registry (ADR 0003 §6): callables run inside
@@ -190,10 +206,9 @@ module Partitia
       # raise aborts and re-raises.
       #
       # cleanup_on_failure: for TENANT provisioning (true), a hook failure drops
-      # the freshly created tenant DB so no orphan survives the rolled-back Tenant
-      # row (the row rolls back with the after_create transaction; the DB file is
-      # a separate SQLite file outside it, so we drop it explicitly). For the
-      # PLATFORM run (false), we leave the half-seeded DB for manual recovery.
+      # the freshly created tenant DB so no orphan survives (Tenant then destroys
+      # its own committed row: see Tenant#provision_tenant). For the PLATFORM run
+      # (false), we leave the half-seeded DB for manual recovery.
       def run_provision(handle, context, cleanup_on_failure:)
         # A once-per-tenant span: DB creation + the after_provision hook chain
         # (identity seeding et al.) is slow and worth tracing. The event name is

@@ -27,12 +27,17 @@ module Partitia
 
       before_validation :assign_handle, on: :create
 
-      # Provision the tenant's own database immediately after the registry row is
-      # created, then run the after_provision hook registry inside it (identity
-      # seeding is registered there by the iam engine). A hook raise aborts: the
-      # created database is dropped and this after_create transaction rolls back, so
-      # a tenant that fails to seed never exists (ADR 0003 §6).
-      after_create :provision_tenant
+      # Provision the tenant's own database once the registry row has committed,
+      # then run the after_provision hook registry inside it (identity seeding is
+      # registered there by the iam engine). After the commit, not inside the
+      # create transaction: creating, migrating and seeding a database is slow,
+      # and the global SQLite write lock would be held throughout, serializing
+      # every other global write.
+      #
+      # A hook raise aborts: the created database is dropped, the committed row is
+      # destroyed (a compensating delete), and the error is re-raised, so a tenant
+      # that fails to seed never survives (ADR 0003 §6).
+      after_create_commit :provision_tenant
 
       private
 
@@ -68,6 +73,9 @@ module Partitia
 
       def provision_tenant
         Partitia::Tenanted.run_provision(handle, self, cleanup_on_failure: true)
+      rescue StandardError
+        destroy!
+        raise
       end
     end
   end

@@ -12,6 +12,20 @@ RSpec.describe "tenant resolution", type: :request do
     expect(response.body).to eq("probe: #{tenant.handle}")
   end
 
+  it "queries the global registry once per request: the concern reuses the Rack layer's lookup" do
+    create_tenant!(subdomain: "acme")
+    get "/probe", headers: { "HOST" => "example.com" } # boot the middleware stack outside the count
+    queries = []
+    callback = ->(*, payload) { queries << payload[:sql] if payload[:sql].include?("partitia_tenanted_tenants") }
+
+    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") do
+      get "/probe", headers: { "HOST" => "acme.example.com" }
+      get "/probe", headers: { "HOST" => "nope.example.com" }
+    end
+
+    expect(queries.size).to eq(2)
+  end
+
   describe "unknown subdomain (not-found seam)" do
     it "falls back to a plain 404 by default" do
       get "/probe", headers: { "HOST" => "nope.example.com" }

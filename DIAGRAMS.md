@@ -231,7 +231,7 @@ makes it walk them again, so the result doesn't depend on load order.
 ## 4. Provisioning a tenant
 
 A tenant is created from the Rails console, from seeds (`cnfs new multi` seeds `acme`), from
-partitia-ui's tenant console (`/console/tenants`), or by `Partitia::Tenanted::Tenant.create!`. All of these go through the `after_create` callback below.
+partitia-ui's tenant console (`/console/tenants`), or by `Partitia::Tenanted::Tenant.create!`. All of these go through the `after_create_commit` callback below, which runs once the row has committed, so no global write transaction is held while the database is created and seeded.
 The platform database goes through the same `run_provision`, with a context that has the same
 shape (`#name`, `#owner_email`), so iam seeds both with one code path.
 
@@ -252,8 +252,8 @@ sequenceDiagram
   alt a tenant
     Op->>T: Tenant.create!(name, subdomain, owner_email)
     T->>T: assign_handle (8 chars, never "platform"), validate
-    T->>T: INSERT partitia_tenanted_tenants (transaction still open)
-    T->>P: after_create: run_provision(handle, tenant, cleanup_on_failure: true)
+    T->>T: INSERT partitia_tenanted_tenants, COMMIT
+    T->>P: after_create_commit: run_provision(handle, tenant, cleanup_on_failure: true)
   else the platform (once per environment)
     Op->>P: provision_platform!(owner_email:)
     P->>AR: tenant_exist?("platform")
@@ -273,7 +273,7 @@ sequenceDiagram
   end
   alt a hook raises
     P->>AR: destroy_tenant(handle) (tenants only, platform is left for recovery)
-    P-->>T: re-raise, the Tenant row rolls back
+    P-->>T: re-raise; the Tenant destroys its committed row, then re-raises
   else
     P-->>Op: provisioned
   end

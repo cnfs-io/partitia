@@ -1,5 +1,6 @@
 # Minimal stand-in for ActionDispatch::Request satisfying the resolver contract
-# (#host, #subdomain, #get_header). Resolvers never touch anything else.
+# (#host, #subdomain, #get_header), plus the #env request_resolution keeps its
+# result in. Resolvers never touch anything else.
 class FakeRequest
   def initialize(host:, headers: {})
     @host = host
@@ -7,6 +8,10 @@ class FakeRequest
   end
 
   attr_reader :host
+
+  def env
+    @env ||= {}
+  end
 
   # Mirrors ActionDispatch's default subdomain parse (everything left of the
   # registered domain's last two labels). Good enough for the resolver's
