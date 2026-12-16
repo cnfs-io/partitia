@@ -93,7 +93,7 @@ own sign-in is a host entry point that pins the reserved database for the round
 trip, as the dummy's `/platform/login` does (`identity.rb`); its root's link
 token is `bin/rails partitia:iam:bootstrap TENANT=platform`.
 
-With partitia-telemetry (`rack_tracing`, on by default), every request's server
+With partitia-support's telemetry (`partitia:support:telemetry`, `rack_tracing` on by default), every request's server
 span carries `tenant.subdomain` and `tenant.handle`, set at the Rack layer.
 
 With partitia-iam, each tenant's root principal is seeded on creation with a
@@ -174,7 +174,7 @@ and the current tenant in the prompt.
 
 - `tld_length = 0` is development-only; production resolves subdomains with the
   default `tld_length`.
-- Request tracing is partitia-telemetry's (`rack_tracing`); tenanted only adds
+- Request tracing is partitia-support's telemetry (`rack_tracing`); tenanted only adds
   the tenant attributes to its server span.
 
 ## Development

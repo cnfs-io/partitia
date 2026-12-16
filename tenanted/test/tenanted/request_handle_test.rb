@@ -52,7 +52,7 @@ class Partitia::Tenanted::RequestHandleTest < ActiveSupport::TestCase
                  request.env[Partitia::Tenanted::REQUEST_RESOLUTION_KEY]
   end
 
-  test "puts the tenant on the request's span (partitia-telemetry's server span)" do
+  test "puts the tenant on the request's span (the server span partitia-support's telemetry traces)" do
     tenant = create_tenant!(subdomain: "acme")
     calls = []
 

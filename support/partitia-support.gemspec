@@ -27,13 +27,13 @@ Gem::Specification.new do |spec|
   # run before its own, and a note. Lists are space-separated; a missing key is none.
   spec.metadata["partitia.tenancy"] = "any"
   spec.metadata["partitia.tables"] = "none"
-  spec.metadata["partitia.provides"] = "config logging instrumentation plugin-registry migration-registry navigation feature-flags system-pages urns storage-paths model-extensions"
+  spec.metadata["partitia.provides"] = "config logging instrumentation plugin-registry migration-registry navigation feature-flags system-pages urns storage-paths model-extensions events redaction tracing error-tracking dashboards"
   spec.metadata["partitia.install_after"] = "partitia-tenanted"
 
   spec.required_ruby_version = ">= 3.4"
 
   spec.files = Dir.chdir(File.expand_path(__dir__)) do
-    Dir["{app,config,db,lib}/**/*", "MIT-LICENSE", "Rakefile", "README.md"]
+    Dir["{app,config,db,lib,dashboards}/**/*", "MIT-LICENSE", "Rakefile", "README.md"]
   end
 
   spec.add_dependency "activesupport", ">= 8.1.3"
@@ -42,6 +42,12 @@ Gem::Specification.new do |spec|
   # Provides the Partitia::Support::Config base class every CNFS gem derives its
   # config classes from (YAML -> credentials -> ENV resolution, typed attrs).
   spec.add_dependency "anyway_config", "~> 2.8" # 2.8: per-class configuration_sources
+  # Telemetry (support D7): the OpenTelemetry API only, a no-op until the app configures an SDK
+  # (partitia:support:telemetry adds it); the semantic conventions; OTel's ActiveSupport
+  # subscriber for the notification -> span bridge (API only too).
+  spec.add_dependency "opentelemetry-api", "~> 1.1"
+  spec.add_dependency "opentelemetry-semantic_conventions", "~> 1.37"
+  spec.add_dependency "opentelemetry-instrumentation-active_support", "~> 0.12"
   # Intentionally NO runtime dependency on Rails. The core value (the tenant
   # migration-path registry) is plain Ruby and must be usable pre-boot, before
   # Rails loads. The Railtie is defined only when Rails is already present

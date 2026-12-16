@@ -1,6 +1,6 @@
 # AGENTS.md — partitia
 
-The Rails engines CNFS apps are built from: support, dev, telemetry, tenanted, iam, cognito, ui.
+The Rails engines CNFS apps are built from: support (with telemetry), dev, tenanted, iam, cognito, ui.
 One gem per directory (`<dir>/partitia-<dir>.gemspec`, module `Partitia::<Name>`).
 
 Read first:
@@ -93,7 +93,7 @@ Services and telemetry (pcm):
   search panels through the proxy.
 - The forced error is `Rails.error.report` through `bin/rails runner`. An app made before the
   `sentry.rb` change lacks `register_error_subscriber` and reports nothing that way: add the
-  line, or delete `sentry.rb` and re-run `partitia:telemetry:install`.
+  line, or delete `sentry.rb` and re-run `partitia:support:telemetry`.
 - GlitchTip's events for an app: `pcm exec -s web glitchtip -- ./manage.py shell -c ...` with
   `IssueEvent.objects.filter(issue__project__organization__slug="partitia",
   issue__project__slug=<slug>)`.

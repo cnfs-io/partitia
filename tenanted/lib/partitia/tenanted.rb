@@ -122,7 +122,7 @@ module Partitia
       # (activerecord-tenanted's middleware, through request_handle) and the
       # TenantResolution concern share one global query.
       #
-      # It runs inside the request's server span (partitia-telemetry's
+      # It runs inside the request's server span (partitia-support telemetry's
       # rack_tracing), so it puts tenant.subdomain and tenant.handle on that span:
       # every request's trace says which tenant it was for. A no-op without an
       # OpenTelemetry SDK or with rack_tracing off.

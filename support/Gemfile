@@ -20,6 +20,11 @@ group :development, :test do
   # instrumentation specs can prove that spans actually emit when a host wires
   # the SDK. The gem itself depends on the OTel API only (see the gemspec).
   gem "opentelemetry-sdk"
+  # The request instrumentation partitia:support:telemetry turns on (rack_tracing), loaded by
+  # the suite to prove request spans parent the partitia_* spans
+  gem "opentelemetry-instrumentation-rack"
+  gem "opentelemetry-instrumentation-action_pack"
+  gem "opentelemetry-instrumentation-action_view"
 end
 
 # Start debugger with binding.b [https://github.com/ruby/debug]

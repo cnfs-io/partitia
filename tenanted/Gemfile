@@ -23,7 +23,6 @@ end
 
 gem "partitia-support", path: "../support"
 gem "partitia-dev", path: "../dev"
-gem "partitia-telemetry", path: "../telemetry"
 
 # Plan 004 integration — sibling gems wired into test/dummy ONLY (never the
 # gemspec: partitia-tenanted does not depend on iam or partitia-cognito, ADR 0001 §5).

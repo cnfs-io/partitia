@@ -3,7 +3,7 @@ require "test_helper"
 # The provider classes live 3 levels deep (Partitia::Cognito::Providers::Oidc), so
 # their instrument helper pins the flat "partitia_cognito" component with the
 # concrete provider as subject — events are partitia_cognito.oidc.<verb>. Asserted at
-# the notification layer (no OTel SDK); partitia-telemetry turns these into spans.
+# the notification layer (no OTel SDK); partitia-support's telemetry turns these into spans.
 class Partitia::Cognito::Providers::OidcInstrumentationTest < ActiveSupport::TestCase
   VerificationError = Partitia::Cognito::Providers::VerificationError
 

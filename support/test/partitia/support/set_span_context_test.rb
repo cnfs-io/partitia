@@ -3,7 +3,7 @@ require "test_helper"
 # .set_span_context enriches the currently-active span with attributes, reached
 # only through a runtime `defined?(OpenTelemetry)` probe (same charter as the
 # log↔trace bridge: zero load-time OTel coupling). Proven here against a real SDK
-# span via OtelSpanCapture rather than pulling partitia-telemetry into this suite.
+# span via OtelSpanCapture rather than installing Partitia::Support::Telemetry.
 class Partitia::Support::SetSpanContextTest < ActiveSupport::TestCase
   # 1 — attributes land on the active recording span (the tenanted use case:
   # tenant.subdomain / tenant.handle stamped mid-request).

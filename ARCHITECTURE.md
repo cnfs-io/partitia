@@ -11,7 +11,7 @@ app by its own generator.
 
 | Layer | Engines | Job |
 |---|---|---|
-| Base | support, dev, telemetry | What every engine and app uses: config, logging, instrumentation, the plugin registry, console tooling, the bridge to OpenTelemetry |
+| Base | support, dev | What every engine and app uses: config, logging, instrumentation, Rails.event context, redaction, the plugin registry, telemetry (the bridge to OpenTelemetry, support D7), console tooling |
 | Identity | tenanted, iam, cognito | Who is asking and in which tenant: tenancy (optional), principals and authorization, sign-in through an IdP |
 | Presentation | ui | partitia's only UI (ADR 0008): Phlex + RubyUI operator screens over the core gems' services, their thin controllers, the default shell. Every other engine is headless |
 
@@ -22,7 +22,6 @@ on no sibling. Within a layer an engine may integrate with another only optional
 graph BT
   support
   dev
-  telemetry --> support
   tenanted --> support
   iam --> support
   cognito --> support
@@ -59,7 +58,7 @@ An engine meets every rule, or the exception is written here with its reason.
 
 - Every engine (a `Rails::Engine`; nothing else may) keeps the engine contract, whether or not
   it has tables or views today (Q6): `include Partitia::Support::Engine` in its engine class.
-  The railtie gems (support, dev, telemetry) have no engine. Support finds the engines by
+  The railtie gems (support, dev) have no engine. Support finds the engines by
   walking `Rails::Engine`'s subclasses for the module, and reads each one's Rails `paths`: its
   migrations (`paths["db/migrate"]`, tenanted's `paths["db/global_migrate"]`) reach the app
   (`Partitia::Support.migrations_paths`, per scope), its factories (`paths["test/factories"]`)
@@ -148,13 +147,20 @@ An engine meets every rule, or the exception is written here with its reason.
 ### 7. Observability
 
 - Models and controllers log and instrument through `Partitia::Support::Logging` and
-  `Instrumentable` (the support railtie injects them). Events are
-  `partitia_<name>.<class>.<verb>`.
-- No payload key is in `Partitia::Support::RedactionConfig.sensitive_fields`, and the bridge to
-  spans drops any that is (telemetry depends on support for this, Q2).
-- telemetry owns the app's observability settings in one config class: service name, OTLP
-  endpoint and the error tracker's DSN (GlitchTip, through `sentry-rails`), each defaulting to the
-  pcm service. Installing it without its generator must not be a silent no-op.
+  `Instrumentable` (the support railtie injects them): ActiveSupport::Notifications, for what
+  has a duration (spans), named `partitia_<name>.<class>.<verb>`.
+- What happens is a `Rails.event` (support D8), named `<engine>.<record>.<verb>`
+  (`crm.deal.won`); support sets its context per request and job (tenant, principal, request
+  id). Hosts react with `Partitia::Support.on_event`, a job.
+- No payload key is in `Partitia::Support::RedactionConfig.sensitive_fields`. Redaction is the
+  app's `filter_parameters` plus the family's names, through ParameterFilter (nested values
+  too), for params, logs, Rails.event and spans alike.
+- Telemetry is support's (`Partitia::Support::Telemetry`, D7, once partitia-telemetry), over the
+  OTel API only: Notifications become spans, Rails.event events span events. It owns the app's
+  observability settings in one config class: service name, OTLP endpoint and the error
+  tracker's DSN (GlitchTip, through `sentry-rails`), each defaulting to the pcm service; the
+  app's SDK, exporter and Sentry come from `partitia:support:telemetry`. Without them, one line at
+  boot says so (not a silent no-op).
 - Spans and dashboards are named for the code, not the app (ADR 0007): the app is
   `service.name`.
 
@@ -222,7 +228,7 @@ An engine meets every rule, or the exception is written here with its reason.
 ### 9. Services and the engine catalog
 
 - An engine that needs an external service names the pcm service in its gemspec metadata
-  (`spec.metadata["partitia.services"] = "telemetry"`), so `cnfs services` can start what an app
+  (`spec.metadata["partitia.services"] = "authentik"`), so `cnfs services` can start what an app
   needs.
 - **The engine catalog** (D6.5): every engine, partitia's and appwork's, describes itself in the
   same metadata, so a recipe names only the engines it asks for and the resolver (`cnfs new`'s
@@ -267,9 +273,8 @@ Gaps against the contract, from the code on 2026-10-22. These become D3's work l
 
 | Engine | Gaps |
 |---|---|
-| support | None (D3 done). A railtie, not an engine, so §3, §6 and §8 don't apply |
+| support | None (D3 done). A railtie, not an engine, so §3, §6 and §8 don't apply. Telemetry folded in (D7, 2026-12-16): `partitia-telemetry` is retired; its pcm services (`telemetry glitchtip`) are no longer declared, so `cnfs services` does not provision GlitchTip until cli D5 |
 | dev | Exempt from §3–§6 and §9's services (Q1); in the catalog. Has tests now. No public `Partitia::Dev.reset!` |
-| telemetry | None (D4 done): installed into fresh apps; `cnfs services` provisions GlitchTip and stores the DSN; traces and errors proven end to end (`cnfs smoke`) |
 | tenanted | None for §8 (headless since 2026-10-23: console in partitia-ui, system pages plain HTML, no tailwindcss-rails). `db:migrate:global` stays in the `db:` namespace on purpose, beside activerecord-tenanted's `db:migrate:tenant`. Migration status also lists activerecord-tenanted's `development-tenant` template database |
 | iam | None for §8 (headless since 2026-10-23: no layout, no front-end gems). README's Usage and Installation are still the Rails stub |
 | cognito | None for §4: production refuses to boot without `issuer` and `client_id` (2026-12-16). |
@@ -283,12 +288,14 @@ Authentik and GlitchTip, `cnfs server` serves it and `cnfs smoke` checks it. Wha
 template does, for reading or for wiring an existing app by hand. Proven on fresh apps
 (2026-10-22): each generator run twice, the second changing nothing; both databases migrated.
 
-**Single-tenant** (support, telemetry, iam, cognito): add the gems, then
+**Single-tenant** (support, iam, cognito): add the gems, then
 `partitia:support:install` (the registry line in every environment's primary database),
-`partitia:telemetry:install`, `partitia:iam:install`, `partitia:cognito:install` (mounts
+`partitia:iam:install`, `partitia:cognito:install` (mounts
 `/auth`, writes `config/partitia_cognito.yml`, filters `code`/`state`/`nonce`); `db:prepare`. Each
 prints what is left: production secrets, `include Partitia::Iam::Authenticatable` where
-sign-in is required; `cnfs services` registers the Authentik client (public, PKCE).
+sign-in is required; `cnfs services` registers the Authentik client (public, PKCE). Then
+`partitia:support:telemetry` (the OTel SDK, the OTLP exporter, the instrumentation, sentry-rails
+and their initializers; a recipe's `telemetry: false` skips it).
 
 **With ui** (both recipes, D9): `tailwindcss-rails` and `tailwindcss:install` first (the app's
 Tailwind), the app's layout on the shell, then `partitia:ui:install` with the others (Phlex,
@@ -307,7 +314,7 @@ wiring: tenanted selects the tenant's database at the Rack layer, so cognito's c
 there (D6). Where it selects none there is no sign-in: on an unknown subdomain `/auth/login`
 redirects to `/tenant-unknown`, on the apex it is a 404 (tenanted's cognito `before_sign_in`
 hook); the platform's sign-in is a host entry point (the tenanted dummy's `/platform/login`).
-With telemetry, each request's server span carries `tenant.subdomain` and `tenant.handle`. The first sign-in in any database is root's, with its bootstrap link token
+With telemetry (`partitia:support:telemetry`), each request's server span carries `tenant.subdomain` and `tenant.handle`. The first sign-in in any database is root's, with its bootstrap link token
 (`bin/rails partitia:iam:bootstrap [TENANT=<subdomain>]`; provisioning seeds root unclaimed,
 with no token); the template's `/me` shows who is signed in.
 
@@ -319,7 +326,7 @@ The review answered these, checked against the four apps built on the earlier ge
 - **Q1 — dev is exempt** from registration, config, install, tenancy and services. The apps were
   driven mostly from the console (single's log: a dozen web-console sessions; multi's only
   activity: console loads of `Tenant`), so engines keep adding console helpers to it.
-- **Q2 — telemetry depends on support** and owns the app's observability settings: service
+- **Q2 — telemetry depends on support** (since D7, 2026-12-16, telemetry *is* support's) and owns the app's observability settings: service
   name, OTLP endpoint, error-tracker DSN. In the apps the OpenTelemetry endpoint came from raw
   `OTEL_*` variables, the GlitchTip DSN was a literal in an initializer, and multi had the gems
   with no initializer, so it silently exported nothing.

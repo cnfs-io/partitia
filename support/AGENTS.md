@@ -56,16 +56,17 @@ how a later session would know the claim stopped being true.
   when already present (the Railtie is defined only under
   `defined?(Rails::Railtie)`; the logging backend degrades to a stdlib `Logger`
   when Rails is absent).
-  referent: the gemspec's `add_dependency` list is `activesupport` +
-  `anyway_config` only (Rails is `add_development_dependency`); no `lib` file
+  referent: the gemspec's `add_dependency` list is `activesupport`, `anyway_config` and the
+  OpenTelemetry API gems (below) only (Rails is `add_development_dependency`); no `lib` file
   `require`s Rails at load time; docs describe the pre-boot/degrade charter.
-- [critical] `partitia-support` carries **no runtime dependency on OpenTelemetry**.
-  The emit path reaches OTel *only* through a runtime `defined?(OpenTelemetry)`
-  probe — never a `require`, never a load-time constant reference — so the gem is
-  inert until a host runs `partitia-telemetry` + an OTel SDK.
-  referent: no `lib` file `require`s any `opentelemetry-*`; every OTel touch
-  (`Logging#bridge_span`, `Instrumentable.set_span_context`) sits behind
-  `defined?(OpenTelemetry)`; the gemspec declares no opentelemetry runtime dep.
+- [critical] `partitia-support` depends on the OpenTelemetry **API only** (support D7:
+  `opentelemetry-api`, `opentelemetry-semantic_conventions`,
+  `opentelemetry-instrumentation-active_support`), never the SDK, an exporter or Sentry: the
+  API is a no-op until the app configures an SDK (`partitia:support:telemetry` adds it), so
+  the gem costs nothing in an app that exports nothing.
+  referent: the gemspec's opentelemetry runtime deps are those three; `opentelemetry-sdk` is a
+  development dependency only; the SDK, exporter and sentry-rails appear only in the
+  installer's templates.
 
 ### identity / structure
 
@@ -78,13 +79,12 @@ how a later session would know the claim stopped being true.
   `Partitia::Support.component_tag` for the same class; docs describe the single shared
   identifier as the reason the two align.
 - [high] `Instrumentable` emits plain `ActiveSupport::Notifications` and creates
-  **no spans of its own** — it knows nothing about tracing. The
-  notification→span bridge lives in the separate `partitia-telemetry` gem, which
-  subscribes to the `<component>` prefix. What OTel touch exists here only
-  *annotates* an already-active span (`set_span_context`, the log-bridge event),
-  never opens one.
-  referent: no tracer/span *creation* anywhere in `lib`; docs place the
-  notification→span bridge in `partitia-telemetry`, not here.
+  **no spans of its own** — it knows nothing about tracing. The notification→span bridge is
+  `Partitia::Support::Telemetry` (OTel's ActiveSupport subscriber, per prefix), installed by
+  its railtie; `Rails.event` events become span events there. `Instrumentable`'s OTel touch
+  only *annotates* an already-active span (`set_span_context`, the log-bridge event).
+  referent: span creation in `lib` is only under `partitia/support/telemetry/`; docs place
+  the bridge there.
 - [high] `Logging` is a thin, independent layer — tag + per-tag level + swappable
   backend — **not** a wrapper over `ActiveSupport::TaggedLogging`/`BroadcastLogger`.
   Per-tag verbosity (a `levels` registry with a `:default` floor) is the

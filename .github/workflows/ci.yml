@@ -32,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        gem: [ cognito, dev, iam, support, telemetry, tenanted, ui ]
+        gem: [ cognito, dev, iam, support, tenanted, ui ]
     defaults:
       run:
         working-directory: ${{ matrix.gem }}
@@ -67,7 +67,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        gem: [ cognito, dev, iam, support, telemetry, tenanted, ui ]
+        gem: [ cognito, dev, iam, support, tenanted, ui ]
     defaults:
       run:
         working-directory: ${{ matrix.gem }}

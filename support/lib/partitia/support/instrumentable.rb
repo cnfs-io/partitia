@@ -38,7 +38,7 @@ module Partitia
     #   which is exactly the case we instrument first.
     #
     # This module knows NOTHING about OpenTelemetry. It only produces well-formed
-    # notifications. If partitia-telemetry is installed in the host, it subscribes to
+    # notifications. Partitia::Support::Telemetry subscribes to
     # the <component> prefix and turns each event into a span whose tracer name is
     # that same <component>. If it is not installed, these are cheap no-op
     # notifications.
@@ -77,7 +77,7 @@ module Partitia
       # Enrich the currently-active span with attributes, if one is recording.
       # Reaches OpenTelemetry ONLY through a runtime `defined?` probe, exactly like
       # Partitia::Support::Logging#bridge_span — so this gem keeps zero OTel dependency at
-      # load time; the constant exists only when the host runs partitia-telemetry + an
+      # load time; a span records only when the host configured an
       # OTel SDK. Silent when OTel is undefined or no recording span is on the
       # context (e.g. an untenanted request, or telemetry not installed).
       #

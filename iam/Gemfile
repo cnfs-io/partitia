@@ -28,7 +28,6 @@ gem "amazing_print"
 
 gem "partitia-support", path: "../support"
 gem "partitia-dev", path: "../dev"
-gem "partitia-telemetry", path: "../telemetry"
 # gem "partitia-tenanted", path: "../tenanted"
 
 group :test do

@@ -31,6 +31,7 @@ Dir[File.join(__dir__, "support", "**", "*.rb")].sort.each { |file| require file
 
 class ActiveSupport::TestCase
   include ConstStubbing
+  include EnvHelper
 
   # Logging keeps process-global state (backend, level registry). Reset before
   # every test so ordering never leaks configuration between tests.
@@ -38,4 +39,7 @@ class ActiveSupport::TestCase
     Partitia::Support::Logging.reset!
     OtelSpanCapture.reset!
   end
+
+  # Telemetry's bridge keeps process-global subscriptions: detach them after every test
+  teardown { Partitia::Support::Telemetry.uninstall! }
 end

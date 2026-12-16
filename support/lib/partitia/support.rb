@@ -10,6 +10,7 @@ require_relative "support/features"
 require_relative "support/system_page"
 require_relative "support/rate_limit"
 require_relative "support/extensions"
+require_relative "support/telemetry"
 require_relative "support/railtie" if defined?(Rails::Railtie)
 require "active_support/core_ext/string/inflections"
 
@@ -36,8 +37,8 @@ module Partitia
     # Anonymous or nameless classes (name nil or empty), and the bare `Partitia` module, fall
     # back to `"partitia"`.
     #
-    # The Logging mixin keys off this rule for its tag. Telemetry (in the separate
-    # partitia-telemetry gem) subscribes to every family, so a gem's log tags and trace
+    # The Logging mixin keys off this rule for its tag. Telemetry (Partitia::Support::Telemetry)
+    # subscribes to every family, so a gem's log tags and trace
     # instrumentation-library names stay aligned.
     def self.component_tag(name)
       segments = name.to_s.split("::")

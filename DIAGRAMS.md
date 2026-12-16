@@ -21,9 +21,8 @@ flowchart TB
   host["Host Rails app<br/>(cnfs new single | multi)"]
 
   subgraph partitia["partitia gems"]
-    support["partitia-support<br/>Config (anyway_config), plugin registry,<br/>migration scopes, Instrumentable, UrnConfig,<br/>navigation registry, feature?, SystemPage"]
+    support["partitia-support<br/>Config (anyway_config), plugin registry,<br/>migration scopes, Instrumentable, UrnConfig,<br/>navigation registry, feature?, SystemPage,<br/>Rails.event context, redaction,<br/>Telemetry: OTel bridge, partitia:support:telemetry"]
     dev["partitia-dev<br/>console tooling (pry), dev only"]
-    telemetry["partitia-telemetry<br/>OTel bridge, rack_tracing, sentry-rails wiring"]
     tenanted["partitia-tenanted<br/>tenant from subdomain, DB per tenant,<br/>platform DB, console guard, system pages"]
     iam["partitia-iam<br/>principals, accounts, identity links,<br/>Resolution, root + bootstrap token"]
     cognito["partitia-cognito<br/>OIDC broker: PKCE, ID-token verification"]
@@ -44,9 +43,8 @@ flowchart TB
     tempo[("otel-collector to Tempo,<br/>Grafana")]
   end
 
-  host --> support & dev & telemetry & tenanted & iam & cognito & ui
+  host --> support & dev & tenanted & iam & cognito & ui
 
-  telemetry --> support
   tenanted --> support
   iam --> support
   cognito --> support
@@ -55,7 +53,7 @@ flowchart TB
   support --> anyway
   tenanted --> art
   cognito --> jwt
-  telemetry --> otel
+  support --> otel
   ui --> phlex
 
   cognito -. "identity_resolver<br/>(wired in the host's initializer)" .-> iam
@@ -63,11 +61,11 @@ flowchart TB
   iam -. "TenantSeeder on after_provision:<br/>account + root per tenant" .-> tenanted
   ui -. "tenant console over Tenant,<br/>drawn when tenanted is loaded" .-> tenanted
   ui -. "shell seams: current_user, sign-in/out paths<br/>(wired in the host's initializer)" .-> iam & cognito
-  tenanted & iam & cognito -. "partitia_* events<br/>(ActiveSupport::Notifications)" .-> telemetry
+  tenanted & iam & cognito -. "partitia_* events (Notifications: spans)<br/>Rails.event (span events)" .-> support
 
   cognito == "OIDC" ==> authentik
-  telemetry == "OTLP/HTTP :4318" ==> tempo
-  telemetry == "Sentry DSN" ==> glitchtip
+  support == "OTLP/HTTP :4318<br/>(the app's SDK)" ==> tempo
+  support == "Sentry DSN<br/>(the app's sentry-rails)" ==> glitchtip
 ```
 
 **Legend:**
@@ -77,9 +75,9 @@ flowchart TB
 
 Each engine's gemspec declares the pcm services it needs, in `partitia.services`:
 - cognito: `authentik`
-- telemetry: `telemetry glitchtip`
 
-`cnfs services` provisions them.
+`cnfs services` provisions them. Telemetry is support's since D7 and declares none: `pcm up
+telemetry glitchtip` by hand until cli D5 (cnfs-ieh1).
 
 ## 2. Sign-in (OIDC authorization code + PKCE through Authentik)
 
@@ -177,7 +175,7 @@ flowchart LR
   their own `db/*_migrate` folders, and support's installer wires only `primary`.
 - The platform database has the full tenant schema, host tables included (ARCHITECTURE §6).
   Only `with_platform`'s scope guard keeps code to the `partitia_iam_` tables there.
-- cognito, telemetry and support have no tables.
+- cognito and support have no tables.
 
 ### How migrations reach each database
 
@@ -343,7 +341,7 @@ flowchart TB
   routes -- "/me, /tenant-unknown,<br/>/console/tenants (partitia-ui)" --> tr
   routes -- "/auth/*" --> bsi
 
-  span[["server span attributes and child spans<br/>(Partitia::Telemetry::Subscriber)"]]
+  span[["server span attributes and child spans<br/>(Partitia::Support::Telemetry::Subscriber)"]]
   sel -. "tenant.subdomain, tenant.handle" .-> span
   tr -. "partitia_tenanted.tenant_resolution.switch<br/>(outcome, handle)" .-> span
   authn -. "partitia_iam.authenticatable.authenticate_request" .-> span
@@ -399,7 +397,7 @@ flowchart TB
   subgraph after["after_bundle"]
     direction TB
     tw["with ui: tailwindcss:install (watch[always]), then the app's layout<br/>on partitia-ui's shell: app/views/layouts/application.rb (Phlex),<br/>or the shell in the stock ERB layout (layout: erb)"]
-    g["each installer, #lt;prefix#gt;:#lt;dir#gt;:install, in that order<br/>multi: partitia:tenanted (first: database.yml still stock),<br/>support, telemetry, iam, cognito, ui<br/>(+ appwork:okf, chorus, gtd, manager, chatter in kitchen-sink)"]
+    g["each installer, #lt;prefix#gt;:#lt;dir#gt;:install, in that order<br/>multi: partitia:tenanted (first: database.yml still stock),<br/>support, iam, cognito, ui<br/>(+ appwork:okf, chorus, gtd, manager, chatter in kitchen-sink),<br/>then partitia:support:telemetry (unless telemetry: false)"]
     me["/me page (iam + cognito): Phlex in the shell with ui;<br/>the shell's seams wired to iam and cognito;<br/>multi: the console guard open in development"]
     prep["db:prepare"]
     seed["db/seeds.rb + db:seed (with tenanted)<br/>provision_platform!, Tenant acme"]
@@ -423,8 +421,8 @@ flowchart TB
   subgraph svc["cnfs services"]
     probe["bin/rails runner -e development<br/>gems with metadata partitia.services,<br/>slug, cognito issuer + client_id, tenanted?"]
     ak["authentik (partitia-cognito)<br/>pcm provision authentik --as cnfs/#lt;slug#gt;<br/>redirect=CNFS_HOST:3000/auth/callback, host=CNFS_HOST,<br/>redirect_regex for *.localhost (multi, localhost only)<br/>off localhost: issuer into partitia_cognito.local.yml"]
-    gt["glitchtip (partitia-telemetry)<br/>pcm provision glitchtip org=partitia project=#lt;slug#gt;<br/>prints DSN"]
-    tel["telemetry (partitia-telemetry)<br/>no hook: GRAFANA_DASHBOARDS_DIR<br/>in pcm's containers/telemetry/local.env"]
+    gt["glitchtip (no engine declares it since D7)<br/>pcm provision glitchtip org=partitia project=#lt;slug#gt;<br/>prints DSN"]
+    tel["telemetry (no engine declares it since D7)<br/>no hook: GRAFANA_DASHBOARDS_DIR<br/>in pcm's containers/telemetry/local.env"]
     cmp["compare ISSUER, CLIENT_ID with the app's config<br/>(public client: no secret stored)"]
     probe --> ak & gt & tel
     ak --> cmp

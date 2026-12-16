@@ -1,5 +1,0 @@
-# The repo's house style: ../.rubocop-base.yml
-inherit_from: ../.rubocop-base.yml
-
-plugins:
-  - rubocop-rails

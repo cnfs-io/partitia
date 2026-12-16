@@ -3,14 +3,14 @@
 The lean foundation gem for the CNFS family — the `active_support` analogue. It
 provides the dependency-light primitives every other CNFS gem and every host app
 can depend on freely, in any environment: tagged per-component logging,
-notification-based instrumentation, a config base, the family redaction surface,
-an engine migration-path registry, the navigation registry, the feature-flag
-seam and the system-page renderer.
+notification-based instrumentation, Rails.event's context, a config base, the family
+redaction surface, telemetry (the bridge to OpenTelemetry), an engine migration-path
+registry, the navigation registry, the feature-flag seam and the system-page renderer.
 
-`partitia-support` carries **no runtime dependency on Rails or OpenTelemetry**. The
-primitives are usable pre-boot, before Rails loads; where a feature can use Rails
-or OTel when present, it probes for them at runtime and degrades gracefully when
-they're absent.
+`partitia-support` carries **no runtime dependency on Rails**, and on OpenTelemetry only its
+API (a no-op until the app configures an SDK). The primitives are usable pre-boot, before
+Rails loads; where a feature can use Rails when present, it probes for it at runtime and
+degrades gracefully when it's absent.
 
 ## Installation
 
@@ -108,7 +108,7 @@ do the per-gem gating so the two don't fight.
 
 To mirror each log line onto the currently-active trace span as a span event,
 opt in with `Partitia::Support::Logging.bridge_to_spans = true` — a no-op unless the
-host also runs `partitia-telemetry` and an OTel SDK.
+host configured an OTel SDK (`partitia:support:telemetry`).
 
 ## Instrumentation
 
@@ -137,9 +137,103 @@ The event name follows one convention across the family —
 half is the **same** identifier `Logging` tags with, so a gem's logs and traces
 line up by construction.
 
-These are cheap no-op notifications until something subscribes. If the host
-installs `partitia-telemetry`, it subscribes to the `<component>` prefix and turns
-each event into a span whose tracer name is that same `<component>`.
+These are cheap no-op notifications until something subscribes. Telemetry (below)
+subscribes to the `<component>` prefix and turns each event into a span whose tracer
+name is that same `<component>`.
+
+## Rails.event: context and names
+
+What happens in an engine is a `Rails.event` (support D8): `crm.deal.won`,
+`chatter.message.created`. Names are `<engine>.<record>.<verb>`, the engine's short name, never
+`appwork_crm.`; renaming one is a breaking change. Engines only report:
+
+```ruby
+Rails.event.notify("crm.deal.won", id: deal.id)
+```
+
+`Partitia::Support::EventContext` sets the context once per request and job, so every event
+carries it: `request_id` (a first `before_action` on every controller), `job_id` and `job` (an
+`around_perform` on every job, which gives an inline job's caller its context back), `tenant`
+(partitia-tenanted's provider) and `principal` (the signed-in principal's URN, set by
+partitia-iam once it resolves one). An engine that knows a piece of context registers a provider:
+`Partitia::Support::EventContext.provide(:tenant) { ... }`. Hosts react with a job
+(`Partitia::Support.on_event "crm.deal.won", job: "..."`, which refuses a name off the
+convention). Rails.event is not durable: work that must not be lost is a job. What has a
+duration stays on ActiveSupport::Notifications (`Instrumentable`): spans.
+
+## Telemetry
+
+`Partitia::Support::Telemetry` (support D7; the gem `partitia-telemetry` until 2026-12-16)
+sends the family's events to OpenTelemetry over `opentelemetry-api` only, a no-op until the
+app configures an SDK:
+
+- each `ActiveSupport::Notifications` event whose name starts with a registered prefix
+  (`partitia`, then each family: `appwork`) is a span named after it, through OTel's own
+  ActiveSupport subscriber (`opentelemetry-instrumentation-active_support`). The tracer is the
+  event's first segment (`partitia_okf`), as `Logging` tags; attributes are the payload,
+  redacted (`RedactionConfig.redact`, nested values included), flattened and prefixed with the
+  event name (`partitia_okf.bundle.create.bundle_id`);
+- each `Rails.event` is a span event on the current span, its payload (redacted) and the
+  context's `tenant` and `principal` as attributes; with no recording span, a span of its own
+  under its engine's tracer (`crm`).
+
+The railtie installs both at boot (`Partitia::Support::Telemetry.install!`, idempotent) and, when
+no SDK was configured, logs one line tagged `[partitia_telemetry]` (not a silent no-op).
+
+### Installing (an app's choice)
+
+```bash
+bin/rails g partitia:support:telemetry
+```
+
+adds `opentelemetry-sdk`, `opentelemetry-exporter-otlp`, `sentry-rails` and OTel's Rack,
+ActionPack and ActionView instrumentation to the Gemfile, and writes
+`config/initializers/opentelemetry.rb` (the SDK from `Telemetry::Config`) and
+`config/initializers/sentry.rb` (GlitchTip, on only with an `error_dsn`). Idempotent: an
+existing initializer is the app's. An app made with `partitia-telemetry` gets its
+initializers' `Partitia::Telemetry` renamed and the gem dropped from its Gemfile. `cnfs new`
+runs it with support unless the recipe says `telemetry: false`.
+
+With `rack_tracing` on (the default) every request is a trace rooted at OTel's server span
+(`GET /up`), the `partitia_*` spans its children; with partitia-tenanted the server span carries
+`tenant.subdomain` and `tenant.handle`. `PARTITIA_TELEMETRY_RACK_TRACING=false` turns request
+spans off; the `partitia_*` spans still export, each a root.
+
+### Configuration
+
+`Partitia::Support::Telemetry::Config` (`config_name :partitia_telemetry`):
+`config/partitia_telemetry.yml`, then `credentials.partitia_telemetry`, then
+`PARTITIA_TELEMETRY_*`.
+
+| Setting | ENV | Default | |
+|---|---|---|---|
+| `service_name` | `PARTITIA_TELEMETRY_SERVICE_NAME` | the Rails app's module name, underscored | OTel `service.name` |
+| `otlp_endpoint` | `PARTITIA_TELEMETRY_OTLP_ENDPOINT` | `http://localhost:4318` (pcm `stack/telemetry`) | OTLP/HTTP base URL; `/v1/traces` is appended |
+| `error_dsn` | `PARTITIA_TELEMETRY_ERROR_DSN` | nil: error reporting off | GlitchTip/Sentry DSN. A secret: credentials or ENV only |
+| `prefixes` | `PARTITIA_TELEMETRY_PREFIXES` (comma list) | `partitia` | Notifications families the span bridge subscribes to |
+| `rack_tracing` | `PARTITIA_TELEMETRY_RACK_TRACING` | `true` | request spans (Rack, ActionPack, ActionView) |
+
+The standard `OTEL_*` variables still win for the SDK: with `OTEL_SERVICE_NAME` the SDK names
+the service; with `OTEL_EXPORTER_OTLP_(TRACES_)ENDPOINT` or `OTEL_TRACES_EXPORTER` it builds the
+exporter itself; `OTEL_SDK_DISABLED=true` keeps it off. A host may add a prefix before boot
+ends: `Partitia::Support::Telemetry.prefixes << "myapp"`.
+
+### Dashboards
+
+`dashboards/` holds the Grafana dashboards for the `partitia_*` spans (Partitia / Overview,
+Partitia / Identity), TraceQL metrics on Tempo filtered by `service.name`; point pcm's
+`stack/telemetry` at the dir (`GRAFANA_DASHBOARDS_DIR` in its `local.env`).
+
+### At the console
+
+With partitia-dev, `notif!` toggles a subscriber that logs every partitia notification as it is
+published (name, duration, payload), with no SDK or collector running:
+
+```
+>> notif!
+=> "telemetry notif ON"
+[telemetry] partitia_okf.bundle.create (12.3ms) {bundle_id: 1, concept_count: 4}
+```
 
 ## The engine contract
 
@@ -447,21 +541,23 @@ the app registers itself is still read. A class can pick its own list with
 
 ### Redaction surface
 
-`Partitia::Support::RedactionConfig` is the single source of truth for field names that
-must never be logged or attached as span attributes. It ships `DEFAULT_FIELDS`
-(identity, contact, session, and token names) and is extended by **merge** — a
-host or gem adds names without re-listing the defaults:
+`Partitia::Support::RedactionConfig` is the one list of what must never be logged, attached to
+a span or reported: the app's `config.filter_parameters` (Rails' own, partial matches),
+`DEFAULT_FIELDS` (identity, contact, session and token names, matched exactly: `sub` is not
+`subdomain`) and `additional_fields` (partial matches, merged onto the defaults). The railtie
+adds the family's names to the app's `filter_parameters`, so request params in the log and
+Rails.event payloads are filtered the same way. Filtering is `ActiveSupport::ParameterFilter`'s,
+nested hashes and arrays included:
 
 ```ruby
-# config/partitia_redaction.yml → additional_fields: [ssn, date_of_birth]
-# or ENV["PARTITIA_REDACTION_ADDITIONAL_FIELDS"] = "ssn,date_of_birth"
+# config/partitia_redaction.yml → additional_fields: [ssn, birth]
+# or ENV["PARTITIA_REDACTION_ADDITIONAL_FIELDS"] = "ssn,birth"
 
-Partitia::Support::RedactionConfig.sensitive_fields        # DEFAULT_FIELDS ∪ additional_fields
-Partitia::Support::RedactionConfig.sensitive_field?(:email) # => true
+Partitia::Support::RedactionConfig.filter(user: { email: "a@b.c" })  # => { user: { email: "[FILTERED]" } }
+Partitia::Support::RedactionConfig.redact(email: "a@b.c", id: 7)     # => { id: 7 } (for span attributes)
+Partitia::Support::RedactionConfig.sensitive_field?(:new_password)   # => true with :passw in filter_parameters
+Partitia::Support::RedactionConfig.sensitive_fields                  # DEFAULT_FIELDS ∪ additional_fields
 ```
-
-This gem **publishes** the list; the enrichment/redaction guards that consume it
-live in `partitia-telemetry`.
 
 ## Development
 

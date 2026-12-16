@@ -1,7 +1,7 @@
 require "test_helper"
 
 # §3: iam emits standardized notifications for its identity/auth hot paths.
-# Asserted at the notification layer (no OTel SDK) — exactly what partitia-telemetry
+# Asserted at the notification layer (no OTel SDK) — exactly what partitia-support's telemetry
 # turns into spans. Also proves the §0 auto-wire: Partitia::Iam models get `instrument`
 # with no explicit include on Partitia::Iam::ApplicationRecord.
 class Partitia::Iam::InstrumentationTest < ActiveSupport::TestCase

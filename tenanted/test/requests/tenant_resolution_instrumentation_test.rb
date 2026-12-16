@@ -4,7 +4,7 @@ require "test_helper"
 # partitia_tenanted.tenant_resolution.switch notification per request, whose payload
 # makes the three resolution outcomes distinct (and carries the resolved handle).
 # Asserted at the notification layer — no OTel SDK needed — exactly what
-# partitia-telemetry would turn into a span.
+# partitia-support's telemetry would turn into a span.
 class TenantResolutionInstrumentationTest < ActionDispatch::IntegrationTest
   # Collect the payloads of every switch event fired during the block. Uses the
   # auto-unsubscribing block form so no subscriber leaks between tests.

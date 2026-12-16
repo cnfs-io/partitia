@@ -4,7 +4,7 @@ require "test_helper"
 # mirrored as a span event on the currently-active recording span — reached only
 # through a runtime `defined?(OpenTelemetry)` probe, so `partitia-support` keeps zero
 # load-time OTel coupling. This is the UNIT harness: it stands up a real SDK span
-# via OtelSpanCapture rather than pulling partitia-telemetry into this suite.
+# via OtelSpanCapture rather than installing Partitia::Support::Telemetry.
 class Partitia::Support::LoggingBridgeTest < ActiveSupport::TestCase
   setup do
     @backend = LoggerSpy.new

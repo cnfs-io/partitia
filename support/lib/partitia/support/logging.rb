@@ -54,7 +54,7 @@ module Partitia
         attr_writer :backend
 
         # Opt-in log↔trace bridge. When true AND OpenTelemetry is loaded in the
-        # host (only the case when partitia-telemetry + its SDK are wired) AND a
+        # host (only the case when the app configured an OTel SDK, partitia:support:telemetry) AND a
         # recording span is on the context, each emitted line is mirrored as a
         # span event on that span. Default OFF: correlation is deliberately opt-in.
         # `partitia-support` never hard-references OpenTelemetry — the emit path reaches
@@ -186,7 +186,7 @@ module Partitia
         # Attach this line to the currently-active span as a span event, if any.
         # Reaches OpenTelemetry ONLY through a runtime `defined?` probe so
         # `partitia-support` keeps zero OTel dependency at load time — the constant is
-        # present only when the host runs partitia-telemetry + an OTel SDK. Silent when
+        # recording only when the host configured an OTel SDK. Silent when
         # no span is on the context (the common case) or the span is non-recording.
         # `log.tag` preserves the line's own component identity even when it rides a
         # span opened by a different component's instrument(...) block.
