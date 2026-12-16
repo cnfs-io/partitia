@@ -39,6 +39,10 @@ module Partitia
       # that fails to seed never survives (ADR 0003 §6).
       after_create_commit :provision_tenant
 
+      # Deleting the row deletes the tenant's database: each_tenant and db:migrate
+      # list tenants from the files on disk, so a kept file stays a tenant there.
+      after_destroy_commit { ApplicationRecord.destroy_tenant(handle) }
+
       private
 
       # Generate a unique, non-reserved handle on create. Retries on the (vanishing)
