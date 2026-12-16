@@ -52,39 +52,5 @@ module Partitia
 
       segment.start_with?("partitia_") ? segment : "partitia_#{segment}"
     end
-
-    # Directories within a plugin that Tailwind must scan for utility classes.
-    # NOTE: today OKF's Tailwind-classed markup lives under app/views (scaffold
-    # output). When a dedicated UI gem ships Phlex components they will live under
-    # app/components in THAT gem — which, being a registered plugin, contributes its
-    # own app/components automatically through this same list (each_engine). So app/components is
-    # included here now even though OKF itself may not use it yet.
-    def self.source_paths_for
-      @source_paths_for ||= %w[app/views app/helpers app/components]
-    end
-
-    # Absolute paths to every engine's Tailwind-scannable dirs.
-    # Consumed from a Tailwind entry CSS (application.css.erb):
-    #
-    #   <% Partitia::Support.source_paths.each do |path| %>
-    #   @source "<%= path %>";
-    #   <% end %>
-    #
-    # Absolute (not relative) by design: a relative `@source` must be counted from
-    # the entry file's location, which is brittle across engines — see the
-    # five-levels-up comment this replaces.
-    def self.source_paths
-      @source_paths ||= []
-    end
-
-    def self.set_source_paths_from(plugin)
-      source_paths_for.each do |dir|
-        path = plugin.root.join(dir)
-        next unless path.exist?
-
-        path = path.to_s
-        source_paths << path unless source_paths.include?(path)
-      end
-    end
   end
 end

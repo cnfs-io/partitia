@@ -33,7 +33,7 @@ Gem::Specification.new do |spec|
   end
 
   spec.add_dependency "rails", "~> 8.1", ">= 8.1.4"
-  # The plugin registry: registering puts app/components on Partitia::Support.source_paths (Tailwind).
+  # The engine registry, config, logging and the rest of the base (partitia-support).
   spec.add_dependency "partitia-support", "= #{spec.version}"
   # Phlex and RubyUI (ADR 0008). ruby_ui is here for its generator: partitia:ui:install
   # copies the components the screens use into the app (app/components/ruby_ui), RubyUI's

@@ -6,10 +6,6 @@ module Partitia
         load File.expand_path("tasks/seed.rake", __dir__)
       end
 
-      initializer :set_source_paths do
-        Partitia::Support.each_engine { |engine| Partitia::Support.set_source_paths_from(engine) }
-      end
-
       # The engine contract (Partitia::Support::Engine) closes once the app has initialized:
       # first every database that reads the engines' migrations is checked to read all of
       # them (a missing folder fails the boot in development and test, and is logged in

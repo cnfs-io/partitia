@@ -64,8 +64,8 @@ An engine meets every rule, or the exception is written here with its reason.
   (`Partitia::Support.migrations_paths`, per scope), its factories (`paths["factories"]`,
   `lib/<family>/<engine>/factories`, shipped in the gem), its seed schema
   (`paths["db/seed_schema.yml"]`, `Partitia::Support::Seeds`) and seeds (`paths["db/seeds.rb"]`)
-  are found the same way, and its views and components
-  reach Tailwind (`Partitia::Support.source_paths`). The engine's top-level module is its
+  are found the same way. Its views and components reach Tailwind through its own
+  `engine.css` (§8). The engine's top-level module is its
   family (Partitia, Appwork), which its log tags and telemetry follow; no family registers
   itself.
 - An engine whose topology needs other migration scopes declares them in its engine class
