@@ -1,5 +1,6 @@
 require "active_support/lazy_load_hooks"
 require "active_support/core_ext/string/inflections"
+require_relative "event_context"
 
 module Partitia
   module Support
@@ -176,6 +177,9 @@ module Partitia
         def on_event(name, job:)
           raise Extensions::Error, "on_event after boot (#{name}, #{job}): register in an initializer" if map.frozen?
           raise ArgumentError, "job: give a name (a String), not #{job.inspect}" unless job.is_a?(String)
+          unless EventContext.valid_name?(name)
+            raise ArgumentError, "on_event #{name.inspect}: events are named <engine>.<record>.<verb> (crm.deal.won)"
+          end
 
           jobs = (map[name.to_s] ||= [])
           jobs << job.delete_prefix("::") unless jobs.include?(job.delete_prefix("::"))

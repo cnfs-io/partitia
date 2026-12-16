@@ -61,6 +61,8 @@ module Partitia
             # mutable subdomain (ADR 0002 §5 / ADR 0003 §5).
             payload[:outcome] = "switched"
             payload[:handle]  = resolution.handle
+            # Rails.event's tenant (support D6/D8) for what the action reports
+            Partitia::Support::EventContext.set(tenant: resolution.handle)
             ApplicationRecord.with_tenant(resolution.handle, &block)
           end
         end

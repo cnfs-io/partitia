@@ -26,6 +26,8 @@ module Partitia
           principal_id = session[Partitia::Iam.config.session_key]
           Partitia::Iam::Current.user = principal_id.presence && Partitia::Iam::Principal.find_by(id: principal_id)
           event[:authenticated] = !Partitia::Iam::Current.user.nil?
+          # Rails.event's principal (support D6/D8): the URN, never the session id
+          Partitia::Support::EventContext.set(principal: Partitia::Iam::Current.user&.to_urn&.to_s)
           # Mirror the span's boolean for now-visibility. Never the session id.
           partitia_iam_logger.debug { "resolve_current_user: authenticated=#{event[:authenticated]}" }
         end

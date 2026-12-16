@@ -40,4 +40,20 @@ class AuthenticationTest < ActionDispatch::IntegrationTest
     assert_response :ok
     assert_equal "ok", response.body
   end
+
+  test "Rails.event's context carries the principal's URN and the request id (support D6/D8)" do
+    principal = Partitia::Iam::HumanPrincipal.create!(name: "alice")
+    post "/sign_in", params: { id: principal.id }
+
+    event = assert_event_reported("iam.probe.whoami") { get "/whoami" }
+
+    assert_equal principal.to_urn.to_s, event[:context][:principal]
+    assert_predicate event[:context][:request_id], :present?
+  end
+
+  test "an anonymous request's events carry no principal" do
+    event = assert_event_reported("iam.probe.whoami") { get "/whoami" }
+
+    assert_not event[:context].key?(:principal)
+  end
 end

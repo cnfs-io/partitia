@@ -237,3 +237,9 @@ module Partitia
     end
   end
 end
+
+# Rails.event's tenant (support D6/D8): the tenant a request or a job runs in, read when it
+# starts (Partitia::Support::EventContext)
+Partitia::Support::EventContext.provide(:tenant) do
+  ActiveRecord::Tenanted.connection_class&.current_tenant.presence
+end

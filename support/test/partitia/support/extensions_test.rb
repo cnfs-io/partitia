@@ -195,6 +195,12 @@ class Partitia::Support::EventJobsTest < ActiveSupport::TestCase
     assert_equal [ [ [ { id: 7, amount: "10.0", event_context: { request_id: "r1" } } ], "acme" ] ], @job_class.enqueued
   end
 
+  test "refuses a name off the <engine>.<record>.<verb> convention" do
+    error = assert_raises(ArgumentError) { Partitia::Support.on_event "appwork_crm.deal", job: "ExtTestJob" }
+
+    assert_match(/<engine>.<record>.<verb>/, error.message)
+  end
+
   test "leaves other events alone" do
     Partitia::Support.on_event "crm.deal.won", job: "ExtTestJob"
 

@@ -51,3 +51,34 @@ class TenantResolutionInstrumentationTest < ActionDispatch::IntegrationTest
     assert_not payloads.first.key?(:handle)
   end
 end
+
+# Rails.event's context carries the tenant (support D6/D8): what an action reports, and what a
+# job reports inside a tenant
+class TenantEventContextTest < ActionDispatch::IntegrationTest
+  test "an action's events carry the tenant and the request id" do
+    tenant = create_tenant!(subdomain: "acme")
+    reported = []
+    recorder = Object.new.tap { |r| r.define_singleton_method(:emit) { |event| reported << event } }
+    Rails.event.subscribe(recorder) { |event| event[:name] == "partitia_tenanted.test.probe" }
+    callback = ->(*) { Rails.event.notify("partitia_tenanted.test.probe") }
+
+    ActiveSupport::Notifications.subscribed(callback, "partitia_tenanted.tenant_resolution.switch") do
+      get "/probe", headers: { "HOST" => "acme.example.com" }
+    end
+
+    assert_response :ok
+    assert_equal tenant.handle, reported.last[:context][:tenant]
+    assert_predicate reported.last[:context][:request_id], :present?
+  ensure
+    Rails.event.unsubscribe(recorder)
+  end
+
+  test "the tenant provider reads the tenant a job runs in" do
+    tenant = create_tenant!(subdomain: "acme")
+
+    ApplicationRecord.with_tenant(tenant.handle) do
+      assert_equal tenant.handle, Partitia::Support::EventContext.provided[:tenant]
+    end
+    assert_nil Partitia::Support::EventContext.provided[:tenant]
+  end
+end

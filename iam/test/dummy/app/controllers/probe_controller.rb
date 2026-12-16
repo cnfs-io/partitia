@@ -8,6 +8,7 @@ class ProbeController < ApplicationController
   before_action :require_authentication, only: :protected_area
 
   def whoami
+    Rails.event.notify("iam.probe.whoami")
     render plain: current_user ? "user:#{current_user.id}" : "anonymous"
   end
 
