@@ -41,7 +41,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency "rails", ">= 8.1.3"
 
   # The per-tenant database engine this gem builds on.
-  spec.add_dependency "activerecord-tenanted"
+  spec.add_dependency "activerecord-tenanted", "~> 0.9.0"
 
   # Lean CNFS foundation: provides the pre-boot tenant migration-path registry
   # that this engine registers its db/migrate path with.

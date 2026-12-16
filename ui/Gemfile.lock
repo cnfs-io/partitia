@@ -20,7 +20,7 @@ PATH
   remote: ../tenanted
   specs:
     partitia-tenanted (0.1.0)
-      activerecord-tenanted
+      activerecord-tenanted (~> 0.9.0)
       partitia-support
       rails (>= 8.1.3)
 
