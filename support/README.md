@@ -307,8 +307,19 @@ production:
   `partitia/support/rate_limited` with 429 (override it as above; i18n
   `partitia_support.rate_limited.title`/`.message`).
 - Counts live in the controller's cache store (`config.action_controller.cache_store`,
-  else `Rails.cache`). A `:null_store` never limits, and a per-process store
-  (`:memory_store`) limits per Puma worker; production wants Solid Cache or Redis.
+  else `config.cache_store`). A `:null_store` never limits, and a `:memory_store`
+  counts per process, so each Puma worker allows the full limit: production wants a
+  shared store (Solid Cache, Redis, Memcached). In production the railtie logs a
+  warning at boot when the store is either of those, saying limits won't hold.
+
+## Production boot checks
+
+`Partitia::Support.production_boot_checks?` is the one rule for whether a gem's
+production boot checks run (iam's HMAC key and account handle, cognito's issuer and
+client_id, the rate-limit store warning): true when `Rails.env` is production,
+false while `SECRET_KEY_BASE_DUMMY` is set. Rails' Dockerfile sets that for
+`assets:precompile`, which boots production without the real credentials or ENV, so
+the checks would fail the image build.
 
 ## Configuration
 

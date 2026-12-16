@@ -4,6 +4,7 @@ require "active_support/concern"
 require "active_support/notifications"
 require "active_support/i18n"
 require "active_support/core_ext/hash/keys"
+require "active_support/core_ext/string/inflections"
 require "active_support/core_ext/integer/time"
 require_relative "config"
 require_relative "instrumentable"
@@ -68,6 +69,22 @@ module Partitia
           raise UnknownLimit, "rate limit #{name.inspect} lacks #{missing.join(', ')}" if missing.any?
 
           { to: Integer(limit[:to]), within: Integer(limit[:within]) }
+        end
+
+        # Store classes whose counts aren't shared by every process: a null store
+        # never counts, a memory store counts per process (per Puma worker).
+        UNSHARED_STORES = %w[ActiveSupport::Cache::NullStore ActiveSupport::Cache::MemoryStore].freeze
+
+        # Warn (once, at boot in production: the railtie) when the controllers'
+        # cache store can't hold a rate limit. Returns whether it warned.
+        def warn_unless_shared_store(store, logger)
+          return false unless UNSHARED_STORES.include?(store.class.name)
+
+          logger&.warn("partitia-support: rate limits won't hold: the controllers' cache store is " \
+                       "#{store.class.name.demodulize} (a null store never counts, a memory store counts per " \
+                       "process). Set config.cache_store (or config.action_controller.cache_store) to a " \
+                       "shared store: Solid Cache, Redis or Memcached")
+          true
         end
 
         # Forget registered defaults and the memoized config (specs).

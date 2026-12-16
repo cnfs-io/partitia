@@ -9,6 +9,16 @@ module Partitia
         Partitia::Support.each_plugin { |plugin| Partitia::Support.set_source_paths_from(plugin) }
       end
 
+      # Production: say at boot when rate limits (partitia_rate_limit) can't hold
+      # because the controllers' cache store is a null or memory store.
+      config.after_initialize do
+        next unless Partitia::Support.production_boot_checks?
+
+        ActiveSupport.on_load(:action_controller_base) do
+          Partitia::Support::RateLimit.warn_unless_shared_store(cache_store, Rails.logger)
+        end
+      end
+
       # Make `logger` + `instrument` universally available across the whole
       # application — every registered gem AND the host app — so no class ever
       # needs a manual include to log or instrument. This is the entire point of

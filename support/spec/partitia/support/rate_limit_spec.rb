@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+require "logger"
+require "tmpdir"
+
 RSpec.describe Partitia::Support::RateLimit do
   after do
     described_class.reset!
@@ -19,6 +22,17 @@ RSpec.describe Partitia::Support::RateLimit do
       described_class::Config.reset_instance!
 
       expect(described_class.fetch("sign_in")).to eq(to: 5, within: 60)
+    end
+
+    it "warns when the store can't hold a limit (null or memory store), not for a shared one" do
+      require "active_support/cache"
+      logger = instance_double(Logger, warn: nil)
+
+      expect(described_class.warn_unless_shared_store(ActiveSupport::Cache::NullStore.new, logger)).to be(true)
+      expect(described_class.warn_unless_shared_store(ActiveSupport::Cache::MemoryStore.new, logger)).to be(true)
+      expect(logger).to have_received(:warn).with(/rate limits won't hold: .* is MemoryStore/)
+      expect(described_class.warn_unless_shared_store(ActiveSupport::Cache::FileStore.new(Dir.tmpdir), logger))
+        .to be(false)
     end
 
     it "raises on an unknown name" do
