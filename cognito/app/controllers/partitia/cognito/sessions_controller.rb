@@ -101,11 +101,12 @@ module Partitia
         end
       end
 
-      # DELETE /logout — drop the session principal and land on the sign-out path.
+      # DELETE /logout — drop the whole session (shared machines: nothing of the
+      # last user's stays) and land on the sign-out path.
       # (IdP-side single-logout is out of scope for this plan.)
       def destroy
         instrument(:logout) do
-          session.delete(Partitia::Cognito.session_key)
+          reset_session
           logger.info { "sign-out: cleared session" }
           # Where it lands can say so (the template's /me shows "Signed out" from it)
           flash[:notice] = I18n.t("partitia_cognito.sessions.signed_out")
