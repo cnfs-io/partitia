@@ -229,9 +229,11 @@ An engine meets every rule, or the exception is written here with its reason.
 
 ### 9. Services and the engine catalog
 
-- An engine that needs an external service names the pcm service in its gemspec metadata
-  (`spec.metadata["partitia.services"] = "authentik"`), so `cnfs services` can start what an app
-  needs.
+- The pcm services an app uses in development (authentik, telemetry, glitchtip) are the app's,
+  not its engines': its `<name>.yml` lists them (`services:`, which `cnfs new` writes from a
+  default per engine: cognito's authentik, support's telemetry and glitchtip), and `cnfs up`
+  brings them up and binds them (cnfs cli D5). Gems don't know pcm; in production the app's
+  config points at real endpoints. The gemspecs carried `partitia.services` until 2026-12-16.
 - **The engine catalog** (D6.5): every engine, partitia's and appwork's, describes itself in the
   same metadata, so a recipe names only the engines it asks for and the resolver (`cnfs new`'s
   partitia template, through `~/.config/rails/catalog.rb`) works out the rest. These keys are a
@@ -249,7 +251,6 @@ An engine meets every rule, or the exception is written here with its reason.
   | `partitia.install_after` | gem names | Engines whose installer runs before its own when both are in the app (an ordering, not a requirement). support's says `partitia-tenanted` (tenanted's installer rewrites a stock `database.yml`) |
   | `partitia.groups` | Bundler groups | Its Gemfile line's groups (dev: `development test`); none is the default group |
   | `partitia.notes` | one line | What to know before choosing it (a gap, a seam the host must fill) |
-  | `partitia.services` | pcm services | Above |
 
   The installer is `<prefix>:<dir>:install` when the gem has
   `lib/generators/<prefix>/<dir>/install/install_generator.rb` (dev has none, Q1). Install order:
@@ -276,7 +277,7 @@ Gaps against the contract, from the code on 2026-10-22. These become D3's work l
 
 | Engine | Gaps |
 |---|---|
-| support | None (D3 done). A railtie, not an engine, so §3, §6 and §8 don't apply. Telemetry folded in (D7, 2026-12-16): `partitia-telemetry` is retired; its pcm services (`telemetry glitchtip`) are no longer declared, so `cnfs services` does not provision GlitchTip until cli D5 |
+| support | None (D3 done). A railtie, not an engine, so §3, §6 and §8 don't apply. Telemetry folded in (D7, 2026-12-16): `partitia-telemetry` is retired; its pcm services (`telemetry glitchtip`) are the app's `<name>.yml`'s now (cli D5), as cognito's `authentik` |
 | dev | Exempt from §3–§6 and §9's services (Q1); in the catalog. Has tests now. No public `Partitia::Dev.reset!` |
 | tenanted | None for §8 (headless since 2026-10-23: console in partitia-ui, system pages plain HTML, no tailwindcss-rails). `db:migrate:global` stays in the `db:` namespace on purpose, beside activerecord-tenanted's `db:migrate:tenant`. Migration status also lists activerecord-tenanted's `development-tenant` template database |
 | iam | None for §8 (headless since 2026-10-23: no layout, no front-end gems). README's Usage and Installation are still the Rails stub |
@@ -286,8 +287,9 @@ Gaps against the contract, from the code on 2026-10-22. These become D3's work l
 ## Wiring an app today
 
 `cnfs new single <name>` or `cnfs new multi <name>` does all of this (D5): the `partitia` template
-adds the recipe's engines by gem name and runs the steps below; then `cnfs services` provisions
-Authentik and GlitchTip, `cnfs server` serves it and `cnfs smoke` checks it. What follows is what the
+adds the recipe's engines by gem name and runs the steps below, and the app's `<name>.yml` gets its
+`services:`; then `cnfs up` brings up and binds Authentik, telemetry and GlitchTip and serves it,
+and `cnfs smoke` checks it. What follows is what the
 template does, for reading or for wiring an existing app by hand. Proven on fresh apps
 (2026-10-22): each generator run twice, the second changing nothing; both databases migrated.
 
@@ -296,7 +298,7 @@ template does, for reading or for wiring an existing app by hand. Proven on fres
 `partitia:iam:install`, `partitia:cognito:install` (mounts
 `/auth`, writes `config/partitia_cognito.yml`, filters `code`/`state`/`nonce`); `db:prepare`. Each
 prints what is left: production secrets, `include Partitia::Iam::Authenticatable` where
-sign-in is required; `cnfs services` registers the Authentik client (public, PKCE). Then
+sign-in is required; `cnfs up` (or `cnfs services`) registers the Authentik client (public, PKCE). Then
 `partitia:support:telemetry` (the OTel SDK, the OTLP exporter, the instrumentation, sentry-rails
 and their initializers; a recipe's `telemetry: false` skips it).
 

@@ -8,7 +8,8 @@ no identities and owns no tables. Its controllers are isolated from the host's
 `ApplicationController` on purpose: the broker must run before the host has a
 principal.
 
-Needs the pcm service `authentik` (`spec.metadata["partitia.services"]`).
+In development it talks to pcm's `authentik`; the app's `<name>.yml` lists it (`services:`,
+which `cnfs new` writes and `cnfs up` brings up and binds; cnfs cli D5).
 
 ## Install
 

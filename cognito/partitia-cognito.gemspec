@@ -31,8 +31,6 @@ Gem::Specification.new do |spec|
   spec.metadata["partitia.provides"] = "sign-in oidc"
   spec.metadata["partitia.install_after"] = "partitia-iam"
   spec.metadata["partitia.notes"] = "Its installer points identity_resolver at partitia-iam; without iam the host sets it"
-  # The pcm service this engine needs (ARCHITECTURE §9): `pcm up authentik`.
-  spec.metadata["partitia.services"] = "authentik"
 
   spec.files = Dir.chdir(File.expand_path(__dir__)) do
     Dir["{app,config,db,lib}/**/*", "MIT-LICENSE", "Rakefile", "README.md"]

@@ -74,7 +74,7 @@ Gems, tests and CI:
 
 Services and telemetry (pcm):
 
-- The loop is `pcm up telemetry` → `cnfs services` → `cnfs server` → `cnfs smoke`. Grafana is
+- The loop is `cnfs up` (pcm up and bind the app's `services:`, then serve) → `cnfs smoke`. Grafana is
   <http://localhost:8080> (anonymous); Tempo publishes no port: query it through Grafana's
   datasource proxy (`/api/datasources/proxy/uid/tempo/api/search`) or
   `pcm exec -s grafana telemetry -- wget -qO- http://tempo:3200/...`.

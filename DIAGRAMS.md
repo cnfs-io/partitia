@@ -73,11 +73,9 @@ flowchart TB
 - Dotted arrows are optional seams.
 - Thick arrows are network calls.
 
-Each engine's gemspec declares the pcm services it needs, in `partitia.services`:
-- cognito: `authentik`
-
-`cnfs services` provisions them. Telemetry is support's since D7 and declares none: `pcm up
-telemetry glitchtip` by hand until cli D5 (cnfs-ieh1).
+The pcm services are the app's, not its engines' (cnfs cli D5): its `<name>.yml` lists them
+(`services:`; `cnfs new` writes cognito's `authentik`, support's `telemetry` and `glitchtip`),
+and `cnfs up` brings them up and binds them.
 
 ## 2. Sign-in (OIDC authorization code + PKCE through Authentik)
 
@@ -414,15 +412,15 @@ idempotent, so `cnfs template apply partitia` in the app (which reads the recipe
 in `partitia.yml`) resolves and runs the same steps again. `ruby ~/.config/rails/catalog.rb
 resolve [--tenancy multi] <engine>...` prints a resolution without making an app.
 
-### `cnfs services`, `cnfs server`, `cnfs smoke`
+### `cnfs up`'s services, `cnfs smoke`
 
 ```mermaid
 flowchart TB
-  subgraph svc["cnfs services"]
-    probe["bin/rails runner -e development<br/>gems with metadata partitia.services,<br/>slug, cognito issuer + client_id, tenanted?"]
+  subgraph svc["cnfs up (or cnfs services, binding alone): pcm up, then bind, each"]
+    probe["the app's files, not booted: &lt;name&gt;.yml's services:,<br/>slug, cognito issuer + client_id, tenanted?"]
     ak["authentik (partitia-cognito)<br/>pcm provision authentik --as cnfs/#lt;slug#gt;<br/>redirect=CNFS_HOST:3000/auth/callback, host=CNFS_HOST,<br/>redirect_regex for *.localhost (multi, localhost only)<br/>off localhost: issuer into partitia_cognito.local.yml"]
-    gt["glitchtip (no engine declares it since D7)<br/>pcm provision glitchtip org=partitia project=#lt;slug#gt;<br/>prints DSN"]
-    tel["telemetry (no engine declares it since D7)<br/>no hook: GRAFANA_DASHBOARDS_DIR<br/>in pcm's containers/telemetry/local.env"]
+    gt["glitchtip<br/>pcm provision glitchtip org=partitia project=#lt;slug#gt;<br/>prints DSN"]
+    tel["telemetry<br/>no hook: GRAFANA_DASHBOARDS_DIR<br/>in pcm's containers/telemetry/local.env"]
     cmp["compare ISSUER, CLIENT_ID with the app's config<br/>(public client: no secret stored)"]
     probe --> ak & gt & tel
     ak --> cmp
