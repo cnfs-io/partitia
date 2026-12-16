@@ -1,16 +1,25 @@
 # Omakase Ruby styling for Rails
 inherit_gem: { rubocop-rails-omakase: rubocop.yml }
 
+plugins:
+  - rubocop-minitest
+
 AllCops:
   TargetRubyVersion: 4.0
+  NewCops: enable
   Exclude:
     # Auto-generated schema dumps (regenerated on every db operation; their
     # formatting is Rails', not ours).
-    - "spec/dummy/db/schema.rb"
-    - "spec/dummy/db/*_schema.rb"
+    - "test/dummy/db/schema.rb"
+    - "test/dummy/db/*_schema.rb"
 
 # Overwrite or add rules to create your own house style
 #
 # # Use `[a, [b, c]]` not `[ a, [ b, c ] ]`
 # Layout/SpaceInsideArrayLiteralBrackets:
 #   Enabled: false
+
+# A test checks one behaviour, often through several assertions (each mirrors an RSpec
+# example's expectations, support D10)
+Minitest/MultipleAssertions:
+  Enabled: false

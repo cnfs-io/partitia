@@ -99,7 +99,7 @@ span carries `tenant.subdomain` and `tenant.handle`, set at the Rack layer.
 With partitia-iam, each tenant's root principal is seeded on creation with a
 bootstrap link token; `bin/rails partitia:iam:bootstrap TENANT=<subdomain>`
 issues a fresh one for the first sign-in (partitia-iam's README). The console
-guard is still the app's to set; `spec/dummy/config/initializers/identity.rb`
+guard is still the app's to set; `test/dummy/config/initializers/identity.rb`
 in this repo is a reference for it.
 
 ## Migrations
