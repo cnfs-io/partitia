@@ -11,14 +11,17 @@ gem "propshaft"
 
 # Omakase Ruby styling [https://github.com/rails/rubocop-rails-omakase/]
 gem "rubocop-rails-omakase", require: false
+gem "rubocop-minitest", require: false
 
 group :development, :test do
   gem "factory_bot_rails"
-  gem "rspec-rails"
 end
 
-group :development do
-  gem "ruby-lsp-rspec", require: false
+group :test do
+  # Object#stub (minitest 6 ships without minitest/mock)
+  gem "minitest-mock", require: false
+  # Line coverage of the engine's code: COVERAGE=1 bin/rails test
+  gem "simplecov", require: false
 end
 <% if appwork? -%>
 

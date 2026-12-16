@@ -1,0 +1,18 @@
+require_relative "coverage"
+
+ENV["RAILS_ENV"] = "test"
+require_relative "dummy/config/environment"
+# The test database follows the schema (ARCHITECTURE §10): rails/test_help maintains it
+require "rails/test_help"
+require "minitest/mock"
+require "factory_bot_rails"
+
+# Rails.root is test/dummy: FactoryBot reads the engine's own test/factories
+FactoryBot.definition_file_paths = [ File.expand_path("factories", __dir__) ]
+FactoryBot.reload
+
+Dir[File.expand_path("support/**/*.rb", __dir__)].sort.each { |file| require file }
+
+class ActiveSupport::TestCase
+  include FactoryBot::Syntax::Methods
+end

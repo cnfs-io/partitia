@@ -22,7 +22,7 @@ class Partitia::Support::InstallGeneratorTest < ActiveSupport::TestCase
     FileUtils.cp(File.join(FIXTURES, name), at)
   end
 
-  def run_generator
+  private def run_generator
     lib = File.expand_path("../../lib", __dir__)
     script = <<~RUBY
       require "rails/generators"
@@ -30,7 +30,8 @@ class Partitia::Support::InstallGeneratorTest < ActiveSupport::TestCase
       Partitia::Support::Generators::InstallGenerator.start([], destination_root: ARGV.fetch(0))
     RUBY
     out, status = Open3.capture2e(RbConfig.ruby, "-I", lib, "-e", script, @root, stdin_data: "")
-    assert status.success?, out
+
+    assert_predicate status, :success?, out
     out
   end
 
@@ -81,7 +82,15 @@ class Partitia::Support::InstallGeneratorTest < ActiveSupport::TestCase
     end
   end
 
-  test "falls back to spec/dummy inside an engine" do
+  test "falls back to test/dummy inside an engine" do
+    install_fixture("sqlite.yml", at: File.join(@root, "test/dummy/config/database.yml"))
+
+    run_generator
+
+    assert_equal 3, File.read(File.join(@root, "test/dummy/config/database.yml")).scan(LINE).size
+  end
+
+  test "falls back to spec/dummy inside an older engine" do
     install_fixture("sqlite.yml", at: File.join(@root, "spec/dummy/config/database.yml"))
 
     run_generator

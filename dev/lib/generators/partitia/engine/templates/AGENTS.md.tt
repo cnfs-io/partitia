@@ -7,4 +7,6 @@
 - The engine contract is partitia's `ARCHITECTURE.md`; `cnfs check <%= engine_name %>` holds it to it.
 - Here: `cnfs test <%= engine_name %>`, `cnfs lint <%= engine_name %>`, `cnfs up -d <%= engine_name %> --scratch` (its dummy
   on a copy of its database), `cnfs db schema <%= engine_name %>` after a migration.
+- Tests are Minitest (`bin/rails test`, `rake test`; `COVERAGE=1` for SimpleCov): `test/test_helper.rb`,
+  FactoryBot factories in `test/factories`, the host app in `test/dummy`.
 - No `default_scope`; no JavaScript in the engine<%= appwork? ? "; screens are Phlex on partitia-ui (ADR 0008)" : "" %>.

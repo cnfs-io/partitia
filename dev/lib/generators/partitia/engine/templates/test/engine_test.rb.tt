@@ -1,0 +1,8 @@
+require "test_helper"
+
+class <%= full_module %>Test < ActiveSupport::TestCase
+  test "is a versioned engine, registered with partitia-support" do
+    assert_kind_of String, <%= full_module %>::VERSION
+    assert_includes Partitia::Support.plugins, <%= full_module %>::Engine
+  end
+end

@@ -35,15 +35,47 @@ class Partitia::Generators::EngineGeneratorTest < ActiveSupport::TestCase
       'spec.metadata["partitia.tables"] = "none"', 'spec.add_dependency "partitia-support"', 'spec.summary     = "Invoices."'
     assert_contains "billing/lib/appwork/billing/engine.rb", "isolate_namespace Appwork::Billing", "Partitia::Support.plugins << self"
     assert_contains "billing/lib/generators/appwork/billing/install/install_generator.rb", "class InstallGenerator"
-    assert_contains "billing/spec/dummy/config/database.yml", "adapter: sqlite3", "Partitia::Support.migrations_paths[:primary]"
-    assert_contains "billing/spec/dummy/Procfile.dev", "${PORT:-3000}"
-    assert_contains "billing/spec/rails_helper.rb", "maintain_test_schema!"
+    assert_contains "billing/test/dummy/config/database.yml", "adapter: sqlite3", "Partitia::Support.migrations_paths[:primary]"
+    assert_contains "billing/test/dummy/Procfile.dev", "${PORT:-3000}"
+    assert_path_exists File.join(@root, "billing/test/dummy/config/application.rb")
     assert_contains "billing/Gemfile", 'gem "partitia-support", path: "#{partitia_gems}/partitia-support"'
-    assert_path_exists File.join(@root, "billing/spec/dummy/config/application.rb")
     # What an engine of the family does not have
-    %w[.github app/views/layouts app/assets/stylesheets test].each do |gone|
+    %w[.github app/views/layouts app/assets/stylesheets].each do |gone|
       assert_not File.exist?(File.join(@root, "billing", gone)), "billing/#{gone} should not exist"
     end
+  end
+
+  test "makes a Minitest suite: test_helper with FactoryBot, SimpleCov, a first test, test/dummy" do
+    generate("billing", "--layer", "appwork")
+
+    assert_contains "billing/test/test_helper.rb", 'require "rails/test_help"', 'require "minitest/mock"',
+      "FactoryBot::Syntax::Methods", 'require_relative "coverage"'
+    assert_contains "billing/test/coverage.rb", 'cover "{app,lib}/**/*.rb"'
+    assert_contains "billing/test/appwork/billing_test.rb", "class Appwork::BillingTest < ActiveSupport::TestCase",
+      "Partitia::Support.plugins, Appwork::Billing::Engine"
+    assert_path_exists File.join(@root, "billing/test/factories/.keep")
+    %w[spec .rspec test/integration].each do |gone|
+      assert_not File.exist?(File.join(@root, "billing", gone)), "billing/#{gone} should not exist"
+    end
+  end
+
+  test "makes its tooling: rake test, SimpleCov from bin/rails, the test gems, rubocop-minitest" do
+    generate("billing", "--layer", "appwork")
+
+    assert_contains "billing/Rakefile", "Rake::TestTask.new(:test)", "task default: :test"
+    assert_contains "billing/bin/rails", %(require "bundler/setup" if File.exist?(ENV["BUNDLE_GEMFILE"])\nrequire_relative "../test/coverage"\n)
+    assert_contains "billing/Gemfile", 'gem "rubocop-minitest"', 'gem "minitest-mock"', 'gem "simplecov"', 'gem "factory_bot_rails"'
+    assert_not_includes read("billing/Gemfile"), "rspec"
+    assert_contains "billing/.rubocop.yml", "rubocop-minitest", "NewCops: enable", "test/dummy/db/schema.rb"
+    assert_contains "billing/.gitignore", "/coverage/"
+  end
+
+  test "inherits the repo's .rubocop-base.yml when it has one" do
+    File.write(File.join(@root, ".rubocop-base.yml"), "AllCops:\n  NewCops: enable\n")
+    generate("billing", "--layer", "appwork")
+
+    assert_contains "billing/.rubocop.yml", "inherit_from: ../.rubocop-base.yml"
+    assert_not_includes read("billing/.rubocop.yml"), "inherit_gem"
   end
 
   test "adds it to every CI matrix line and to dependabot's directories, in order" do
@@ -86,6 +118,7 @@ class Partitia::Generators::EngineGeneratorTest < ActiveSupport::TestCase
 
     def assert_contains(path, *snippets)
       content = read(path)
+
       snippets.each { |snippet| assert_includes content, snippet, path }
     end
 end

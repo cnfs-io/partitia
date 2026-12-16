@@ -1,0 +1,17 @@
+require "bundler/setup"
+
+APP_RAKEFILE = File.expand_path("test/dummy/Rakefile", __dir__)
+load "rails/tasks/engine.rake"
+
+require "bundler/gem_tasks"
+require "rake/testtask"
+
+# rake test: the suite, as bin/rails test runs it
+Rake::TestTask.new(:test) do |t|
+  t.libs << "test"
+  t.pattern = "test/**/*_test.rb"
+  # As bin/rails test: no -w, which floods the run with the gems' own warnings
+  t.warning = false
+end
+
+task default: :test
