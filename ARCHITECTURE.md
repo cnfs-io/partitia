@@ -123,7 +123,8 @@ An engine meets every rule, or the exception is written here with its reason.
 - Migrations reach the app in place (`migrations_paths: <%= Partitia::Support.migrations_paths_yaml(:scope) %>`
   in `database.yml`, which raises on an unknown scope), not by copying (Q3). At boot support
   checks that every database reading a scope's migrations reads all of them (it fails the boot in
-  development and test, and logs in production). A released migration never changes: CI
+  development and test, and logs in production, or while `PARTITIA_SUPPORT_INSTALLING` is set:
+  an app being made, whose installers boot it). A released migration never changes: CI
   compares `db/*migrate/*.rb` with the last tag (`main` before the first). The generator wires **every environment** (development, test, production), and
   every plane the engine has (a global plane is registered by the engine, never by a line in
   the app).

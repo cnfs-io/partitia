@@ -86,6 +86,13 @@ class Partitia::Support::EngineAppTest < ActiveSupport::TestCase
     refute_match(/cache/, seen[:message]) # a database of its own folders is not checked
   end
 
+  test "logs it instead while the app is being made (PARTITIA_SUPPORT_INSTALLING: its installers boot it)" do
+    seen, out = boot("none", vars: { "PARTITIA_SUPPORT_INSTALLING" => "1" })
+
+    assert seen[:frozen]
+    assert_match(/database.yml misses engine migrations/, out)
+  end
+
   test "logs it in production instead" do
     seen, out = boot("none", env: "production")
 

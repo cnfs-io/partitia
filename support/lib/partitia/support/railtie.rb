@@ -78,7 +78,9 @@ module Partitia
 
       class << self
         # Partitia::Support.migrations_paths_problems over the app's database configs for
-        # this environment: raises in development and test, logs in production.
+        # this environment: raises in development and test, logs in production. While an app is
+        # being made (PARTITIA_SUPPORT_INSTALLING set: cnfs new's template, until the installers
+        # have wired database.yml) it logs too: the installers boot the app they wire.
         def check_migrations_paths(app)
           return unless defined?(::ActiveRecord::Railtie) && app.paths["config/database"].existent.any?
 
@@ -90,10 +92,12 @@ module Partitia
           return if problems.empty?
 
           message = "database.yml misses engine migrations (Partitia::Support.migrations_paths_yaml):\n  #{problems.join("\n  ")}"
-          raise Partitia::Support::MigrationsPathsIncomplete, message unless ::Rails.env.production?
+          raise Partitia::Support::MigrationsPathsIncomplete, message unless ::Rails.env.production? || installing?
 
           ::Rails.logger.error(message)
         end
+
+        def installing? = !ENV["PARTITIA_SUPPORT_INSTALLING"].to_s.strip.empty?
 
         # Mix Logging + Instrumentable into every plugin's ApplicationRecord and
         # the host's top-level ApplicationRecord. Every model — gem or host — then

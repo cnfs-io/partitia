@@ -322,7 +322,9 @@ and prints what to add.
 make Rails fall back to `db/migrate` and drop every engine's migrations). After boot,
 support checks that each database reading a scope's migrations reads all of them, and that a
 database named after a scope that sets none has nothing an engine adds: development and test
-fail to boot, production logs it.
+fail to boot, production logs it. While an app is being made, `PARTITIA_SUPPORT_INSTALLING`
+set (cnfs new's template sets it until the installers have wired `database.yml`) logs it too:
+the installers boot the app they wire.
 
 By default there is one scope, `:primary`, each engine's `paths["db/migrate"]`. An engine
 whose topology needs others declares them in its engine class; partitia-tenanted declares a
