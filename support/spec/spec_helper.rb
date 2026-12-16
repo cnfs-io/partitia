@@ -20,7 +20,6 @@ RSpec.configure do |config|
   # every example so ordering never leaks configuration between specs.
   config.before do
     Partitia::Support::Logging.reset!
-    Partitia::Support.reset_storage!
     OtelSpanCapture.reset!
   end
 end
