@@ -1,5 +1,13 @@
 en:
   partitia_ui:
+    delete: "Delete"
+    filter: "Filter"
+    form:
+      save: "Save"
+      cancel: "Cancel"
+      errors:
+        one: "1 thing to fix"
+        other: "%{count} things to fix"
     navigation:
       tenants: "Tenants"
     list:

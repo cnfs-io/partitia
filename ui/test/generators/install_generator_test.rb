@@ -74,7 +74,7 @@ class Partitia::Ui::Generators::InstallGeneratorTest < ActiveSupport::TestCase
     run_generator
     run_generator
 
-    assert_equal [ %w[Alert Badge Card DataTable Form Input Link NativeSelect Table Typography] ], generated
+    assert_equal [ %w[Alert Badge Card DataTable Form Input Link NativeSelect Table Textarea Typography] ], generated
   end
 
   test "writes partitia-ui's Stimulus controllers into an app with Stimulus, and keeps the app's copy" do

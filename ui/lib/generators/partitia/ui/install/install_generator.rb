@@ -43,8 +43,8 @@ module Partitia
 
         # What partitia-ui's screens and shell render (RubyUI's names, for ruby_ui:component).
         # DataTable brings its own (Checkbox, DropdownMenu, Pagination) and its controllers;
-        # Form brings ruby-ui--form-field, which Input and NativeSelect wire to.
-        RUBY_UI_COMPONENTS = %w[Alert Badge Button Card DataTable Form Input Link NativeSelect Table Typography].freeze
+        # Form brings ruby-ui--form-field, which Input, NativeSelect and Textarea wire to.
+        RUBY_UI_COMPONENTS = %w[Alert Badge Button Card DataTable Form Input Link NativeSelect Table Textarea Typography].freeze
 
         # partitia-ui's own Stimulus controllers: templates/javascript/<file> ->
         # app/javascript/controllers/partitia_ui/<file> (identifier partitia-ui--<name>)
