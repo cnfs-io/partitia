@@ -101,6 +101,18 @@ minute by default, overridden in `config/partitia_rate_limits.yml`
 (`limits: { sign_in: { to:, within: } }`). Past it they answer the 429 system page
 `partitia/support/rate_limited`.
 
+One sign-in is two requests, so the default lets one IP sign in about 10 times a
+minute. Users behind one shared IP (a school's NAT, an office) reach that at once:
+an app for them raises the limit. The IdP guards passwords; this limit only has to
+stop floods.
+
+```yaml
+# config/partitia_rate_limits.yml: a school building's class signing in at 8:00
+production:
+  limits:
+    sign_in: { to: 300, within: 60 }
+```
+
 ## With partitia-iam
 
 The generated initializer wires `identity_resolver` to
