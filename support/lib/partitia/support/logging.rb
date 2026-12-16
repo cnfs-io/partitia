@@ -133,7 +133,55 @@ module Partitia
           LEVELS.index(level) >= LEVELS.index(Partitia::Support::Logging.level_for(@tag))
         end
 
+        # Logger#add (and #log): the severity as an Integer (Logger::INFO) or a name, the
+        # message, or the progname when there is none, or the block. Tagged and filtered like
+        # the level methods; UNKNOWN always passes.
+        def add(severity, message = nil, progname = nil, &block)
+          level = SEVERITIES[severity] || severity.to_s.downcase.to_sym
+          return true if LEVELS.include?(level) && !enabled?(level)
+
+          message = block ? block.call : progname if message.nil?
+          result = Partitia::Support::Logging.backend.add(severity_of(level), "[#{@tag}] #{message}")
+          bridge_span(message, level) if Partitia::Support::Logging.bridge_to_spans
+          result
+        end
+        alias log add
+
+        # The Logger level this tag emits at: the stricter of the tag's floor and the
+        # backend's own level. Setting it sets the tag's floor (Logging.levels), never the
+        # shared backend's.
+        def level
+          own = ::Logger::Severity.const_get(Partitia::Support::Logging.level_for(@tag).to_s.upcase)
+          backend = Partitia::Support::Logging.backend
+          backend.respond_to?(:level) ? [ own, backend.level ].max : own
+        end
+
+        def level=(value)
+          level = SEVERITIES[value] || value.to_s.downcase.to_sym
+          raise ArgumentError, "invalid log level: #{value.inspect}" unless LEVELS.include?(level)
+
+          Partitia::Support::Logging.levels[@tag] = level
+        end
+
+        # Everything else a Logger answers (silence, tagged, formatter, <<, progname,
+        # broadcast_to, ...) is the backend's: callers that take `logger` for a Logger work.
+        def method_missing(name, ...)
+          backend = Partitia::Support::Logging.backend
+          return super unless backend.respond_to?(name)
+
+          backend.public_send(name, ...)
+        end
+
+        def respond_to_missing?(name, include_private = false)
+          Partitia::Support::Logging.backend.respond_to?(name) || super
+        end
+
+        SEVERITIES = { ::Logger::DEBUG => :debug, ::Logger::INFO => :info, ::Logger::WARN => :warn,
+                       ::Logger::ERROR => :error, ::Logger::FATAL => :fatal, ::Logger::UNKNOWN => :unknown }.freeze
+
         private
+
+        def severity_of(level) = SEVERITIES.key(level) || ::Logger::UNKNOWN
 
         # Attach this line to the currently-active span as a span event, if any.
         # Reaches OpenTelemetry ONLY through a runtime `defined?` probe so

@@ -80,6 +80,12 @@ end
 (`logger.debug { ... }`) for anything expensive — the block is skipped entirely
 when the tag's level is disabled.
 
+The tagged logger answers as a Logger, so code that takes `logger` for one (Rails'
+own, a gem's) works on every model and controller: `add`/`log` are tagged and
+filtered like the level methods, `level` is the stricter of the tag's floor and the
+backend's (`level =` sets the tag's floor, never the shared backend's), and the rest
+(`silence`, `tagged`, `formatter`, `<<`, ...) goes to the backend.
+
 ### Configuring it (host app)
 
 Set the backend and per-tag levels once, in an initializer:
