@@ -89,8 +89,8 @@ class Partitia::Tenanted::Generators::InstallGeneratorTest < ActiveSupport::Test
 
     raw = @app.join("config/database.yml").read
 
-    assert_includes raw, "<%= Partitia::Support.migrations_paths[:global] %>"
-    assert_includes raw, "<%= Partitia::Support.migrations_paths[:tenant] %>"
+    assert_includes raw, "<%= Partitia::Support.migrations_paths_yaml(:global) %>"
+    assert_includes raw, "<%= Partitia::Support.migrations_paths_yaml(:tenant) %>"
 
     config = database_config
     %w[development test production].each do |env|
@@ -210,7 +210,7 @@ class Partitia::Tenanted::Generators::InstallGeneratorTest < ActiveSupport::Test
 
     assert_includes output, "development, test, production"
     assert_includes output, "tenanted: true"
-    assert_includes output, "<%= Partitia::Support.migrations_paths[:global] %>"
+    assert_includes output, "<%= Partitia::Support.migrations_paths_yaml(:global) %>"
   end
 
   test "treats a file wired for development only as customized" do

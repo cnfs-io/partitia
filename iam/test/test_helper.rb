@@ -15,7 +15,7 @@ require "rails/test_help"
 require "minitest/mock"
 require "factory_bot_rails"
 
-FactoryBot.definition_file_paths = [ File.expand_path("factories", __dir__) ]
+FactoryBot.definition_file_paths = Partitia::Support.factory_paths(Partitia::Iam::Engine)
 FactoryBot.reload
 
 Dir[File.join(__dir__, "support", "**", "*.rb")].each { |f| require f }

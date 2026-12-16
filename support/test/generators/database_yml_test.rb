@@ -77,10 +77,10 @@ class Partitia::Support::Generators::DatabaseYmlTest < ActiveSupport::TestCase
       development:
         global:
           database: storage/development.sqlite3
-          migrations_paths: <%= Partitia::Support.migrations_paths[:global] %>
+          migrations_paths: <%= Partitia::Support.migrations_paths_yaml(:global) %>
         tenant:
           database: storage/development/%{tenant}.sqlite3
-          migrations_paths: <%= Partitia::Support.migrations_paths[:tenant] %>
+          migrations_paths: <%= Partitia::Support.migrations_paths_yaml(:tenant) %>
           tenanted: true
     YAML
     assert_equal :present, point_for(content, "development").status

@@ -8,7 +8,7 @@ require "minitest/mock"
 require "factory_bot_rails"
 
 # Rails.root is test/dummy: FactoryBot reads the engine's own test/factories
-FactoryBot.definition_file_paths = [ File.expand_path("factories", __dir__) ]
+FactoryBot.definition_file_paths = Partitia::Support.factory_paths(<%= full_module %>::Engine)
 FactoryBot.reload
 
 Dir[File.expand_path("support/**/*.rb", __dir__)].sort.each { |file| require file }

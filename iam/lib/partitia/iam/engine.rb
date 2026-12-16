@@ -5,17 +5,15 @@ module Partitia
     class Engine < ::Rails::Engine
       isolate_namespace Partitia::Iam
 
-      # Register with partitia-support so this engine's db/migrate joins the shared
-      # migration-path registry the app's database.yml reads: the scope that
-      # collects db/migrate, Partitia::Support.migrations_paths[:primary] in a single
-      # app and [:tenant] in a multi-tenant one (partitia-tenanted registers the
-      # scopes). Migrations are consumed via the registry, never copied. See ADR
-      # 0003 / plan 001 §2.3.
+      # The engine contract (partitia-support): this engine's paths["db/migrate"] joins the
+      # migrations the app's database.yml reads, Partitia::Support.migrations_paths_yaml(:primary)
+      # in a single app and (:tenant) in a multi-tenant one (partitia-tenanted declares the
+      # scopes). Migrations are consumed in place, never copied. See ADR 0003 / plan 001 §2.3.
       #
       # Headless (ADR 0008): no layout, views or front-end gems. iam has no
       # controllers of its own; Partitia::Iam::Authenticatable is mixed into the
       # host's controllers, which render in the host's layout.
-      Partitia::Support.plugins << self
+      include Partitia::Support::Engine
 
       # Production refuses the public HMAC literal and, single-tenant, an unpinned
       # account handle. After the app's initializers, which is where a pin is set.

@@ -11,12 +11,15 @@ module Partitia
       #
       # For each of development, test and production it injects
       #
-      #   migrations_paths: <%= Partitia::Support.migrations_paths[:primary] %>
+      #   migrations_paths: <%= Partitia::Support.migrations_paths_yaml(:primary) %>
       #
       # into the primary database (the flat environment block, or its `primary:`
       # in a multi-database block), right after its `database:` line. The value is
       # ERB evaluated when Rails loads database.yml, so the paths track whatever
       # engines are registered at boot.
+      #
+      # A database.yml on the old form (`Partitia::Support.migrations_paths[:scope]`, nil on an
+      # unknown scope) is moved to migrations_paths_yaml(:scope), which raises instead.
       #
       # Idempotent: an environment already wired is left alone. Where it cannot
       # tell where the line goes, it changes nothing there and says what to add.
@@ -40,6 +43,7 @@ module Partitia
             return
           end
 
+          upgrade_old_form(path)
           content = File.read(path)
           points = DatabaseYml.new(content).points(ENVIRONMENTS)
           points.each { |point| report(point) }
@@ -56,6 +60,12 @@ module Partitia
         end
 
         private
+
+        def upgrade_old_form(path)
+          return unless File.read(path).match?(DatabaseYml::OLD_FORM)
+
+          gsub_file path, DatabaseYml::OLD_FORM, 'Partitia::Support.migrations_paths_yaml(:\\1)'
+        end
 
         def database_yml_path
           root = Pathname.new(destination_root)

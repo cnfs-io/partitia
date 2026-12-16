@@ -1,0 +1,8 @@
+development:
+  adapter: sqlite3
+  database: ":memory:"
+  migrations_paths: <%= Partitia::Support.migrations_paths_yaml(:primary) %>
+production:
+  adapter: sqlite3
+  database: ":memory:"
+  migrations_paths: <%= Partitia::Support.migrations_paths_yaml(:primary) %>

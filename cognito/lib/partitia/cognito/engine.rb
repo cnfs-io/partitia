@@ -10,10 +10,10 @@ module Partitia
     class Engine < ::Rails::Engine
       isolate_namespace Partitia::Cognito
 
-      # Every engine registers (ARCHITECTURE §3, Q6). The broker has no tables or
-      # Tailwind-scanned views today; registering keeps it in the registry walk
+      # Every engine keeps the contract (ARCHITECTURE §3, Q6). The broker has no tables or
+      # Tailwind-scanned views today; including it keeps it among support's engines
       # so anything it adds later reaches the host with no extra wiring.
-      Partitia::Support.plugins << self
+      include Partitia::Support::Engine
 
       # Production fails at boot, not at the first sign-in, when issuer or
       # client_id is missing: loading the config runs its `required` check. Not

@@ -33,9 +33,9 @@ class Partitia::Generators::EngineGeneratorTest < ActiveSupport::TestCase
     assert_contains "billing/appwork-billing.gemspec",
       'spec.name        = "appwork-billing"', 'spec.metadata["partitia.tenancy"] = "single"',
       'spec.metadata["partitia.tables"] = "none"', 'spec.add_dependency "partitia-support"', 'spec.summary     = "Invoices."'
-    assert_contains "billing/lib/appwork/billing/engine.rb", "isolate_namespace Appwork::Billing", "Partitia::Support.plugins << self"
+    assert_contains "billing/lib/appwork/billing/engine.rb", "isolate_namespace Appwork::Billing", "include Partitia::Support::Engine"
     assert_contains "billing/lib/generators/appwork/billing/install/install_generator.rb", "class InstallGenerator"
-    assert_contains "billing/test/dummy/config/database.yml", "adapter: sqlite3", "Partitia::Support.migrations_paths[:primary]"
+    assert_contains "billing/test/dummy/config/database.yml", "adapter: sqlite3", "Partitia::Support.migrations_paths_yaml(:primary)"
     assert_contains "billing/test/dummy/Procfile.dev", "${PORT:-3000}"
     assert_path_exists File.join(@root, "billing/test/dummy/config/application.rb")
     assert_contains "billing/Gemfile", 'gem "partitia-support", path: "#{partitia_gems}/partitia-support"'
@@ -52,7 +52,7 @@ class Partitia::Generators::EngineGeneratorTest < ActiveSupport::TestCase
       "FactoryBot::Syntax::Methods", 'require_relative "coverage"'
     assert_contains "billing/test/coverage.rb", 'cover "{app,lib}/**/*.rb"'
     assert_contains "billing/test/appwork/billing_test.rb", "class Appwork::BillingTest < ActiveSupport::TestCase",
-      "Partitia::Support.plugins, Appwork::Billing::Engine"
+      "Partitia::Support.engines, Appwork::Billing::Engine"
     assert_path_exists File.join(@root, "billing/test/factories/.keep")
     %w[spec .rspec test/integration].each do |gone|
       assert_not File.exist?(File.join(@root, "billing", gone)), "billing/#{gone} should not exist"

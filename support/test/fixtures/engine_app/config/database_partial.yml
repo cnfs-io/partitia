@@ -1,0 +1,9 @@
+development:
+  primary:
+    adapter: sqlite3
+    database: ":memory:"
+    migrations_paths: [ "db/migrate", "engines/alpha/db/migrate" ]
+  cache:
+    adapter: sqlite3
+    database: ":memory:"
+    migrations_paths: db/cache_migrate

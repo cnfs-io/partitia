@@ -43,8 +43,8 @@ The generator:
 
 - writes `config/database.yml` with a `global` database and a `tenant` database
   (`tenanted: true`) in **every environment**, each taking its migrations from
-  the registry (`<%= Partitia::Support.migrations_paths[:global] %>`,
-  `[:tenant]`). It does this only when the file is missing or is still the stock
+  the engines (`<%= Partitia::Support.migrations_paths_yaml(:global) %>`,
+  `(:tenant)`). It does this only when the file is missing or is still the stock
   file `rails new` wrote (production's Solid cache/queue/cable databases are
   kept). A file that already has the layout is left alone. A customized file
   without it stops the generator before anything is changed, with the layout to
@@ -61,7 +61,7 @@ The generator:
 Every step is guarded: a second run changes nothing and asks nothing.
 
 The `:tenant` (`db/migrate`) and `:global` (`db/global_migrate`) migration scopes
-are registered by the engine (`Partitia::Support.register_migration_scopes`); the app
+are declared by the engine (`migration_scopes`, partitia-support's engine contract); the app
 adds nothing for them. Every tenant database, the platform's included, gets every
 `:tenant` migration (host tables too); only `with_platform`'s scope guard keeps code
 to the `partitia_iam_` tables there.
@@ -104,16 +104,15 @@ in this repo is a reference for it.
 
 ## Migrations
 
-Migrations are read in place from the app and every registered engine through
+Migrations are read in place from the app and every engine (each one's Rails `paths`) through
 `Partitia::Support.migrations_paths`; nothing is copied. Tenant-plane tables
 live in `db/migrate`, global-plane tables in `db/global_migrate`. Tenant
 databases are migrated when provisioned; `bin/rails db:migrate:tenant` (from
 activerecord-tenanted) migrates existing ones, `bin/rails db:migrate` the global
 database.
 
-`partitia:tenanted:install:global_migrations` copies every engine's global
-migrations into `db/global_migrate`, for an app that hardcodes
-`migrations_paths` instead.
+Released migrations never change (CI compares them with the last tag). At boot,
+partitia-support checks that each database reading a scope's migrations reads all of them.
 
 ### Migration status
 

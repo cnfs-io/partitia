@@ -8,8 +8,8 @@ module Partitia
     # An engine of the family, in the repo you are in (cnfs new engine <name> --layer <layer>):
     #
     #   <name>/<layer>-<name>.gemspec    the catalog metadata (ARCHITECTURE §9), partitia-support
-    #   lib/<layer>/<name>/engine.rb     registered with partitia-support (its migrations reach a
-    #                                    host through the registry), isolate_namespace
+    #   lib/<layer>/<name>/engine.rb     include Partitia::Support::Engine (its migrations reach a
+    #                                    host in place), isolate_namespace
     #   lib/generators/<layer>/<name>/install   the installer skeleton (§5)
     #   test/dummy                       a host app on SQLite, its database.yml reading the
     #                                    registry, Procfile.dev on $PORT

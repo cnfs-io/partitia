@@ -1,8 +1,9 @@
 require "test_helper"
 
 class Partitia::Ui::EngineTest < ActiveSupport::TestCase
-  test "registers with partitia-support (ARCHITECTURE §3, Q6)" do
-    assert_includes Partitia::Support.plugins, Partitia::Ui::Engine
+  test "keeps the engine contract (ARCHITECTURE §3, Q6)" do
+    assert_includes Partitia::Ui::Engine, Partitia::Support::Engine
+    assert_includes Partitia::Support.engines, Partitia::Ui::Engine
   end
 
   test "gives the host's Tailwind its sources through tailwindcss-rails' engines support" do

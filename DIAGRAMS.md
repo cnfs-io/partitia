@@ -181,20 +181,22 @@ flowchart LR
 
 ### How migrations reach each database
 
-Nothing is copied into the app. Each engine adds itself to `Partitia::Support.plugins`. At boot,
-support's railtie walks the host (`Rails` first) and then every plugin. For each scope in
-`migrations_paths_for` it collects the absolute folder that exists. `database.yml` reads the result
-through ERB when Rails loads it.
+Nothing is copied into the app. Each engine includes `Partitia::Support::Engine`. Support walks
+the host (`Rails` first) and then every engine that includes it. For each scope in
+`migration_scopes` it reads that Rails `paths` key of each, keeping the absolute folders that
+exist. `database.yml` reads the result through ERB (`migrations_paths_yaml`, which raises on an
+unknown scope) when Rails loads it; after boot, support checks each database reads all of its
+scope's folders.
 
 ```mermaid
 flowchart LR
-  subgraph scopes["migrations_paths_for"]
+  subgraph scopes["migration_scopes"]
     sp["support's default<br/>primary: db/migrate"]
-    tp["tenanted: register_migration_scopes<br/>tenant: db/migrate<br/>global: db/global_migrate"]
+    tp["tenanted's engine: migration_scopes<br/>tenant: db/migrate<br/>global: db/global_migrate"]
     sp -. "multi app: replaced" .-> tp
   end
 
-  subgraph walk["support railtie initializer"]
+  subgraph walk["each engine's Rails paths"]
     host["Rails (the host) first:<br/>db/migrate, db/global_migrate if present"]
     iam["partitia-iam<br/>db/migrate (4 tables)"]
     ten["partitia-tenanted<br/>db/global_migrate (tenants)"]
@@ -207,8 +209,8 @@ flowchart LR
   host & iam & ten & cog --> reg
 
   subgraph yml["config/database.yml (ERB)"]
-    y1["single, written by support:install<br/>primary: migrations_paths: #lt;%= ...[:primary] %#gt;"]
-    y2["multi, written by tenanted:install (stock file only)<br/>global: ...[:global]<br/>tenant: ...[:tenant], tenanted: true"]
+    y1["single, written by support:install<br/>primary: migrations_paths: #lt;%= ...yaml(:primary) %#gt;"]
+    y2["multi, written by tenanted:install (stock file only)<br/>global: ...yaml(:global)<br/>tenant: ...yaml(:tenant), tenanted: true"]
   end
 
   reg --> y1 & y2
@@ -218,15 +220,14 @@ flowchart LR
 ```
 
 Who writes what:
-- support's installer injects the `[:primary]` line into each environment's primary database.
+- support's installer injects the `(:primary)` line into each environment's primary database.
   It leaves an environment that already reads the registry for any scope alone.
 - tenanted's installer replaces a stock `database.yml` and stops on a customized one. That is
   why it runs first.
 - iam's installer only checks that the file reads the registry.
 
-tenanted declares its scopes with `Partitia::Support.register_migration_scopes`. The first
-registration replaces the default; one made after support's initializer walked the plugins
-makes it walk them again, so the result doesn't depend on load order.
+tenanted declares its scopes in its engine class (`migration_scopes`); they replace the default.
+Support reads them when the paths are asked for, so load order doesn't matter.
 
 ## 4. Provisioning a tenant
 

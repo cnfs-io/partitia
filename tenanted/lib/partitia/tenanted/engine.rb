@@ -3,26 +3,26 @@ require "partitia/support"
 module Partitia
   module Tenanted
     class Engine < ::Rails::Engine
+      include Partitia::Support::Engine
+
       # The migration scopes a multi-tenant app's databases read, in place of
-      # partitia-support's default ({ primary: "db/migrate" }):
+      # partitia-support's default ({ primary: "db/migrate" }), each a Rails paths key of
+      # every engine (and the app):
       #   :tenant -> db/migrate         (every tenant database, the platform's included)
       #   :global -> db/global_migrate  (the shared Tenant registry)
-      # An explicit registration: support collects the paths again if this runs
-      # after its railtie did, so it does not depend on load order.
-      Partitia::Support.register_migration_scopes(tenant: "db/migrate", global: "db/global_migrate")
+      paths.add "db/global_migrate"
+      migration_scopes tenant: "db/migrate", global: "db/global_migrate"
 
-      Partitia::Support.plugins << self
-
-      # Ensure each registered gem's models that are not explicit subclasses of GlobalRecord
+      # Ensure each engine's models that are not explicit subclasses of GlobalRecord
       # are subtenant classes. to_prepare, not after_initialize: a code reload in
       # development gives the engines fresh ApplicationRecord classes, which would
       # otherwise lose the wiring and query the global database (cognito's callback
       # then fails on partitia_iam_identity_links).
       config.to_prepare do
-        Partitia::Support.plugins.each do |plugin|
-          next unless defined?(plugin.module_parent::ApplicationRecord)
+        Partitia::Support.engines.each do |engine|
+          next unless defined?(engine.module_parent::ApplicationRecord)
 
-          ar = plugin.module_parent::ApplicationRecord
+          ar = engine.module_parent::ApplicationRecord
           ar.subtenant_of("ApplicationRecord") if ar.respond_to?(:subtenant_of)
         end
       end

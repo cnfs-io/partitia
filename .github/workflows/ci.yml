@@ -9,6 +9,24 @@ env:
   RUBY_VERSION: ruby-4.0.10
 
 jobs:
+  # A released migration never changes (ARCHITECTURE §5): each db/*migrate/*.rb of the last
+  # tag (main before there is one) must be as it was
+  migrations:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ env.RUBY_VERSION }}
+
+      - name: Released migrations are unchanged
+        run: ruby -I support/lib -r partitia/support/released_migrations -e 'exit Partitia::Support::ReleasedMigrations.check'
+
   lint:
     runs-on: ubuntu-latest
     strategy:

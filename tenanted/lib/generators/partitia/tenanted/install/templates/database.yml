@@ -5,7 +5,7 @@
 #   tenant : TENANTED. One SQLite file per tenant (storage/<env>/%{tenant}.sqlite3),
 #            including the reserved platform database (storage/<env>/platform.sqlite3).
 #
-# Migrations come from the registry: Partitia::Support.migrations_paths[<scope>]
+# Migrations come from the registry: Partitia::Support.migrations_paths_yaml(<scope>)
 # is this app's own folder (db/global_migrate, db/migrate) plus the same folder
 # of every partitia engine, collected at boot. Nothing is copied into the app.
 #
@@ -21,11 +21,11 @@ development:
   global:
     <<: *default
     database: storage/development.sqlite3
-    migrations_paths: <%%= Partitia::Support.migrations_paths[:global] %>
+    migrations_paths: <%%= Partitia::Support.migrations_paths_yaml(:global) %>
   tenant:
     <<: *default
     database: storage/development/%{tenant}.sqlite3
-    migrations_paths: <%%= Partitia::Support.migrations_paths[:tenant] %>
+    migrations_paths: <%%= Partitia::Support.migrations_paths_yaml(:tenant) %>
     tenanted: true
 
 # Warning: The databases defined as "test" will be erased and
@@ -35,11 +35,11 @@ test:
   global:
     <<: *default
     database: storage/test.sqlite3
-    migrations_paths: <%%= Partitia::Support.migrations_paths[:global] %>
+    migrations_paths: <%%= Partitia::Support.migrations_paths_yaml(:global) %>
   tenant:
     <<: *default
     database: storage/test/%{tenant}.sqlite3
-    migrations_paths: <%%= Partitia::Support.migrations_paths[:tenant] %>
+    migrations_paths: <%%= Partitia::Support.migrations_paths_yaml(:tenant) %>
     tenanted: true
 
 # SQLite writes to the local filesystem: storage/ must be a persistent volume.
@@ -47,11 +47,11 @@ production:
   global:
     <<: *default
     database: storage/production.sqlite3
-    migrations_paths: <%%= Partitia::Support.migrations_paths[:global] %>
+    migrations_paths: <%%= Partitia::Support.migrations_paths_yaml(:global) %>
   tenant:
     <<: *default
     database: storage/production/%{tenant}.sqlite3
-    migrations_paths: <%%= Partitia::Support.migrations_paths[:tenant] %>
+    migrations_paths: <%%= Partitia::Support.migrations_paths_yaml(:tenant) %>
     tenanted: true
 <% solid_databases.each do |name| -%>
   <%= name %>:

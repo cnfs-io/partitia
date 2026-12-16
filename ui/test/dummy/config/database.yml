@@ -8,31 +8,31 @@ development:
   global:
     <<: *default
     database: storage/development.sqlite3
-    migrations_paths: <%= Partitia::Support.migrations_paths[:global] %>
+    migrations_paths: <%= Partitia::Support.migrations_paths_yaml(:global) %>
   tenant:
     <<: *default
     database: storage/development/%{tenant}.sqlite3
-    migrations_paths: <%= Partitia::Support.migrations_paths[:tenant] %>
+    migrations_paths: <%= Partitia::Support.migrations_paths_yaml(:tenant) %>
     tenanted: true
 
 test:
   global:
     <<: *default
     database: storage/test.sqlite3
-    migrations_paths: <%= Partitia::Support.migrations_paths[:global] %>
+    migrations_paths: <%= Partitia::Support.migrations_paths_yaml(:global) %>
   tenant:
     <<: *default
     database: storage/test/%{tenant}.sqlite3
-    migrations_paths: <%= Partitia::Support.migrations_paths[:tenant] %>
+    migrations_paths: <%= Partitia::Support.migrations_paths_yaml(:tenant) %>
     tenanted: true
 
 production:
   global:
     <<: *default
     database: storage/production.sqlite3
-    migrations_paths: <%= Partitia::Support.migrations_paths[:global] %>
+    migrations_paths: <%= Partitia::Support.migrations_paths_yaml(:global) %>
   tenant:
     <<: *default
     database: storage/production/%{tenant}.sqlite3
-    migrations_paths: <%= Partitia::Support.migrations_paths[:tenant] %>
+    migrations_paths: <%= Partitia::Support.migrations_paths_yaml(:tenant) %>
     tenanted: true

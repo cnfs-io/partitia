@@ -1,12 +1,17 @@
 module Partitia
   module Support
     class Railtie < ::Rails::Railtie
-      initializer :set_migrations_paths do
-        Partitia::Support.collect_migrations_paths!
+      initializer :set_source_paths do
+        Partitia::Support.each_engine { |engine| Partitia::Support.set_source_paths_from(engine) }
       end
 
-      initializer :set_source_paths do
-        Partitia::Support.each_plugin { |plugin| Partitia::Support.set_source_paths_from(plugin) }
+      # The engine contract (Partitia::Support::Engine) closes once the app has initialized:
+      # first every database that reads the engines' migrations is checked to read all of
+      # them (a missing folder fails the boot in development and test, and is logged in
+      # production), then the engines, families and migration paths are frozen.
+      config.after_initialize do |app|
+        Partitia::Support::Railtie.check_migrations_paths(app)
+        Partitia::Support.freeze!
       end
 
       # Production: say at boot when rate limits (partitia_rate_limit) can't hold
@@ -53,14 +58,32 @@ module Partitia
       #
       # Mirrors the plugin walk partitia-tenanted uses for subtenant_of
       # (partitia/tenanted/engine.rb), extended to also reach the host's top-level
-      # ApplicationRecord/ApplicationController — the host is not in
-      # Partitia::Support.plugins (that set is engines only), so it is injected by name.
+      # ApplicationRecord/ApplicationController — the host is not one of
+      # Partitia::Support.engines, so it is injected by name.
       config.to_prepare do
         Partitia::Support::Railtie.inject_model_functionality
         Partitia::Support::Railtie.inject_controller_logging
       end
 
       class << self
+        # Partitia::Support.migrations_paths_problems over the app's database configs for
+        # this environment: raises in development and test, logs in production.
+        def check_migrations_paths(app)
+          return unless defined?(::ActiveRecord::Railtie) && app.paths["config/database"].existent.any?
+
+          # Read from database.yml without loading ActiveRecord::Base
+          require "active_record/database_configurations"
+          configs = ::ActiveRecord::DatabaseConfigurations.new(app.config.database_configuration)
+                                                         .configs_for(env_name: ::Rails.env, include_hidden: true)
+          problems = Partitia::Support.migrations_paths_problems(configs, root: app.root)
+          return if problems.empty?
+
+          message = "database.yml misses engine migrations (Partitia::Support.migrations_paths_yaml):\n  #{problems.join("\n  ")}"
+          raise Partitia::Support::MigrationsPathsIncomplete, message unless ::Rails.env.production?
+
+          ::Rails.logger.error(message)
+        end
+
         # Mix Logging + Instrumentable into every plugin's ApplicationRecord and
         # the host's top-level ApplicationRecord. Every model — gem or host — then
         # has `logger` + `instrument` with no per-model include. (These two direct
@@ -104,7 +127,7 @@ module Partitia
         # top level (the host). `defined?` on the fully-qualified path avoids
         # force-autoloading a constant that isn't ready.
         def base_classes(const_name)
-          namespaces = Partitia::Support.plugins.map(&:module_parent)
+          namespaces = Partitia::Support.engines.map(&:module_parent)
           namespaces << Object # top-level host constants (::ApplicationRecord etc.)
 
           namespaces.filter_map do |ns|

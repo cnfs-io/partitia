@@ -20,7 +20,9 @@ module Partitia
       #
       # Pure Ruby (no Rails), so it is unit-tested in the Rails-free suite.
       class DatabaseYml
-        LINE = "migrations_paths: <%= Partitia::Support.migrations_paths[:primary] %>".freeze
+        LINE = "migrations_paths: <%= Partitia::Support.migrations_paths_yaml(:primary) %>".freeze
+        # The form before migrations_paths_yaml (the install generator moves it to that)
+        OLD_FORM = /Partitia::Support\.migrations_paths\[:(\w+)\]/
 
         # status: :inject (line_index, indent set), :present, or :manual (message set)
         Point = Struct.new(:env, :status, :line_index, :indent, :message, keyword_init: true)
@@ -101,7 +103,7 @@ module Partitia
         end
 
         def registry?(start, stop)
-          (start...stop).any? { |i| content?(lines[i]) && lines[i].include?("Partitia::Support.migrations_paths[") }
+          (start...stop).any? { |i| content?(lines[i]) && lines[i].include?("Partitia::Support.migrations_paths_yaml(") }
         end
 
         def content?(line) = !line.strip.empty? && !line.lstrip.start_with?("#")

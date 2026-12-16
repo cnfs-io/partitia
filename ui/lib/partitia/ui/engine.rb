@@ -10,8 +10,8 @@ module Partitia
     class Engine < ::Rails::Engine
       isolate_namespace Partitia::Ui
 
-      # Register with partitia-support (ARCHITECTURE §3, Q6).
-      Partitia::Support.plugins << self
+      # The engine contract (ARCHITECTURE §3, Q6).
+      include Partitia::Support::Engine
 
       # Screens are Phlex classes under app/views/partitia/ui, namespace
       # Partitia::Ui::Views (Rails autoloads app/views of no engine). Components

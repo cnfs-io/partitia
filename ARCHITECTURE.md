@@ -57,16 +57,21 @@ An engine meets every rule, or the exception is written here with its reason.
 
 ### 3. Registration
 
-- Every engine (a `Rails::Engine`; the registry takes nothing else) registers itself, whether
-  or not it has tables or views today (Q6). The railtie gems (support, dev, telemetry) have
-  nothing to register:
-  `Partitia::Support.plugins << self` in its engine class. That is how its migrations reach the
-  app (`Partitia::Support.migrations_paths`, per scope) and its views and components reach
-  Tailwind (`Partitia::Support.source_paths`).
-- An engine whose topology needs other migration scopes declares them with
-  `Partitia::Support.register_migration_scopes` (tenanted: `tenant: "db/migrate"`,
-  `global: "db/global_migrate"`, replacing the default `primary: "db/migrate"`). Registering
-  after support collected the paths collects them again, so load order doesn't matter.
+- Every engine (a `Rails::Engine`; nothing else may) keeps the engine contract, whether or not
+  it has tables or views today (Q6): `include Partitia::Support::Engine` in its engine class.
+  The railtie gems (support, dev, telemetry) have no engine. Support finds the engines by
+  walking `Rails::Engine`'s subclasses for the module, and reads each one's Rails `paths`: its
+  migrations (`paths["db/migrate"]`, tenanted's `paths["db/global_migrate"]`) reach the app
+  (`Partitia::Support.migrations_paths`, per scope), its factories (`paths["test/factories"]`)
+  and seeds (`paths["db/seeds.rb"]`) are found the same way, and its views and components
+  reach Tailwind (`Partitia::Support.source_paths`). The engine's top-level module is its
+  family (Partitia, Appwork), which its log tags and telemetry follow; no family registers
+  itself.
+- An engine whose topology needs other migration scopes declares them in its engine class
+  (tenanted: `migration_scopes tenant: "db/migrate", global: "db/global_migrate"`, replacing
+  the default `primary: "db/migrate"`).
+- The contract closes after boot: an engine included later raises
+  (`Partitia::Support::RegistryFrozen`). `Partitia::Support.reset!` reopens it, for tests.
 - An engine with screens adds its menu items to `Partitia::Support.navigation` from an engine
   initializer (§8).
 - **Exempt: dev** (Q1). It is console tooling, loaded only by `rails console`: no registration,
@@ -114,8 +119,11 @@ An engine meets every rule, or the exception is written here with its reason.
   that is still exactly what `rails new` wrote may be replaced (tenanted's `database.yml`); the
   line says so with `# §5: stock file only`, and anything else stops with a non-zero exit and
   the change to make.
-- Migrations reach the app through the registry (`migrations_paths` in `database.yml`), not by
-  copying (Q3). The generator wires **every environment** (development, test, production), and
+- Migrations reach the app in place (`migrations_paths: <%= Partitia::Support.migrations_paths_yaml(:scope) %>`
+  in `database.yml`, which raises on an unknown scope), not by copying (Q3). At boot support
+  checks that every database reading a scope's migrations reads all of them (it fails the boot in
+  development and test, and logs in production). A released migration never changes: CI
+  compares `db/*migrate/*.rb` with the last tag (`main` before the first). The generator wires **every environment** (development, test, production), and
   every plane the engine has (a global plane is registered by the engine, never by a line in
   the app).
 - What a request carries that is secret (OAuth `code` and `state`, tokens) is added to

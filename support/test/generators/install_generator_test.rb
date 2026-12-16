@@ -7,7 +7,7 @@ require "rbconfig"
 # Runs `partitia:support:install` in a child process: loading Rails' generators
 # here would define `Rails` and break the suite's Rails-free charter.
 class Partitia::Support::InstallGeneratorTest < ActiveSupport::TestCase
-  LINE = "migrations_paths: <%= Partitia::Support.migrations_paths[:primary] %>".freeze
+  LINE = "migrations_paths: <%= Partitia::Support.migrations_paths_yaml(:primary) %>".freeze
   FIXTURES = File.expand_path("../fixtures/database_yml", __dir__)
 
   setup do
@@ -58,6 +58,18 @@ class Partitia::Support::InstallGeneratorTest < ActiveSupport::TestCase
     assert_equal once, File.read(@db_yml)
     assert_equal 3, out.scan("identical").size
     refute_match(/insert|Overwrite/, out)
+  end
+
+  test "moves the old migrations_paths[:scope] form to migrations_paths_yaml(:scope)" do
+    install_fixture("sqlite.yml")
+    run_generator
+    File.write(@db_yml, File.read(@db_yml).gsub("migrations_paths_yaml(:primary)", "migrations_paths[:primary]"))
+
+    out = run_generator
+
+    assert_equal 3, File.read(@db_yml).scan(LINE).size
+    refute_includes File.read(@db_yml), "migrations_paths["
+    assert_includes out, "gsub"
   end
 
   test "wires only the environments still missing" do

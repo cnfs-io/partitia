@@ -135,65 +135,76 @@ These are cheap no-op notifications until something subscribes. If the host
 installs `partitia-telemetry`, it subscribes to the `<component>` prefix and turns
 each event into a span whose tracer name is that same `<component>`.
 
-## Migration-path registry
+## The engine contract
 
-Lets a host app collect the migration paths of many engines into a single
-registry, so migrations run from their engines in place — without copying
-migration files into the app. This is the mechanism the tenanted stack relies on
-to inject per-database migration paths through `database.yml`.
-
-**1. Register each engine that carries migrations.** Anywhere during boot (an
-initializer, or an engine's own `engine.rb`), add the engine to the plugin set:
+Every engine of the family, partitia's and any other's (appwork's), includes
+`Partitia::Support::Engine` in its engine class:
 
 ```ruby
-Partitia::Support.plugins << MyEngine::Engine
+class Engine < ::Rails::Engine
+  isolate_namespace MyFamily::Billing
+  include Partitia::Support::Engine
+end
 ```
 
-Every registered engine must be a `Rails::Engine`. On boot, `partitia-support` walks
-the registered plugins and builds the path registry for you.
+That is the whole registration. Support finds the engines by walking `Rails::Engine`'s
+subclasses for the module, and reads what it needs from each one's Rails `paths`: its
+migrations (`paths["db/migrate"]`), factories (`paths["test/factories"]`) and seeds
+(`paths["db/seeds.rb"]`). The engine's top-level module is its family (`MyFamily`): its
+constants log and instrument as `my_family_billing`. Including the module in anything but a
+`Rails::Engine` raises; so does including it after boot, when support closes the contract.
 
-**2. Reference the registry from `database.yml`.** Instead of hard-coding
-`migrations_paths`, let the registry supply them via ERB:
+### Migrations, in place
+
+Migrations run from their engines; nothing is copied into the app. `database.yml` reads
+them through ERB:
 
 ```yaml
 # config/database.yml
 primary:
   adapter: sqlite3
   database: storage/primary.sqlite3
-  migrations_paths: <%= Partitia::Support.migrations_paths[:primary] %>
+  migrations_paths: <%= Partitia::Support.migrations_paths_yaml(:primary) %>
 ```
 
 `bin/rails g partitia:support:install` adds that line to the primary database of
 development, test and production (the flat block, or `primary:` in a multi-database
-block), after its `database:` line. It is safe to re-run, and where it can't tell
-where the line goes it changes nothing there and prints what to add.
+block), after its `database:` line, and moves the old `migrations_paths[:primary]` form to it.
+It is safe to re-run, and where it can't tell where the line goes it changes nothing there
+and prints what to add.
 
-If a database does **not** declare `migrations_paths`, Rails falls back to its
-default (`db/migrate`). Declare it only when you want the engine paths folded in.
+`migrations_paths_yaml` raises on a scope no engine declares (a nil `migrations_paths` would
+make Rails fall back to `db/migrate` and drop every engine's migrations). After boot,
+support checks that each database reading a scope's migrations reads all of them, and that a
+database named after a scope that sets none has nothing an engine adds: development and test
+fail to boot, production logs it.
 
-### Configuring which paths are collected
-
-By default the registry collects one scope, `:primary`, from each engine's
-`db/migrate`. An engine whose topology needs other scopes registers them, from its
-engine class or an initializer; partitia-tenanted registers a multi-tenant app's two:
+By default there is one scope, `:primary`, each engine's `paths["db/migrate"]`. An engine
+whose topology needs others declares them in its engine class; partitia-tenanted declares a
+multi-tenant app's two:
 
 ```ruby
-Partitia::Support.register_migration_scopes(tenant: "db/migrate", global: "db/global_migrate")
+paths.add "db/global_migrate"
+migration_scopes tenant: "db/migrate", global: "db/global_migrate"
 ```
 
-The first registration replaces the default (a multi-tenant app has no `:primary`);
-later ones add scopes. The same scope with another folder raises. Registering after
-the paths were collected collects them again, so the result does not depend on load
-order. Each key is addressable on its own (`Partitia::Support.migrations_paths[:tenant]`)
-from the matching entry in `database.yml`.
+Declared scopes replace the default (a multi-tenant app has no `:primary`). Two engines
+declaring the same scope with different folders raise.
+
+A released migration never changes: CI hashes `db/*migrate/*.rb` against the last tag (`main`
+before the first) and fails on an edited or deleted one (`Partitia::Support::ReleasedMigrations`).
 
 | Call | Returns |
 |------|---------|
-| `Partitia::Support.plugins` | the `Set` of registered engines; add to it to register |
-| `Partitia::Support.register_migration_scopes(**scopes)` | declares scope → folder; returns the map |
-| `Partitia::Support.migrations_paths_for` | the scope → folder map in effect (frozen) |
-| `Partitia::Support.migrations_paths` | scope → collected paths, built on boot |
-| `Partitia::Support.migrations` | the flat list of every migration file found |
+| `Partitia::Support.engines` | the engines that include the module, by name |
+| `Partitia::Support.each_engine` | the host (`Rails`) and then each engine |
+| `Partitia::Support.component_namespaces` | the families: Partitia and every engine's top-level module |
+| `Partitia::Support.migration_scopes` | scope → paths key in effect (frozen) |
+| `Partitia::Support.migrations_paths` | scope → absolute folders; an unknown scope raises |
+| `Partitia::Support.migrations_paths_yaml(scope)` | that scope's folders as YAML, for `database.yml` |
+| `Partitia::Support.factory_paths(*engines)` | the engines' factory folders, for FactoryBot |
+| `Partitia::Support.seed_files(*engines)` | the engines' seeds files |
+| `Partitia::Support.freeze!` / `reset!` | closes the contract (the railtie, after boot) / reopens it and resets logging, extensions and navigation (tests) |
 
 ## Navigation registry
 

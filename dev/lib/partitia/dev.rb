@@ -33,8 +33,7 @@ module Partitia
     # Registries
     # ----------------------------------------------------------------------------
     #
-    # These are plain, dependency-free module-level stores — the same shape as
-    # Partitia::Support.plugins. They exist the moment this file is required, so a
+    # These are plain, dependency-free module-level stores. They exist the moment this file is required, so a
     # consuming gem can register at *load* time, which is earlier than the
     # Railtie's `console` block that loads the console wiring. Nothing here
     # touches IRB, Rails, or ActiveRecord, so populating them is safe in any

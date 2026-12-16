@@ -82,7 +82,7 @@ class Partitia::Iam::Generators::InstallGeneratorTest < ActiveSupport::TestCase
   end
 
   test "does not ask for partitia:support:install when database.yml reads the registry" do
-    database_yml("development:\n  migrations_paths: <%= Partitia::Support.migrations_paths[:primary] %>\n")
+    database_yml("development:\n  migrations_paths: <%= Partitia::Support.migrations_paths_yaml(:primary) %>\n")
 
     output = run_generator
 
