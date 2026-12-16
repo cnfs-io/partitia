@@ -6,7 +6,13 @@ module Partitia
     # identity_resolver slot and the opaque principal.id — it never touches
     # identity storage.
     class SessionsController < ApplicationController
+      include Partitia::Support::RateLimiting
+
       SESSION_STASH = :partitia_cognito_flow
+
+      # Before the hooks and any IdP round trip. Limit :sign_in (Partitia::Cognito
+      # registers its default; the app overrides it in partitia_rate_limits).
+      partitia_rate_limit :sign_in, only: %i[new callback]
 
       before_action :run_before_sign_in, only: %i[new callback]
 

@@ -93,6 +93,12 @@ verification failures still redirect with a flash. The page is a system page (AD
 `app/views/partitia/cognito/sign_in_unavailable.html.erb`, rendered with
 `layout: false` and the locals `title` and `message`.
 
+`/auth/login` and `/auth/callback` share partitia-support's named rate limit
+`:sign_in` (`partitia_rate_limit`, partitia-support's README): 20 per client IP per
+minute by default, overridden in `config/partitia_rate_limits.yml`
+(`limits: { sign_in: { to:, within: } }`). Past it they answer the 429 system page
+`partitia/support/rate_limited`.
+
 ## With partitia-iam
 
 The generated initializer wires `identity_resolver` to
