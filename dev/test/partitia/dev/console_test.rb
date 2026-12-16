@@ -32,6 +32,7 @@ class Partitia::Dev::ConsoleTest < ActiveSupport::TestCase
     Console.drain_prompt_segments
 
     registry = Console::Prompt.segment_registry
+
     assert_equal [ :blue, nil ], registry.map { |s| s[:color] }
     assert_equal %w[one two], registry.map { |s| s[:body].call }
     assert_empty Partitia::Dev.prompt_segments
@@ -88,12 +89,14 @@ class Partitia::Dev::ConsoleTest < ActiveSupport::TestCase
     app = Struct.new(:config).new(config)
 
     Console.setup!(app)
+
     assert_kind_of Console::IRBConsole, config.console
     assert_kind_of Rails::Console::IRBConsole, config.console
 
     own = Object.new
     config.console = own
     Console.setup!(app)
+
     assert_same own, config.console
   end
 

@@ -228,6 +228,15 @@ Available at the prompt without any registration:
 No pry, pry-rails or pry-byebug: Ruby's `debug` (`binding.irb`, then `debug` at the IRB
 prompt, or `binding.b`) where the app has it.
 
+## Development
+
+Minitest, Rails-free (the DSL, registries and console pieces need no app):
+
+```sh
+bundle exec rake test    # or bin/test [files]; COVERAGE=1 for SimpleCov
+bin/rubocop
+```
+
 ## License
 
 Available as open source under the terms of the [MIT License](https://opensource.org/licenses/MIT).

@@ -1,18 +1,8 @@
-# Omakase Ruby styling for Rails
-inherit_gem: { rubocop-rails-omakase: rubocop.yml }
-
-plugins:
-  - rubocop-minitest
+# The repo's house style: ../.rubocop-base.yml
+inherit_from: ../.rubocop-base.yml
 
 AllCops:
-  TargetRubyVersion: 4.0
   Exclude:
-    # Auto-generated schema dump (regenerated on every db operation; its
-    # formatting is Rails', not ours).
+    # Auto-generated schema dumps (regenerated on every db operation; their formatting is
+    # Rails', not ours)
     - "test/dummy/db/schema.rb"
-
-# Overwrite or add rules to create your own house style
-#
-# # Use `[a, [b, c]]` not `[ a, [ b, c ] ]`
-# Layout/SpaceInsideArrayLiteralBrackets:
-#   Enabled: false

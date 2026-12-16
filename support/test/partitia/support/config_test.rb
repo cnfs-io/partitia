@@ -31,9 +31,11 @@ class Partitia::Support::ConfigTest < ActiveSupport::TestCase
 
   test "memoizes one instance per subclass, resettable for tests" do
     first = @config_class.instance
+
     assert_same first, @config_class.instance
 
     @config_class.reset_instance!
+
     refute_same first, @config_class.instance
   end
 

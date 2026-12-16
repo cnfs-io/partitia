@@ -36,6 +36,7 @@ class Partitia::Support::InstrumentableTest < ActiveSupport::TestCase
 
   test ".event_name reuses component_tag for the component half, so it matches the log tag" do
     component = Partitia::Support::Instrumentable.event_name("Partitia::Okf::Bundle", :x).split(".").first
+
     assert_equal Partitia::Support.component_tag("Partitia::Okf::Bundle"), component
   end
 

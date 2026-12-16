@@ -33,6 +33,7 @@ class Partitia::Support::LoggingBridgeTest < ActiveSupport::TestCase
     end
 
     event = event_named(OtelSpanCapture.last_span_events, "minted")
+
     assert event, "no span event named minted"
     assert_equal "info", event.attributes["log.severity"]
     assert_equal "partitia_iam", event.attributes["log.tag"]
@@ -72,6 +73,7 @@ class Partitia::Support::LoggingBridgeTest < ActiveSupport::TestCase
     end
 
     event = event_named(OtelSpanCapture.last_span_events, "suspicious")
+
     assert_equal "partitia_iam", event.attributes["log.tag"]
   end
 

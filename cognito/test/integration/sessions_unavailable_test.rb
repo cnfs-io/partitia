@@ -80,6 +80,7 @@ class SessionsUnavailableTest < ActionDispatch::IntegrationTest
     get "/auth/login"
 
     warns = captured_log.at(:warn).join("\n")
+
     assert_includes warns, "sign-in unavailable"
     assert_includes warns, "idp.example"
     assert_not_includes captured_log.joined, "secret"

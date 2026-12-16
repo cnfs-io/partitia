@@ -178,6 +178,15 @@ and the current tenant in the prompt.
 - Request tracing is partitia-telemetry's (`rack_tracing`); tenanted only adds
   the tenant attributes to its server span.
 
+## Development
+
+Minitest against the multi-tenant dummy host (`test/dummy`):
+
+```sh
+bin/rails test           # or bundle exec rake test; COVERAGE=1 for SimpleCov
+bin/rubocop
+```
+
 ## License
 
 [MIT](https://opensource.org/licenses/MIT).

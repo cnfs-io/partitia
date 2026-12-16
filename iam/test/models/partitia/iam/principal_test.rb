@@ -3,11 +3,13 @@ require "test_helper"
 class Partitia::Iam::PrincipalTest < ActiveSupport::TestCase
   test "STI round-trips a subclass through the base class" do
     human = Partitia::Iam::HumanPrincipal.create!(name: "alice")
+
     assert_kind_of Partitia::Iam::HumanPrincipal, Partitia::Iam::Principal.find(human.id)
   end
 
   test "STI stores the subclass in the type column" do
     machine = Partitia::Iam::MachinePrincipal.create!(name: "worker")
+
     assert_equal "Partitia::Iam::MachinePrincipal", machine.type
   end
 
@@ -34,9 +36,11 @@ class Partitia::Iam::PrincipalTest < ActiveSupport::TestCase
 
   test "is findable by URN, scoped to the resource type" do
     human = Partitia::Iam::HumanPrincipal.create!(name: "alice")
+
     assert_equal human, Partitia::Iam::HumanPrincipal.find_by_urn(human.to_urn)
     # A machine URN must not resolve through the human scope.
     machine = Partitia::Iam::MachinePrincipal.create!(name: "worker")
+
     assert_nil Partitia::Iam::HumanPrincipal.find_by_urn(machine.to_urn)
   end
 

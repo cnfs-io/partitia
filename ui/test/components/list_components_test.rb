@@ -29,26 +29,34 @@ class Partitia::Ui::ListFiltersTest < ActiveSupport::TestCase
 
   setup { ListRecords.schema! }
 
-  test "draws the typed filters as a GET form applied on change, with the current values and the rest of the state kept" do
-    page = render_component(Partitia::Ui::ListFilters.new(list: list(q: "plan", status: "done", owner: "mine", due_from: "2026-01-01", sort: "title"),
-                                                          frame_id: "items_list", except: :q))
+  def filters_form
+    render_component(Partitia::Ui::ListFilters.new(list: list(q: "plan", status: "done", owner: "mine", due_from: "2026-01-01", sort: "title"),
+                                                   frame_id: "items_list", except: :q)).at("form[data-list=filters]")
+  end
 
-    form = page.at("form[data-list=filters]")
+  test "draws the typed filters as a GET form applied on change, with the rest of the state kept" do
+    form = filters_form
+
     expected = { "method" => "get", "action" => "/items", "data-turbo-frame" => "items_list",
                  "data-controller" => "partitia-ui--list-filters",
                  "data-action" => "change->partitia-ui--list-filters#submit formdata->partitia-ui--list-filters#compact" }
 
     assert_equal expected, form.to_h.slice(*expected.keys)
     assert_nil form.at("input[type=search]") # drawn elsewhere
+    assert_equal({ "q" => "plan", "sort" => "title", "direction" => "asc" }, form.css("input[type=hidden]").to_h { [ it["name"], it["value"] ] })
+    assert_equal "Apply", form.at("button[type=submit][data-partitia-ui--list-filters-target=apply]").text # hidden by the controller
+    assert_equal "/items?direction=asc&sort=title", form.at("a[data-list=clear]")["href"]
+    assert_nil form.at("script")
+  end
+
+  test "draws the typed filters with their current values" do
+    form = filters_form
+
     assert_equal [ "Open and done", "Open", "Done" ], form.css("select[name=status] option").map(&:text)
     assert_equal "Done", form.at("select[name=status] option[selected]").text
     assert_equal "Mine", form.at("select[name=owner] option[selected]").text
     assert_equal "2026-01-01", form.at("input[name=due_from]")["value"]
     assert_equal "date", form.at("input[name=due_to]")["type"]
-    assert_equal({ "q" => "plan", "sort" => "title", "direction" => "asc" }, form.css("input[type=hidden]").to_h { [ it["name"], it["value"] ] })
-    assert_equal "Apply", form.at("button[type=submit][data-partitia-ui--list-filters-target=apply]").text # hidden by the controller
-    assert_equal "/items?direction=asc&sort=title", form.at("a[data-list=clear]")["href"]
-    assert_nil form.at("script")
   end
 
   test "draws a text filter itself when not told otherwise, and no Clear link while nothing is filtered" do

@@ -2,8 +2,9 @@ if ENV["COVERAGE"]
   require "simplecov"
   SimpleCov.start do
     root File.expand_path("..", __dir__)
-    add_filter %w[/spec/ /test/]
-    track_files "{app,lib}/**/*.rb"
+    skip "/test/"
+    # And what loads from config/, db/ and lib/ (routes, rake tasks, migrations), as track_files had it
+    cover "{app,lib}/**/*.rb", %r{\A(?:config|db|lib)/}
   end
 end
 

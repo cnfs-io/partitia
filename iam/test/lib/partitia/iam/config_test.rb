@@ -19,6 +19,7 @@ class Partitia::Iam::ConfigTest < ActiveSupport::TestCase
     Partitia::Iam::Config.reset_instance!
 
     expected = Rails.application.key_generator.generate_key("partitia_iam/hmac_key", 32)
+
     assert_equal expected, Partitia::Iam::Config.hmac_key
     assert_not_equal Partitia::Iam::Config::LEGACY_HMAC_KEY, Partitia::Iam::Config.hmac_key
   end
@@ -50,6 +51,7 @@ class Partitia::Iam::ConfigTest < ActiveSupport::TestCase
     assert_same Partitia::Iam::Config.instance, Partitia::Iam.config
 
     Partitia::Iam.config.account_handle = "pinned01"
+
     assert_equal "pinned01", Partitia::Iam.config.account_handle
   end
 end

@@ -27,6 +27,7 @@ class Partitia::Iam::ResolutionTest < ActiveSupport::TestCase
   test ":jit returns the linked principal for a known identity" do
     created = Resolution.resolve(assertion: assertion, policy: :jit).principal
     again = Resolution.resolve(assertion: assertion, policy: :jit)
+
     assert_equal created, again.principal
   end
 
@@ -35,6 +36,7 @@ class Partitia::Iam::ResolutionTest < ActiveSupport::TestCase
     principal.identity_links.create!(issuer: assertion[:issuer], subject: assertion[:subject])
 
     result = Resolution.resolve(assertion: assertion, policy: :invite_only)
+
     assert_equal principal, result.principal
   end
 
@@ -51,11 +53,13 @@ class Partitia::Iam::ResolutionTest < ActiveSupport::TestCase
     token = principal.issue_link_token!
 
     result = Resolution.resolve(assertion: assertion, policy: :invite_only, link_token: token)
+
     assert_equal principal, result.principal
     assert_nil principal.reload.link_token_digest
 
     # A different assertion replaying the same (now consumed) token fails.
     replay = Resolution.resolve(assertion: assertion(subject: "sub-2"), policy: :invite_only, link_token: token)
+
     assert_equal Resolution::INVALID_LINK_TOKEN, replay.failure_reason
   end
 
@@ -63,6 +67,7 @@ class Partitia::Iam::ResolutionTest < ActiveSupport::TestCase
     Partitia::Iam::HumanPrincipal.create!(name: "invitee").issue_link_token!
 
     wrong = Resolution.resolve(assertion: assertion, policy: :invite_only, link_token: "iam_secret_bogus")
+
     assert_equal Resolution::INVALID_LINK_TOKEN, wrong.failure_reason
   end
 

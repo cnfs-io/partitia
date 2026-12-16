@@ -56,6 +56,7 @@ class Partitia::Support::MigrationScopesTest < ActiveSupport::TestCase
   test "collects again when registered after the paths were collected (load order does not matter)" do
     without_plugins do
       Partitia::Support.collect_migrations_paths!
+
       assert_equal [ :primary ], Partitia::Support.migrations_paths.keys
 
       Partitia::Support.register_migration_scopes(tenant: "db/migrate", global: "db/global_migrate")

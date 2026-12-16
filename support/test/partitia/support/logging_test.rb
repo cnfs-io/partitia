@@ -18,6 +18,7 @@ class Partitia::Support::LoggingTest < ActiveSupport::TestCase
 
   test "falls back to the 'partitia' tag for an anonymous (nameless) class" do
     anon = Class.new { include Partitia::Support::Logging }
+
     assert_equal "partitia", anon.logger.tag
   end
 

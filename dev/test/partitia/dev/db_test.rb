@@ -58,12 +58,15 @@ class Partitia::Dev::DbTest < ActiveSupport::TestCase
     seed_things
     held = SQLite3::Database.new(@dev_db)
     Db.scratch_copy(@dev_db, scratch_target)
+
     assert_equal [ [ "ada" ] ], query(scratch_target, "select name from things")
 
     held.execute("insert into things values ('grace')")
     Db.scratch_copy(@dev_db, scratch_target)
+
     assert_equal [ [ 1 ] ], query(scratch_target, "select count(*) from things")
     Db.scratch_copy(@dev_db, scratch_target, fresh: true)
+
     assert_equal [ [ 2 ] ], query(scratch_target, "select count(*) from things")
     held.close
   end

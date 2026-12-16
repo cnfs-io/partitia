@@ -14,6 +14,7 @@ class Partitia::Iam::TenantSeederTest < ActiveSupport::TestCase
 
   test "seeds the Account singleton with the context name" do
     Partitia::Iam::TenantSeeder.call(context(name: "Acme"))
+
     assert_equal "Acme", Partitia::Iam::Account.instance.name
   end
 
@@ -21,6 +22,7 @@ class Partitia::Iam::TenantSeederTest < ActiveSupport::TestCase
     seeded = Partitia::Iam::TenantSeeder.call(context(owner_email: "owner@acme.test"))
 
     root = Partitia::Iam::HumanPrincipal.find_by(root: true)
+
     assert_equal root, seeded
     assert_equal "owner@acme.test", root.email
     assert_equal 1, Partitia::Iam::HumanPrincipal.where(root: true).count
@@ -31,6 +33,7 @@ class Partitia::Iam::TenantSeederTest < ActiveSupport::TestCase
 
   test "uses one code path for the platform run (name = Platform)" do
     Partitia::Iam::TenantSeeder.call(context(name: "Platform", owner_email: "ops@platform.test"))
+
     assert_equal "Platform", Partitia::Iam::Account.instance.name
     assert_equal "ops@platform.test", Partitia::Iam::HumanPrincipal.find_by(root: true).email
   end

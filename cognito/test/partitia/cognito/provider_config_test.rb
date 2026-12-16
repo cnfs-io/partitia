@@ -52,15 +52,18 @@ class Partitia::Cognito::ConfigTest < ActiveSupport::TestCase
     env = { "ANYWAY_ENV" => "production", "PARTITIA_COGNITO_ISSUER" => nil, "PARTITIA_COGNITO_CLIENT_ID" => nil,
             "SECRET_KEY_BASE_DUMMY" => nil }
     out, = Open3.capture2e(env, RbConfig.ruby, "-I", lib, "-e", script)
+
     assert_match(/missing or empty: issuer, client_id/, out)
 
     env.merge!("PARTITIA_COGNITO_ISSUER" => "https://idp.example", "PARTITIA_COGNITO_CLIENT_ID" => "app")
     out, = Open3.capture2e(env, RbConfig.ruby, "-I", lib, "-e", script)
+
     assert_equal "loaded", out.strip
 
     # assets:precompile in Rails' Dockerfile: production without the real config.
     env.merge!("PARTITIA_COGNITO_ISSUER" => nil, "PARTITIA_COGNITO_CLIENT_ID" => nil, "SECRET_KEY_BASE_DUMMY" => "1")
     out, = Open3.capture2e(env, RbConfig.ruby, "-I", lib, "-e", script)
+
     assert_equal "loaded", out.strip
   end
 

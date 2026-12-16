@@ -5,6 +5,7 @@ class Partitia::Iam::SecretTest < ActiveSupport::TestCase
 
   test ".generate produces a greppable, high-entropy plaintext secret" do
     secret = Secret.generate
+
     assert secret.start_with?("iam_secret_")
     assert_not_equal secret, Secret.generate
   end
@@ -30,6 +31,7 @@ class Partitia::Iam::SecretTest < ActiveSupport::TestCase
   test ".digest changes when the server-side hmac key changes" do
     digest = Secret.digest("x")
     Partitia::Iam.config.hmac_key = "a-different-key"
+
     assert_not_equal digest, Secret.digest("x")
   ensure
     Partitia::Iam.config.hmac_key = nil

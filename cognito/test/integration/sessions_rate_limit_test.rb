@@ -17,6 +17,7 @@ class SessionsRateLimitTest < ActionDispatch::IntegrationTest
     events = payloads_for("partitia_cognito.sessions_controller.rate_limited") do
       10.times { get "/auth/login" }
       10.times { get "/auth/callback", params: { state: "x", code: "y" } }
+
       assert_response :redirect
 
       get "/auth/login", headers: { "Accept" => "text/html" }
@@ -38,6 +39,7 @@ class SessionsRateLimitTest < ActionDispatch::IntegrationTest
     20.times { get "/auth/login" }
 
     get "/auth/login", env: { "REMOTE_ADDR" => "10.9.9.9" }
+
     assert_response :redirect
   end
 end

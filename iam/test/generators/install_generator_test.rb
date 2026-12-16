@@ -33,6 +33,7 @@ class Partitia::Iam::Generators::InstallGeneratorTest < ActiveSupport::TestCase
     run_generator
 
     handle = @initializer.read[/c\.account_handle \|\|= "(\w+)"/, 1]
+
     assert_match Partitia::Iam::Handle::FORMAT, handle
     assert_nothing_raised { load @initializer.to_s }
   end
@@ -53,6 +54,7 @@ class Partitia::Iam::Generators::InstallGeneratorTest < ActiveSupport::TestCase
     @initializer.write("#   c.account_handle = \"single\"\n")
 
     output = run_generator
+
     assert_includes output, "Pin the account handle"
     assert_includes output, "PARTITIA_IAM_ACCOUNT_HANDLE"
   end

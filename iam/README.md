@@ -143,6 +143,15 @@ tenant's handle (`Partitia::Iam.current_account_handle`), unless the host pins
 database, so the tenant must be selected at the Rack layer before cognito's
 callback; see `tenanted/test/dummy/config/initializers/identity.rb`.
 
+## Development
+
+Minitest against the dummy host (`test/dummy`), FactoryBot's factories in `test/factories`:
+
+```sh
+bin/rails test           # or bundle exec rake test; COVERAGE=1 for SimpleCov
+bin/rubocop
+```
+
 ## Contributing
 Contribution directions go here.
 

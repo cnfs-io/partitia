@@ -6,17 +6,20 @@ require "test_helper"
 class Partitia::Iam::CurrentAccountHandleTest < ActiveSupport::TestCase
   test "returns an explicit host pin verbatim" do
     Partitia::Iam.config.account_handle = "pinned01"
+
     assert_equal "pinned01", Partitia::Iam.current_account_handle
   end
 
   test "mints a real handle (never a sentinel) and memoises it" do
     handle = Partitia::Iam.current_account_handle
+
     assert_match Partitia::Iam::Handle::FORMAT, handle
     assert_equal handle, Partitia::Iam.current_account_handle
   end
 
   test "keeps the minted handle off the config (the config stays unpinned)" do
     Partitia::Iam.current_account_handle
+
     assert_nil Partitia::Iam.config.account_handle
   end
 

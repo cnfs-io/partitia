@@ -93,6 +93,7 @@ class Partitia::Iam::LoggingTest < ActiveSupport::TestCase
     assert_empty captured_log.at(:warn)
     # The ledger: jit provision + identity link bound.
     info = captured_log.at(:info)
+
     assert_equal 2, info.size
     assert_equal 1, info.grep(/jit provision: created principal/).size
     assert_equal 1, info.grep(/identity link bound/).size

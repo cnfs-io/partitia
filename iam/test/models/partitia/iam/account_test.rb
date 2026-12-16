@@ -16,6 +16,7 @@ class Partitia::Iam::AccountTest < ActiveSupport::TestCase
   test "rejects a second row at the model layer (id inclusion)" do
     Account.instance(name: "Acme")
     other = Account.new(id: 2, name: "Other")
+
     assert_not_predicate other, :valid?
     assert_predicate other.errors[:id], :present?
   end

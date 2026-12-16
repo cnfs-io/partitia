@@ -44,6 +44,7 @@ class Partitia::Support::SystemPageTest < ActiveSupport::TestCase
     @controller.page("partitia/x/page", status: :not_found, title: "Gone <b>", message: "Nothing at a&b")
 
     html = @controller.rendered[:html]
+
     assert_equal :not_found, @controller.rendered[:status]
     assert html.start_with?("<!DOCTYPE html>"), html
     [ "<title>Gone &lt;b&gt;</title>", "<h1>Gone &lt;b&gt;</h1>", "<p>Nothing at a&amp;b</p>" ].each do |fragment|
@@ -64,6 +65,7 @@ class Partitia::Support::SystemPageTest < ActiveSupport::TestCase
     @controller.page("partitia/x/page", status: :service_unavailable, title: "t", message: "m", name: "acme")
 
     rendered = @controller.rendered
+
     assert_equal({ template: "partitia/x/page", layout: false, status: :service_unavailable },
                  rendered.slice(:template, :layout, :status))
     assert_equal({ title: "t", message: "m", name: "acme" }, rendered[:locals].slice(:title, :message, :name))

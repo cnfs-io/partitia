@@ -110,6 +110,7 @@ class SessionsLoggingTest < ActionDispatch::IntegrationTest
     get "/auth/callback", params: { code: "sentinel-auth-code", state: q["state"] }
 
     joined = captured_log.joined
+
     assert_not_includes joined, token
     assert_not_includes joined, "sentinel-auth-code"
     assert_not_includes joined, secret_sentinel

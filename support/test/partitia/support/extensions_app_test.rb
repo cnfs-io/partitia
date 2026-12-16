@@ -21,6 +21,7 @@ class Partitia::Support::ExtensionsAppTest < ActiveSupport::TestCase
     result = boot("ok", reload: true)
 
     expected = { extended: true, host_label: "hosted widget", association: true }
+
     assert_equal expected, result[:before].slice(*expected.keys)
     assert_equal expected, result[:after].slice(*expected.keys)
     refute_equal result[:before][:id], result[:after][:id] # a new class: the reload happened

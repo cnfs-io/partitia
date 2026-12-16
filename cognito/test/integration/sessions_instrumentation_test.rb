@@ -85,6 +85,7 @@ class SessionsInstrumentationTest < ActionDispatch::IntegrationTest
     assert_not_empty captured
     captured.each do |name, payload|
       leaked = payload.keys.map(&:to_sym) & sensitive
+
       assert_empty leaked, "#{name} leaked sensitive attribute(s): #{leaked.inspect}"
     end
   end

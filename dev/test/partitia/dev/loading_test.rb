@@ -22,6 +22,7 @@ class Partitia::Dev::LoadingTest < ActiveSupport::TestCase
 
     assert_equal "crm(dev)[acme]:001> ", irb.send(:format_prompt, "crm(dev)%P:%03n> ", nil, 0, 1)
     prompt.segment_registry.clear
+
     assert_equal "crm(dev):002> ", irb.send(:format_prompt, "crm(dev)%P:%03n> ", nil, 0, 2)
   end
 

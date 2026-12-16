@@ -255,6 +255,15 @@ as attributes (`partitia_okf.bundle.create.bundle_id`, …), under the app's
 `service.name`. Stack spin-up and troubleshooting live in the pcm container's
 README.
 
+## Development
+
+Minitest, Rails-free (the degrade paths run without Rails or OTel loaded):
+
+```sh
+bundle exec rake test    # or bin/test [files]; COVERAGE=1 for SimpleCov
+bin/rubocop
+```
+
 ## License
 
 Available as open source under the terms of the [MIT License](https://opensource.org/licenses/MIT).

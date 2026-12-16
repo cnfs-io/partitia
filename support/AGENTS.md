@@ -45,7 +45,7 @@ skips railties' Minitest plugin, which would define `Rails`. `COVERAGE=1` for Si
 <!-- level: project -->
 
 The durable design claims this gem stands behind. Each is a decision no passing
-spec captures; `docs-patrol` checks these for drift. Severity drives the drift
+test captures; `docs-patrol` checks these for drift. Severity drives the drift
 score — kept honest, `[critical]` is boundary/identity only. A `referent` says
 how a later session would know the claim stopped being true.
 

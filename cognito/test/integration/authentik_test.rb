@@ -29,6 +29,7 @@ class AuthentikLiveTest < ActiveSupport::TestCase
       client_id: ENV.fetch("AUTHENTIK_CLIENT_ID", "test")
     )
     discovery = provider.send(:discovery)
+
     %w[authorization_endpoint token_endpoint jwks_uri].each { |key| assert_includes discovery, key }
   end
 end

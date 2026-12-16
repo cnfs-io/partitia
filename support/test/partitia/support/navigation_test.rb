@@ -32,6 +32,7 @@ class Partitia::Support::NavigationTest < ActiveSupport::TestCase
 
     assert_equal %i[help tenants], ids(:main, context: :platform, view: @view)
     @view.admin = false
+
     assert_equal %i[help], ids(:main, context: :platform, view: @view)
     assert_equal 2, @nav.items(:main, context: :platform).size
   end

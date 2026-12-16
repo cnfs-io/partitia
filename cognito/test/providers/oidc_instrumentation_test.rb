@@ -37,6 +37,7 @@ class Partitia::Cognito::Providers::OidcInstrumentationTest < ActiveSupport::Tes
       payloads = payloads_for("partitia_cognito.oidc.verify") do
         assert_raises(VerificationError) { drive.call }
       end
+
       assert_equal expected_outcome, payloads.first[:outcome]
     end
   end
@@ -89,6 +90,7 @@ class Partitia::Cognito::Providers::OidcInstrumentationTest < ActiveSupport::Tes
 
     assert_equal "ok", exchange.first[:outcome]
     post = http.find { |p| p[:method] == "POST" }
+
     assert_equal({ endpoint: "token", status: 200 }, post.slice(:endpoint, :status))
   end
 
@@ -108,6 +110,7 @@ class Partitia::Cognito::Providers::OidcInstrumentationTest < ActiveSupport::Tes
 
     captured.each do |name, payload|
       leaked = payload.keys.map(&:to_sym) & sensitive
+
       assert_empty leaked, "#{name} leaked sensitive attribute(s): #{leaked.inspect}"
     end
   end

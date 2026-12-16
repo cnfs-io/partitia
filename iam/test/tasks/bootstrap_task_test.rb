@@ -4,10 +4,11 @@ require "rake"
 class BootstrapTaskTest < ActiveSupport::TestCase
   setup { Rails.application.load_tasks unless Rake::Task.task_defined?("partitia:iam:bootstrap") }
 
-  def run_task
+  private def run_task
     task = Rake::Task["partitia:iam:bootstrap"]
     task.reenable
     stdout, stderr = capture_io { task.invoke }
+
     assert_match(/partitia:iam:bootstrap: root/, stderr)
     stdout
   end
@@ -19,9 +20,11 @@ class BootstrapTaskTest < ActiveSupport::TestCase
     assert out.start_with?("ROOT=unclaimed\n")
     assert_includes out, "LOGIN_URL=http://localhost:3000/auth/login?link_token=#{token}\n"
     root = Partitia::Iam::HumanPrincipal.find_by_link_token(token)
+
     assert_predicate root, :root?
 
     root.identity_links.create!(issuer: "https://idp", subject: "sub-1")
+
     assert_equal "ROOT=claimed\n", run_task
   end
 

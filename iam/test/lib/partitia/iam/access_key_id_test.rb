@@ -9,6 +9,7 @@ class Partitia::Iam::AccessKeyIdTest < ActiveSupport::TestCase
 
     assert key.start_with?("iam_v1_#{HANDLE}_")
     parsed = AccessKeyId.parse(key)
+
     assert_predicate parsed, :valid?
     assert_equal "v1", parsed.version
     assert_equal HANDLE, parsed.account_handle
@@ -18,6 +19,7 @@ class Partitia::Iam::AccessKeyIdTest < ActiveSupport::TestCase
 
   test "generate / parse round-trip recovers the account handle by plain split (no obfuscation)" do
     key = AccessKeyId.generate(account_handle: HANDLE)
+
     assert_equal HANDLE, key.split("_")[2]
   end
 
@@ -41,6 +43,7 @@ class Partitia::Iam::AccessKeyIdTest < ActiveSupport::TestCase
 
   test "carries the greppable fixed prefix and version position" do
     key = AccessKeyId.generate(account_handle: HANDLE)
+
     assert_match(/\Aiam_v1_/, key)
   end
 end

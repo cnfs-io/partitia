@@ -41,6 +41,7 @@ class Partitia::Support::Generators::DatabaseYmlTest < ActiveSupport::TestCase
 
   test "reports an environment already wired as present" do
     content = fixture("sqlite.yml").sub("  database: storage/test.sqlite3\n", "\\0  #{LINE}\n")
+
     assert_equal :present, points_for(content)["test"].status
   end
 
@@ -66,6 +67,7 @@ class Partitia::Support::Generators::DatabaseYmlTest < ActiveSupport::TestCase
           <<: *default
     YAML
     point = points_for(content)["production"]
+
     assert_equal :inject, point.status
     assert_equal "    <<: *default\n", anchor_line(content, point)
   end
@@ -86,11 +88,13 @@ class Partitia::Support::Generators::DatabaseYmlTest < ActiveSupport::TestCase
 
   test "accepts a url: in place of database:" do
     content = "production:\n  adapter: postgresql\n  url: <%= ENV['DATABASE_URL'] %>\n  pool: 5\n"
+
     assert_equal 2, point_for(content, "production").line_index
   end
 
   test "manual: says so for a missing environment" do
     point = point_for("development:\n  database: d\n", "test")
+
     assert_equal :manual, point.status
     assert_includes point.message, "no `test:` block"
     assert_includes point.message, LINE
@@ -98,12 +102,14 @@ class Partitia::Support::Generators::DatabaseYmlTest < ActiveSupport::TestCase
 
   test "manual: says so for a multi-database block without primary:" do
     point = point_for("production:\n  main:\n    database: a\n  cache:\n    database: b\n", "production")
+
     assert_equal :manual, point.status
     assert_includes point.message, "primary:"
   end
 
   test "manual: never rewrites a different migrations_paths the host set" do
     point = point_for("development:\n  database: d\n  migrations_paths: db/other\n", "development")
+
     assert_equal :manual, point.status
     assert_includes point.message, "already sets migrations_paths (line 3)"
   end

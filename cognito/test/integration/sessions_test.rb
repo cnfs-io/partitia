@@ -11,6 +11,7 @@ class SessionsTest < ActionDispatch::IntegrationTest
     assert_response :redirect
     assert response.location.start_with?("#{OidcHelpers::ISSUER}/authorize"), response.location
     q = Rack::Utils.parse_query(URI(response.location).query)
+
     assert_predicate q["state"], :present?
     assert_predicate q["nonce"], :present?
     assert_predicate q["code_challenge"], :present?
@@ -90,6 +91,7 @@ class SessionsTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/me"
     assert_equal I18n.t("partitia_cognito.sessions.failures.unknown_identity"), flash[:alert]
     delete "/auth/logout"
+
     assert_redirected_to "/home"
   end
 
@@ -109,6 +111,7 @@ class SessionsTest < ActionDispatch::IntegrationTest
 
   test "logout drops the session and redirects to the sign-out path, saying so in the flash" do
     delete "/auth/logout"
+
     assert_redirected_to "/home"
     assert_equal I18n.t("partitia_cognito.sessions.signed_out"), flash[:notice]
   end

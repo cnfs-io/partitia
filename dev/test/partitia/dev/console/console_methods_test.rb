@@ -48,6 +48,7 @@ class Partitia::Dev::Console::ConsoleMethodsTest < ActiveSupport::TestCase
     @klass.returns(:last, nil)
 
     2.times { @console.obl }
+
     assert_equal 1, @klass.count(:last)
   end
 
@@ -55,6 +56,7 @@ class Partitia::Dev::Console::ConsoleMethodsTest < ActiveSupport::TestCase
     @klass.returns(:find, "old", "new")
 
     @console.obf(3)
+
     assert_equal "new", @console.obf!(3)
     assert_equal "new", @console.obf(3)
     assert_equal 2, @klass.count(:find)
@@ -74,6 +76,7 @@ class Partitia::Dev::Console::ConsoleMethodsTest < ActiveSupport::TestCase
     @klass.returns(:last, "old-last", "new-last").returns(:create, record)
 
     @console.obl
+
     assert_same record, @console.obc(name: "x")
     assert_equal 1, @klass.count(:create, { name: "x" })
     assert_equal "new-last", @console.obl
@@ -84,6 +87,7 @@ class Partitia::Dev::Console::ConsoleMethodsTest < ActiveSupport::TestCase
 
     @console.obl
     @console.obc
+
     assert_equal 1, @klass.count(:create, {})
     assert_equal "old-last", @console.obl
   end
@@ -94,6 +98,7 @@ class Partitia::Dev::Console::ConsoleMethodsTest < ActiveSupport::TestCase
     @console.obf(1)
     @console.obc
     @console.obf(1)
+
     assert_equal 1, @klass.count(:find)
   end
 
@@ -105,6 +110,7 @@ class Partitia::Dev::Console::ConsoleMethodsTest < ActiveSupport::TestCase
     assert_nil @console.clear!
     @console.obf(1)
     @console.obl
+
     assert_equal 2, @klass.count(:find)
     assert_equal 2, @klass.count(:last)
   end
@@ -117,6 +123,7 @@ class Partitia::Dev::Console::ConsoleMethodsTest < ActiveSupport::TestCase
     @console.clear!("obf")
     @console.obf(1)
     @console.obl
+
     assert_equal 2, @klass.count(:find)
     assert_equal 1, @klass.count(:last)
   end
@@ -146,8 +153,10 @@ class Partitia::Dev::Console::ConsoleMethodsTest < ActiveSupport::TestCase
 
     @console.obl
     @console.reload!
+
     assert_equal "b", @console.obl
     @console.r
+
     assert_equal %i[reloaded reloaded], reloads
   end
 
@@ -169,10 +178,12 @@ class Partitia::Dev::Console::ConsoleMethodsTest < ActiveSupport::TestCase
 
       Rake::Task[:top].invoke
       Rake::Task[:top].invoke
+
       assert_equal %i[leaf mid top], runs
 
       @console.deep_reenable("top")
       Rake::Task[:top].invoke
+
       assert_equal %i[leaf mid top leaf mid top], runs
     end
   end

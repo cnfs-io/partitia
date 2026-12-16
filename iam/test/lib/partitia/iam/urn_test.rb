@@ -5,6 +5,7 @@ class Partitia::Iam::UrnTest < ActiveSupport::TestCase
 
   test ".build produces the AWS-shaped grammar with an empty region for IAM" do
     urn = Urn.build(account: "a7f3k2xy", resource_type: "user", resource_id: "alice")
+
     assert_equal "urn:partitia:iam::a7f3k2xy:user/alice", urn
   end
 
@@ -13,6 +14,7 @@ class Partitia::Iam::UrnTest < ActiveSupport::TestCase
     Partitia::Support::UrnConfig.reset_instance!
 
     urn = Urn.build(account: "a7f3k2xy", resource_type: "user", resource_id: "alice")
+
     assert_equal "urn:acme:iam::a7f3k2xy:user/alice", urn
   ensure
     ENV.delete("PARTITIA_URN_PARTITION")
@@ -21,6 +23,7 @@ class Partitia::Iam::UrnTest < ActiveSupport::TestCase
 
   test ".build takes an explicit partition" do
     urn = Urn.build(account: "a7f3k2xy", resource_type: "user", resource_id: "alice", partition: "acme")
+
     assert urn.start_with?("urn:acme:iam:")
   end
 

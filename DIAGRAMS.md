@@ -376,7 +376,7 @@ flowchart TB
   dev(["cnfs new multi diag"])
   cli["cnfs: recipe = the first multi.yml in<br/>CNFS_RECIPES_PATH (e.g. testbed/recipes),<br/>CNFS_APPS_HOME, ~/.config/rails/recipes"]
   rn["CNFS_RECIPE=... rails new diag<br/>(railsrc: -m new.rb, which applies main.rb)"]
-  main["main.rb, strict: partitia.yml, then the recipe,<br/>then diag.yml beside the app<br/>templates dev (pry, rspec, ruby-lsp) and partitia"]
+  main["main.rb, strict: partitia.yml, then the recipe,<br/>then diag.yml beside the app<br/>templates dev (pry, ruby-lsp) and partitia"]
 
   subgraph resolve["resolver (catalog.rb)"]
     direction TB

@@ -16,6 +16,7 @@ class Partitia::Iam::InstrumentationTest < ActiveSupport::TestCase
       provision = payloads_for("partitia_iam.resolution.provision_jit") do
         Partitia::Iam::Resolution.resolve(assertion: assertion, policy: :jit)
       end
+
       assert_equal 1, provision.size
     end
 
@@ -36,6 +37,7 @@ class Partitia::Iam::InstrumentationTest < ActiveSupport::TestCase
     issued = payloads_for("partitia_iam.credential.issue") do
       credential = create(:partitia_iam_credential)
     end
+
     assert_equal 1, issued.size
     # Bounded owner_type dimension — split issuance by principal kind (WS1.2).
     assert_includes %w[HumanPrincipal MachinePrincipal], issued.first[:owner_type]
@@ -44,6 +46,7 @@ class Partitia::Iam::InstrumentationTest < ActiveSupport::TestCase
     auth = payloads_for("partitia_iam.credential.authenticate") do
       Partitia::Iam::Credential.authenticate(credential.access_key_id, secret)
     end
+
     assert_includes_pairs({ outcome: "authenticated" }, auth.first)
   end
 
@@ -51,6 +54,7 @@ class Partitia::Iam::InstrumentationTest < ActiveSupport::TestCase
     auth = payloads_for("partitia_iam.credential.authenticate") do
       Partitia::Iam::Credential.authenticate("not-a-key", "x")
     end
+
     assert_includes_pairs({ outcome: "malformed" }, auth.first)
   end
 
@@ -60,11 +64,13 @@ class Partitia::Iam::InstrumentationTest < ActiveSupport::TestCase
     issued = payloads_for("partitia_iam.human_principal.issue_link_token") do
       principal.issue_link_token!
     end
+
     assert_includes_pairs({ root: false }, issued.first)
 
     consumed = payloads_for("partitia_iam.human_principal.consume_link_token") do
       principal.consume_link_token!
     end
+
     assert_equal 1, consumed.size
   end
 
@@ -72,6 +78,7 @@ class Partitia::Iam::InstrumentationTest < ActiveSupport::TestCase
     create(:partitia_iam_human_principal, root: true)
 
     events = payloads_for("partitia_iam.root_recovery.reset") { Partitia::Iam::RootRecovery.reset! }
+
     assert_equal 1, events.size
   end
 
@@ -95,6 +102,7 @@ class Partitia::Iam::InstrumentationTest < ActiveSupport::TestCase
 
     payloads.each do |name, payload|
       leaked = payload.keys.map(&:to_sym) & sensitive
+
       assert_empty leaked, "#{name} leaked sensitive attribute(s): #{leaked.inspect}"
     end
   end

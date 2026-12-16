@@ -15,6 +15,7 @@ class Partitia::Iam::CredentialTest < ActiveSupport::TestCase
 
   test "exposes the plaintext secret exactly once (never re-derivable)" do
     credential = Credential.create!(owner: @owner)
+
     assert credential.secret.start_with?("iam_secret_")
 
     # Never persisted; a reloaded record cannot surface it.
@@ -25,16 +26,19 @@ class Partitia::Iam::CredentialTest < ActiveSupport::TestCase
   test "enforces access_key_id uniqueness" do
     first = Credential.create!(owner: @owner)
     dup = Credential.new(owner: @owner, access_key_id: first.access_key_id, secret_digest: "x")
+
     assert_not_predicate dup, :valid?
   end
 
   test ".authenticate returns the owner on the happy path" do
     credential = Credential.create!(owner: @owner)
+
     assert_equal @owner, Credential.authenticate(credential.access_key_id, credential.secret)
   end
 
   test ".authenticate returns nil for a wrong secret" do
     credential = Credential.create!(owner: @owner)
+
     assert_nil Credential.authenticate(credential.access_key_id, "iam_secret_wrong")
   end
 
@@ -51,6 +55,7 @@ class Partitia::Iam::CredentialTest < ActiveSupport::TestCase
 
   test ".authenticate returns nil for an unknown but well-formed key" do
     unknown = Partitia::Iam::AccessKeyId.generate(account_handle: "handle01")
+
     assert_nil Credential.authenticate(unknown, "iam_secret_x")
   end
 
@@ -68,6 +73,7 @@ class Partitia::Iam::CredentialTest < ActiveSupport::TestCase
   test "#to_urn uses access_key as resource_type and the access_key_id as resource_id" do
     Partitia::Iam.config.account_handle = "handle01"
     credential = Credential.create!(owner: @owner)
+
     assert_equal "urn:partitia:iam::handle01:access_key/#{credential.access_key_id}", credential.to_urn
   ensure
     Partitia::Iam.config.account_handle = nil

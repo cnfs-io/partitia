@@ -245,7 +245,10 @@ An engine meets every rule, or the exception is written here with its reason.
 
 ### 10. Tests and CI
 
-- `spec/dummy`, with `ActiveRecord::Migration.maintain_test_schema!` in `spec/rails_helper.rb`.
+- Minitest (support D10): `test/dummy`, a host app on SQLite; `test/test_helper.rb` requires
+  `rails/test_help`, which keeps the test database on the schema (`maintain_test_schema`); FactoryBot
+  in `test/factories`. `bin/rails test` and `rake test` run it; `COVERAGE=1` adds SimpleCov.
+- RuboCop with rubocop-minitest, the gem's `.rubocop.yml` inheriting the repo's `.rubocop-base.yml`.
 - `required_ruby_version` in the gemspec; lockfile platforms `arm64-darwin`,
   `x86_64-linux-gnu`, `aarch64-linux-gnu`.
 - An entry in both CI matrices.
@@ -257,7 +260,7 @@ Gaps against the contract, from the code on 2026-10-22. These become D3's work l
 | Engine | Gaps |
 |---|---|
 | support | None (D3 done). A railtie, not an engine, so §3, §6 and §8 don't apply |
-| dev | Exempt from §3–§6 and §9's services (Q1); in the catalog. Has specs now. No public `Partitia::Dev.reset!` |
+| dev | Exempt from §3–§6 and §9's services (Q1); in the catalog. Has tests now. No public `Partitia::Dev.reset!` |
 | telemetry | None (D4 done): installed into fresh apps; `cnfs services` provisions GlitchTip and stores the DSN; traces and errors proven end to end (`cnfs smoke`) |
 | tenanted | None for §8 (headless since 2026-10-23: console in partitia-ui, system pages plain HTML, no tailwindcss-rails). `db:migrate:global` stays in the `db:` namespace on purpose, beside activerecord-tenanted's `db:migrate:tenant`. Migration status also lists activerecord-tenanted's `development-tenant` template database |
 | iam | None for §8 (headless since 2026-10-23: no layout, no front-end gems). README's Usage and Installation are still the Rails stub |

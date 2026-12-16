@@ -14,8 +14,9 @@ Read first:
 
 Working here:
 
-- Each gem stands alone: `cd <gem> && bundle exec rspec`, `bin/rubocop`. Siblings resolve
-  through Gemfile `path:` entries; from elsewhere through gem-local.
+- Each gem stands alone: `cd <gem> && bin/rails test` (`bundle exec rake test` where a gem has no
+  `bin/rails`), `bin/rubocop`; `cnfs test -r` runs every gem's. Siblings resolve through Gemfile
+  `path:` entries; from elsewhere through gem-local.
 - Apps and engines are made and run with `cnfs`: `cnfs new`, `cnfs server`, `cnfs engine new`.
 - Check RubyGems before building a utility. Before writing general-purpose infrastructure
   (soft delete, auditing and versioning, state machines, pagination, money, search, rate
@@ -41,24 +42,28 @@ Working here:
 
 ## What an agent needs to know
 
-Gems, specs and CI:
+Gems, tests and CI:
 
+- Tests are Minitest (support D10): `test/test_helper.rb`, the host app in `test/dummy`,
+  FactoryBot's factories in `test/factories`, `ActiveSupport::TestCase` with `test "..."` and
+  `setup`, minitest-mock's `stub`; `COVERAGE=1` for SimpleCov. RuboCop's rubocop-minitest
+  settings are the repo's `.rubocop-base.yml`, which every gem's `.rubocop.yml` inherits.
 - A fresh checkout has no test databases. Rails dummies load their schema through
-  `ActiveRecord::Migration.maintain_test_schema!` in `spec/rails_helper.rb`; a new engine needs
-  the same line.
+  `rails/test_help` (`maintain_test_schema`), required by `test/test_helper.rb`; a new engine
+  (`cnfs engine new`) has it.
 - Lockfiles carry `arm64-darwin`, `x86_64-linux-gnu` and `aarch64-linux-gnu`; a new gem's
   lockfile needs `bundle lock --add-platform x86_64-linux-gnu aarch64-linux-gnu` or CI cannot
   install its native gems.
 - A gemspec without `required_ruby_version` makes RuboCop parse it as Ruby 2.7 and report
   `Lint/Syntax` on modern code.
-- CI's Ruby is `RUBY_VERSION` at the top of `.github/workflows/ci.yml`; keep it the Ruby the specs
-  were run on. `cnfs ci [gem...]` runs what CI runs (fresh clone, frozen bundle, rspec, rubocop)
+- CI's Ruby is `RUBY_VERSION` at the top of `.github/workflows/ci.yml`; keep it the Ruby the tests
+  were run on. `cnfs ci [gem...]` runs what CI runs (fresh clone, frozen bundle, tests, rubocop)
   in pcm's `ruby-ci` job container.
 - `cnfs engine check` is the contract's static check; run it after touching an engine. It warns
   on ERB views in a ui gem or an appwork engine (screens are Phlex).
 - Prove an engine in a fresh `rails new` app, not only its dummy: install twice (the second run
   must leave `git status` clean), `db:prepare`, `cnfs server`, real requests. Bugs that pass
-  every spec show up only there.
+  every test show up only there.
 - Install order: `partitia:tenanted:install` before anything that edits `database.yml`.
 - Parallel agents share the session's scratchpad: give each its own uniquely named directory.
 - Don't edit the `cnfs` script while a `cnfs` command runs: bash reads the script as it goes.
@@ -216,13 +221,13 @@ Screens (partitia-ui, ADR 0008):
   `ApplicationController` (after `TenantResolution`), so engines' controllers know the principal.
 - The dummy of an engine with screens is a host: its Gemfile (not the gemspec) has
   importmap-rails, turbo-rails, stimulus-rails and tailwindcss-rails; run its installer and
-  partitia-ui's in it and commit what they write (exclude `spec/dummy/app/components/ruby_ui`
-  from RuboCop); ignore `spec/dummy/app/assets/builds/*`. Render specs:
+  partitia-ui's in it and commit what they write (exclude `test/dummy/app/components/ruby_ui`
+  from RuboCop); ignore `test/dummy/app/assets/builds/*`. Component tests:
   `ApplicationController.new` with an `ActionDispatch::TestRequest`, then
-  `controller.view_context.render(component)`; request specs parse with Nokogiri.
+  `controller.view_context.render(component)`; integration tests parse with Nokogiri.
 - Phlex traps: a component method named `context` breaks every helper (Phlex's `view_context`
   reads `context`); a block that returns the page as a String must go through `render(block)`
   when something was written before it; `Views::Base` in development writes an HTML comment
   first, so a layout must not inherit it.
-- Stubbing a generator's private method in a spec: inside `described_class.no_commands { }`, or
-  Thor takes the stub for a command.
+- Stubbing a generator's private method in a test: inside `Generator.no_commands { }`, or Thor
+  takes the stub for a command.

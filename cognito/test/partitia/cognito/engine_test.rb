@@ -8,6 +8,7 @@ class Partitia::Cognito::EngineTest < ActiveSupport::TestCase
 
   test "names the pcm service it needs (ARCHITECTURE §9)" do
     spec = Gem::Specification.load(File.expand_path("../../../partitia-cognito.gemspec", __dir__))
+
     assert_equal "authentik", spec.metadata["partitia.services"]
   end
 end

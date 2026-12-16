@@ -12,6 +12,7 @@ class Partitia::Support::RedactionConfigTest < ActiveSupport::TestCase
     Partitia::Support::RedactionConfig.reset_instance!
 
     fields = Partitia::Support::RedactionConfig.sensitive_fields
+
     %i[sub email access_key_id principal_id id_token code_verifier client_secret hmac_key].each do |field|
       assert_includes fields, field
     end
@@ -30,6 +31,7 @@ class Partitia::Support::RedactionConfigTest < ActiveSupport::TestCase
     Partitia::Support::RedactionConfig.reset_instance!
 
     fields = Partitia::Support::RedactionConfig.sensitive_fields
+
     assert_includes fields, :ssn
     assert_includes fields, :date_of_birth
     assert_includes fields, :email # defaults retained

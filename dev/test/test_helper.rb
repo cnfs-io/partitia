@@ -1,8 +1,8 @@
 if ENV["COVERAGE"]
   require "simplecov"
   SimpleCov.start do
-    add_filter "/test/"
-    track_files "lib/**/*.rb"
+    skip "/test/"
+    cover "lib/**/*.rb"
   end
 end
 

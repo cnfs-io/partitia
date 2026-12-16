@@ -44,6 +44,7 @@ class Partitia::Cognito::Providers::OidcTest < ActiveSupport::TestCase
   test "verify matches the issuer exactly as configured, trailing slash and all (Authentik's)" do
     slashed = oidc_provider(issuer: "#{OidcHelpers::ISSUER}/")
     token = id_token(iss: "#{OidcHelpers::ISSUER}/")
+
     assert_equal "#{OidcHelpers::ISSUER}/", slashed.verify(id_token: token, nonce: OidcHelpers::NONCE).issuer
 
     assert_raises(VerificationError) { slashed.verify(id_token: id_token, nonce: OidcHelpers::NONCE) }
@@ -97,6 +98,7 @@ class Partitia::Cognito::Providers::OidcTest < ActiveSupport::TestCase
       "code_challenge" => "cc",
       "code_challenge_method" => "S256"
     }
+
     assert_equal expected, query.slice(*expected.keys)
   end
 
@@ -136,6 +138,7 @@ class Partitia::Cognito::Providers::OidcTest < ActiveSupport::TestCase
 
     assert_equal 1, calls.size
     host, port, options = calls.first
+
     assert_equal [ "idp.example", 443 ], [ host, port ]
     assert_equal({ open_timeout: 1.0, read_timeout: 2.0 }, options.slice(:open_timeout, :read_timeout))
   end
@@ -144,6 +147,7 @@ class Partitia::Cognito::Providers::OidcTest < ActiveSupport::TestCase
     stub = stub_token_endpoint(id_token: "t").with(body: hash_including("code" => "abc", "code_verifier" => "v"))
 
     result = provider.exchange_code(code: "abc", redirect_uri: "https://h/cb", code_verifier: "v")
+
     assert_equal "t", result["id_token"]
     assert_requested stub
   end
@@ -168,9 +172,11 @@ class Partitia::Cognito::Providers::OidcTest < ActiveSupport::TestCase
   test "shares discovery across provider instances (Rails.cache), then refetches after discovery_ttl" do
     authorize
     authorize(oidc_provider)
+
     assert_requested :get, DISCOVERY_URL, times: 1
 
     travel(3601.seconds) { authorize }
+
     assert_requested :get, DISCOVERY_URL, times: 2
   end
 
@@ -186,6 +192,7 @@ class Partitia::Cognito::Providers::OidcTest < ActiveSupport::TestCase
   test "caches the JWKS, and refetches it at once on an unknown kid" do
     provider.verify(id_token: id_token, nonce: OidcHelpers::NONCE)
     provider.verify(id_token: id_token, nonce: OidcHelpers::NONCE)
+
     assert_requested :get, "#{OidcHelpers::ISSUER}/jwks", times: 1
 
     rotated = OpenSSL::PKey::RSA.generate(2048)
@@ -194,6 +201,7 @@ class Partitia::Cognito::Providers::OidcTest < ActiveSupport::TestCase
                  body: jwks(key: rotated, kid: "rotated").to_json)
 
     assertion = provider.verify(id_token: id_token(key: rotated, kid: "rotated"), nonce: OidcHelpers::NONCE)
+
     assert_equal "idp-sub-1", assertion.subject
   end
 end

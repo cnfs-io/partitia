@@ -16,8 +16,10 @@ class Partitia::CognitoTest < ActiveSupport::TestCase
 
   test "defaults the failure path to the sign-out path" do
     Partitia::Cognito.after_sign_out_path = "/bye"
+
     assert_equal "/bye", Partitia::Cognito.after_failure_path
     Partitia::Cognito.after_failure_path = "/me"
+
     assert_equal "/me", Partitia::Cognito.after_failure_path
   end
 

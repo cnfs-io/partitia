@@ -85,6 +85,7 @@ class Partitia::Cognito::Generators::InstallGeneratorTest < ActiveSupport::TestC
     run_generator([ "--app-slug", "my-app" ])
 
     development = YAML.safe_load(read("config/partitia_cognito.yml"))["development"]
+
     assert_equal({ "issuer" => "http://localhost:9000/application/o/my-app/", "client_id" => "my-app" },
                  development.slice("issuer", "client_id"))
   end
@@ -132,6 +133,7 @@ class Partitia::Cognito::Generators::InstallGeneratorTest < ActiveSupport::TestC
     run_generator
 
     content = read("config/initializers/filter_parameter_logging.rb")
+
     assert_equal 1, content.scan(":state").size
     assert_includes content, "  :code, :nonce,\n"
   end

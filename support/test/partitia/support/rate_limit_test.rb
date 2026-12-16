@@ -112,6 +112,7 @@ class Partitia::Support::RateLimitingTest < ActiveSupport::TestCase
     assert_includes rendered[:html], "<h1>Too many requests</h1>"
     assert_equal 1, events.size
     expected = { limit: "widgets", to: 2, within: 60, action: "limited", controller: "partitia/widgets/things" }
+
     assert_equal expected, events.first.slice(*expected.keys)
   ensure
     ActiveSupport::Notifications.unsubscribe(subscriber)
