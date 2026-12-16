@@ -10,15 +10,17 @@ module Partitia
       # Generic OpenID Connect provider. Base subclasses configure it with the
       # issuer URL, client id/secret, and scopes. Verification is delegated to the
       # `jwt` gem (never hand-rolled): RS256 signature against the IdP's JWKS, plus
-      # iss/aud/exp and the nonce. Discovery and JWKS are fetched and cached; an
-      # unknown `kid` triggers one JWKS refetch (key rotation).
+      # iss/aud/exp and the nonce. Discovery and JWKS are cached in Rails.cache
+      # for discovery_ttl / jwks_ttl; an unknown `kid` triggers one JWKS refetch
+      # (key rotation). Every IdP call has explicit open/read timeouts.
       class Oidc < Base
         # Pin the signature algorithm — never trust the token header's `alg`
         # (defeats alg:none / algorithm-confusion attacks).
         ALGORITHMS = %w[RS256].freeze
         DEFAULT_SCOPES = %w[openid email profile].freeze
         # Connection-level failures talking to the IdP: refused/reset/unreachable
-        # (SystemCallError covers the Errno family), open/read timeouts, DNS
+        # (SystemCallError covers the Errno family), open/read timeouts
+        # (Net::OpenTimeout / Net::ReadTimeout are Timeout::Errors), DNS
         # (SocketError), TLS, and a connection dropped mid-response.
         CONNECTION_ERRORS = [
           SystemCallError, Timeout::Error, SocketError, OpenSSL::SSL::SSLError, EOFError
@@ -26,7 +28,10 @@ module Partitia
 
         attr_reader :issuer, :client_id
 
-        def initialize(issuer:, client_id:, client_secret: nil, scopes: DEFAULT_SCOPES)
+        # Timeouts and TTLs default to Partitia::Cognito::Config's (seconds).
+        def initialize(issuer:, client_id:, client_secret: nil, scopes: DEFAULT_SCOPES,
+                       open_timeout: Config.open_timeout, read_timeout: Config.read_timeout,
+                       discovery_ttl: Config.discovery_ttl, jwks_ttl: Config.jwks_ttl)
           # The ID token's iss must equal the issuer exactly as configured (OIDC Core
           # 3.1.3.7): Authentik's ends in "/". The trimmed form builds URLs.
           @expected_issuer = issuer.to_s
@@ -34,6 +39,10 @@ module Partitia
           @client_id = client_id
           @client_secret = client_secret
           @scopes = scopes
+          @open_timeout = Float(open_timeout)
+          @read_timeout = Float(read_timeout)
+          @discovery_ttl = Integer(discovery_ttl)
+          @jwks_ttl = Integer(jwks_ttl)
         end
 
         # --- Authorization-code flow with PKCE (S256) ---
@@ -169,8 +178,7 @@ module Partitia
               # OR an attack probe — the line lets you tell them apart later.
               event[:rotated] = true
               logger.warn { "jwks: unknown kid, refetching (rotation or probe)" }
-              @jwks_keys = nil
-              jwk = jwk_for(kid)
+              jwk = jwk_for(kid, refetch: true)
             end
             raise VerificationError, "unknown signing key: #{kid.inspect}" unless jwk
 
@@ -178,24 +186,37 @@ module Partitia
           end
         end
 
-        def jwk_for(kid)
-          jwks_keys.find { |k| k["kid"] == kid }
+        def jwk_for(kid, refetch: false)
+          jwks_keys(refetch:).find { |k| k["kid"] == kid }
         end
 
-        def jwks_keys
-          @jwks_keys ||= begin
+        def jwks_keys(refetch: false)
+          cached(:jwks, expires_in: @jwks_ttl, force: refetch) do
             logger.debug { "jwks: fetching" }
             fetch_json(discovery.fetch("jwks_uri"), endpoint: "jwks").fetch("keys")
           end
         end
 
         def discovery
-          if @discovery
-            logger.debug { "discovery: cache hit" }
-            @discovery
-          else
+          cached(:discovery, expires_in: @discovery_ttl) do
             logger.debug { "discovery: fetching" }
-            @discovery = fetch_json("#{@issuer}/.well-known/openid-configuration", endpoint: "discovery")
+            fetch_json("#{@issuer}/.well-known/openid-configuration", endpoint: "discovery")
+          end
+        end
+
+        # Rails.cache, keyed by issuer, so every process shares one copy and it
+        # expires. Without Rails (or with a :null_store) it fetches each time.
+        def cached(name, expires_in:, force: false, &)
+          return yield unless defined?(Rails) && Rails.respond_to?(:cache) && Rails.cache
+
+          Rails.cache.fetch("partitia_cognito/oidc/#{@issuer}/#{name}", expires_in:, force:, &)
+        end
+
+        # GET or POST over Net::HTTP.start with this provider's timeouts.
+        def http_request(uri, request)
+          Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https",
+                                              open_timeout: @open_timeout, read_timeout: @read_timeout) do |http|
+            http.request(request)
           end
         end
 
@@ -204,7 +225,8 @@ module Partitia
         # the debug log line), so it is NOT a span attribute.
         def fetch_json(url, endpoint:)
           instrument(:http, method: "GET", endpoint: endpoint) do |event|
-            response = reach_idp(event) { Net::HTTP.get_response(URI(url)) }
+            uri = URI(url)
+            response = reach_idp(event) { http_request(uri, Net::HTTP::Get.new(uri)) }
             event[:status] = response.code.to_i
             unless response.is_a?(Net::HTTPSuccess)
               # A real fault (IdP down / misconfig) — unavailable, not a token
@@ -222,7 +244,10 @@ module Partitia
           # `form` (code/client_secret) is intentionally NOT in the payload, and
           # the token `url` stays off the span — only the bounded endpoint label.
           instrument(:http, method: "POST", endpoint: "token") do |event|
-            response = reach_idp(event) { Net::HTTP.post_form(URI(url), form) }
+            uri = URI(url)
+            request = Net::HTTP::Post.new(uri)
+            request.set_form_data(form)
+            response = reach_idp(event) { http_request(uri, request) }
             event[:status] = response.code.to_i
             unless response.is_a?(Net::HTTPSuccess)
               # Token endpoint: host + status only, never the form body (code/secret).

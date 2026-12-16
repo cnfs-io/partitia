@@ -274,6 +274,53 @@ The host overrides a page by placing its own view at the same path
 `layout: false` and gets the locals `title`, `message`, `link` and whatever else the
 page passes. A non-HTML client gets the message as plain text.
 
+## Rate limits
+
+Named limits over Rails' `rate_limit` (Rails 7.2+), for any endpoint. An engine
+registers a limit's defaults, the app overrides them, a controller applies one by name:
+
+```ruby
+# an engine, at load (partitia-cognito registers :sign_in, 20 per 60 s)
+Partitia::Support::RateLimit.register(:sign_in, to: 20, within: 60)
+
+# a controller
+class SessionsController < ApplicationController
+  include Partitia::Support::RateLimiting
+  partitia_rate_limit :sign_in, only: %i[new callback]
+end
+```
+
+```yaml
+# config/partitia_rate_limits.yml (or PARTITIA_RATE_LIMITS_LIMITS__SIGN_IN__TO=10)
+production:
+  limits:
+    sign_in: { to: 10, within: 60 }
+```
+
+- `to` requests per client IP in `within` seconds. An app may define a limit no
+  engine registered, with both keys.
+- An unknown name raises `Partitia::Support::RateLimit::UnknownLimit` when the
+  controller class loads. Values are read then too.
+- `only:`/`except:` pass through to `rate_limit`.
+- Over the limit: a `<component>.<controller>.rate_limited` notification (payload
+  `limit`, `to`, `within`, `controller`, `action`), then the system page
+  `partitia/support/rate_limited` with 429 (override it as above; i18n
+  `partitia_support.rate_limited.title`/`.message`).
+- Counts live in the controller's cache store (`config.action_controller.cache_store`,
+  else `config.cache_store`). A `:null_store` never limits, and a `:memory_store`
+  counts per process, so each Puma worker allows the full limit: production wants a
+  shared store (Solid Cache, Redis, Memcached). In production the railtie logs a
+  warning at boot when the store is either of those, saying limits won't hold.
+
+## Production boot checks
+
+`Partitia::Support.production_boot_checks?` is the one rule for whether a gem's
+production boot checks run (iam's HMAC key and account handle, cognito's issuer and
+client_id, the rate-limit store warning): true when `Rails.env` is production,
+false while `SECRET_KEY_BASE_DUMMY` is set. Rails' Dockerfile sets that for
+`assets:precompile`, which boots production without the real credentials or ENV, so
+the checks would fail the image build.
+
 ## Configuration
 
 `Partitia::Support::Config` is the config base every CNFS gem's config surface derives

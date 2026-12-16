@@ -11,6 +11,37 @@ partitia-ui's.
 ## Usage
 How to use my plugin.
 
+## Configuration
+
+`Partitia::Iam::Config` (`config/partitia_iam.yml`, `credentials.partitia_iam`,
+`PARTITIA_IAM_*`):
+
+- `hmac_key`: the server-side key for access-key secret digests (HMAC-SHA256).
+  Unset, it is derived from `secret_key_base`
+  (`Rails.application.key_generator.generate_key("partitia_iam/hmac_key", 32)`),
+  so there is no extra secret to manage. Production refuses to boot on the old
+  public literal `iam-development-hmac-key-not-a-secret`.
+
+  **Rotating `secret_key_base`** changes the derived key, so every stored
+  access-key secret digest stops verifying and every machine credential must be
+  reissued. If you rotate `secret_key_base`, pin `hmac_key` first: set it in
+  `credentials.partitia_iam.hmac_key` or `PARTITIA_IAM_HMAC_KEY`, to the key the app
+  uses now (`Partitia::Iam.config.hmac_key` in a console, never printed to a log) or
+  to a new key (then reissue the credentials).
+- `account_handle`: the account segment of URNs and access-key IDs in a
+  single-tenant app. `partitia:iam:install` pins one in
+  `config/initializers/partitia_iam.rb`; `PARTITIA_IAM_ACCOUNT_HANDLE` wins over it.
+  Unpinned, each process mints its own (so each Puma worker differs, and every boot
+  changes it); production refuses to boot without a pin unless partitia-tenanted is
+  loaded, where the current tenant's handle is used.
+- `session_key`, `region`: see `lib/partitia/iam.rb`.
+
+The production checks run in the engine's `after_initialize`
+(`Partitia::Iam.verify_production_config!`) and raise
+`Partitia::Iam::ConfigurationError`. They follow
+`Partitia::Support.production_boot_checks?`: skipped while `SECRET_KEY_BASE_DUMMY`
+is set (`assets:precompile` in Rails' Dockerfile).
+
 ## Installation
 Add this line to your application's Gemfile:
 

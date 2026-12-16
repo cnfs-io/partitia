@@ -15,10 +15,12 @@ RSpec.describe Partitia::Iam::Config do
     expect(described_class.account_handle).to be_nil
   end
 
-  it "falls back to the dev/test HMAC key (NON-SECRET) with no override" do
+  it "derives the HMAC key from secret_key_base with no override" do
     described_class.reset_instance!
 
-    expect(described_class.hmac_key).to eq(Partitia::Iam::Config::DEFAULT_HMAC_KEY)
+    expected = Rails.application.key_generator.generate_key("partitia_iam/hmac_key", 32)
+    expect(described_class.hmac_key).to eq(expected)
+    expect(described_class.hmac_key).not_to eq(Partitia::Iam::Config::LEGACY_HMAC_KEY)
   end
 
   it "resolves the HMAC key (a secret) from PARTITIA_IAM_HMAC_KEY, never a literal" do

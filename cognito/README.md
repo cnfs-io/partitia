@@ -45,7 +45,15 @@ Under the mount (default `/auth`):
 `Partitia::Cognito::Config` (`config_name :partitia_cognito`): `issuer`,
 `client_id`, `client_secret`, `scopes` (default `openid email profile`), each from
 `config/partitia_cognito.yml`, then `credentials.partitia_cognito`, then
-`PARTITIA_COGNITO_*`.
+`PARTITIA_COGNITO_*`. Production refuses to boot without `issuer` and `client_id`
+(anyway_config `required`, loaded by the engine at boot), except during
+`assets:precompile` (`SECRET_KEY_BASE_DUMMY`, `Partitia::Support.production_boot_checks?`).
+
+Also, in seconds: `open_timeout` (3) and `read_timeout` (5) on every call to the
+IdP; `discovery_ttl` and `jwks_ttl` (3600 each), how long the discovery document
+and the JWKS stay in `Rails.cache`, keyed by issuer and shared by every process. A
+token signed with an unknown `kid` refetches the JWKS at once. With a `:null_store`
+both are fetched on every use.
 
 The generated yml points development at pcm's Authentik, with the app name as
 the Authentik application slug and client ID:
@@ -85,6 +93,12 @@ verification failures still redirect with a flash. The page is a system page (AD
 `.unavailable`), no layout. The host replaces it with
 `app/views/partitia/cognito/sign_in_unavailable.html.erb`, rendered with
 `layout: false` and the locals `title` and `message`.
+
+`/auth/login` and `/auth/callback` share partitia-support's named rate limit
+`:sign_in` (`partitia_rate_limit`, partitia-support's README): 20 per client IP per
+minute by default, overridden in `config/partitia_rate_limits.yml`
+(`limits: { sign_in: { to:, within: } }`). Past it they answer the 429 system page
+`partitia/support/rate_limited`.
 
 ## With partitia-iam
 

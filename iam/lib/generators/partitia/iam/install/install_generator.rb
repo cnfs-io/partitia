@@ -58,10 +58,12 @@ module Partitia
           end
           unless tenanted? || account_handle_pinned?
             say "  - Pin the account handle (#{INITIALIZER}: c.account_handle = \"<handle>\", or"
-            say "    PARTITIA_IAM_ACCOUNT_HANDLE): unpinned, every boot mints a new one and URNs change."
+            say "    PARTITIA_IAM_ACCOUNT_HANDLE): unpinned, every process mints its own, URNs change,"
+            say "    and production refuses to boot."
           end
-          say "  - Production: set PARTITIA_IAM_HMAC_KEY or credentials.partitia_iam.hmac_key."
-          say "    The development fallback is NOT a secret; production must not use it."
+          say "  - The HMAC key for access-key secrets derives from secret_key_base. To keep keys"
+          say "    valid across a secret_key_base rotation, set PARTITIA_IAM_HMAC_KEY or"
+          say "    credentials.partitia_iam.hmac_key."
           say "  - First sign-in: cnfs bootstrap [--tenant <subdomain>] prints LOGIN_URL; open it once"
           say "    (single use, a secret). Plain Rails: bin/rails partitia:iam:bootstrap"
           say "    [TENANT=<subdomain>] URL=<app URL>."

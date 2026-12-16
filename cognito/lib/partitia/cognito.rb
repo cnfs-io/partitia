@@ -95,3 +95,7 @@ end
 
 require "partitia/cognito/assertion"
 require "partitia/cognito/providers"
+
+# /login and /callback (SessionsController): 20 per client IP per minute unless the
+# app overrides it (config/partitia_rate_limits.yml, limits.sign_in).
+Partitia::Support::RateLimit.register(:sign_in, to: 20, within: 60)

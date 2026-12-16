@@ -3,15 +3,15 @@
 # iam reads its settings through Partitia::Iam::Config (a Partitia::Support::Config subclass),
 # which resolves every value from config/partitia_iam.yml → credentials.partitia_iam → ENV["PARTITIA_IAM_*"]
 # with one precedence. Every setting has a working default — iam boots without
-# this file in dev/test. It exists to document the production-critical HMAC key
+# this file in dev/test. It exists to document the HMAC key, the account handle
 # and the host-tunable knobs.
 
 # HMAC-SHA256 key for machine-credential secret digests (access keys).
 #
-# REQUIRED in production; SECRET. The gem falls back to a fixed, NON-SECRET
-# development key so dev/test round-trip without configuration — never ship that
-# fallback. Because Partitia::Iam::Config resolves it through the chain, you do NOT set it
-# here — source the real key from Rails credentials (never inline a literal):
+# SECRET. Unset, it is derived from secret_key_base, so every app has its own.
+# Set it to keep access-key secrets valid across a secret_key_base rotation.
+# Partitia::Iam::Config resolves it through the chain, so you do NOT set it
+# here — source it from Rails credentials (never inline a literal):
 #
 #   bin/rails credentials:edit
 #     partitia_iam:
@@ -28,11 +28,11 @@
 #   # (default "partitia"). Region stays empty for IAM, mirroring AWS's global
 #   # IAM service.
 #
-#   # Single-tenant account handle. Left nil, iam mints a real handle once and
-#   # memoises it (ADR 0002 §2 — a real handle, never a sentinel). Pin it for a
-#   # stable, human-meaningful handle baked into access-key IDs and URNs across
-#   # boots. Ignored under multi-tenancy, where the active tenant's routing
-#   # handle IS the account handle.
+#   # Single-tenant account handle. Left nil, iam mints a real handle per process
+#   # (ADR 0002 §2 — a real handle, never a sentinel), so each Puma worker has its
+#   # own, and production refuses to boot. Pin it for a stable handle baked into
+#   # access-key IDs and URNs. Ignored under multi-tenancy, where the active
+#   # tenant's routing handle IS the account handle.
 #   c.account_handle = "single"
 #
 #   # Session key holding the canonical principal id after authentication. Must

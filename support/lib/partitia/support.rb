@@ -9,6 +9,7 @@ require_relative "support/storable"
 require_relative "support/navigation"
 require_relative "support/features"
 require_relative "support/system_page"
+require_relative "support/rate_limit"
 require_relative "support/railtie" if defined?(Rails::Railtie)
 require "active_support/core_ext/string/inflections"
 
@@ -17,6 +18,15 @@ require "active_support/core_ext/string/inflections"
 # apps can depend on freely, in any environment.
 module Partitia
   module Support
+    # Whether a gem's production boot checks run (ARCHITECTURE §4: production refuses
+    # a missing or development-only secret). True in production, except while Rails'
+    # Dockerfile precompiles assets: it sets SECRET_KEY_BASE_DUMMY and has no real
+    # credentials or ENV, so a check there would fail the image build. One rule for
+    # every gem. `env` defaults to Rails.env (nil without Rails: false).
+    def self.production_boot_checks?(env = (::Rails.env if defined?(::Rails) && ::Rails.respond_to?(:env)))
+      env.to_s == "production" && ENV["SECRET_KEY_BASE_DUMMY"].to_s.empty?
+    end
+
     # The top-level namespaces whose engines are tagged by their second segment, each a family
     # of gems: Partitia's, and any other family that registers itself (appwork's engines add
     # "Appwork" when loaded). Partitia never names another family; the family names itself.
