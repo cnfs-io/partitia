@@ -19,5 +19,7 @@ RSpec.configure do |config|
   config.before do
     Partitia::Cognito.reset_configuration!
     Partitia::Cognito::Providers::Registry.clear!
+    Rails.cache.clear
+    ActionController::Base.cache_store.clear
   end
 end

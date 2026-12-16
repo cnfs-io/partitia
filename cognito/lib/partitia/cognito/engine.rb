@@ -14,6 +14,10 @@ module Partitia
       # Tailwind-scanned views today; registering keeps it in the registry walk
       # so anything it adds later reaches the host with no extra wiring.
       Partitia::Support.plugins << self
+
+      # Production fails at boot, not at the first sign-in, when issuer or
+      # client_id is missing: loading the config runs its `required` check.
+      config.after_initialize { Partitia::Cognito::Config.instance if Rails.env.production? }
     end
   end
 end

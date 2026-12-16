@@ -261,7 +261,7 @@ Gaps against the contract, from the code on 2026-10-22. These become D3's work l
 | telemetry | None (D4 done): installed into fresh apps; `cnfs services` provisions GlitchTip and stores the DSN; traces and errors proven end to end (`cnfs smoke`) |
 | tenanted | None for §8 (headless since 2026-10-23: console in partitia-ui, system pages plain HTML, no tailwindcss-rails). `db:migrate:global` stays in the `db:` namespace on purpose, beside activerecord-tenanted's `db:migrate:tenant`. Migration status also lists activerecord-tenanted's `development-tenant` template database |
 | iam | None for §8 (headless since 2026-10-23: no layout, no front-end gems). README's Usage and Installation are still the Rails stub |
-| cognito | Production has no issuer default and fails at the first discovery call rather than at boot (§4). |
+| cognito | None for §4: production refuses to boot without `issuer` and `client_id` (2026-12-16). |
 | ui | None for §8 (D9's first cut, 2026-10-23): the shell, the tenant console in Phlex, `partitia:ui:install` (Phlex, RubyUI, tokens, Tailwind sources). Open: the platform console's own sign-in (its guard is the app's; `cnfs new` opens it in development to local requests), authorization in `visible_if` (S1), cssbundling apps get the `@source` lines to add by hand |
 
 ## Wiring an app today

@@ -101,4 +101,83 @@ RSpec.describe Partitia::Cognito::Providers::Oidc do
       )
     end
   end
+
+  describe "HTTP to the IdP" do
+    it "sets the configured open and read timeouts on every call" do
+      expect(Net::HTTP).to receive(:start)
+        .with("idp.example", 443, hash_including(use_ssl: true, open_timeout: 3.0, read_timeout: 5.0))
+        .twice.and_call_original
+
+      provider.verify(id_token: id_token, nonce: OidcHelpers::NONCE) # discovery + JWKS
+    end
+
+    it "takes the timeouts from the provider's arguments" do
+      custom = Partitia::Cognito::Providers::Oidc.new(issuer: OidcHelpers::ISSUER, client_id: OidcHelpers::CLIENT_ID,
+                                                       open_timeout: 1, read_timeout: 2)
+      expect(Net::HTTP).to receive(:start)
+        .with("idp.example", 443, hash_including(open_timeout: 1.0, read_timeout: 2.0)).and_call_original
+
+      custom.authorization_url(redirect_uri: "https://h/cb", state: "s", nonce: "n", code_challenge: "c")
+    end
+
+    it "posts the token request as a form" do
+      stub = stub_token_endpoint(id_token: "t").with(body: hash_including("code" => "abc", "code_verifier" => "v"))
+
+      expect(provider.exchange_code(code: "abc", redirect_uri: "https://h/cb", code_verifier: "v"))
+        .to include("id_token" => "t")
+      expect(stub).to have_been_requested
+    end
+
+    { "an open timeout" => Net::OpenTimeout, "a read timeout" => Net::ReadTimeout }.each do |what, error|
+      it "maps #{what} to UnavailableError" do
+        stub_request(:get, "#{OidcHelpers::ISSUER}/.well-known/openid-configuration").to_raise(error)
+
+        expect do
+          provider.authorization_url(redirect_uri: "https://h/cb", state: "s", nonce: "n", code_challenge: "c")
+        end.to raise_error(Partitia::Cognito::Providers::UnavailableError, /idp\.example unreachable \(#{error}\)/)
+      end
+    end
+  end
+
+  describe "discovery and JWKS cache" do
+    include ActiveSupport::Testing::TimeHelpers
+
+    let(:discovery_url) { "#{OidcHelpers::ISSUER}/.well-known/openid-configuration" }
+
+    def authorize(with = provider)
+      with.authorization_url(redirect_uri: "https://h/cb", state: "s", nonce: "n", code_challenge: "c")
+    end
+
+    it "shares discovery across provider instances (Rails.cache), then refetches after discovery_ttl" do
+      authorize
+      authorize(oidc_provider)
+      expect(a_request(:get, discovery_url)).to have_been_made.once
+
+      travel(3601.seconds) { authorize }
+      expect(a_request(:get, discovery_url)).to have_been_made.twice
+    end
+
+    it "honours a configured discovery_ttl" do
+      short = Partitia::Cognito::Providers::Oidc.new(issuer: OidcHelpers::ISSUER, client_id: OidcHelpers::CLIENT_ID,
+                                                      discovery_ttl: 60)
+      authorize(short)
+      travel(61.seconds) { authorize(short) }
+
+      expect(a_request(:get, discovery_url)).to have_been_made.twice
+    end
+
+    it "caches the JWKS, and refetches it at once on an unknown kid" do
+      provider.verify(id_token: id_token, nonce: OidcHelpers::NONCE)
+      provider.verify(id_token: id_token, nonce: OidcHelpers::NONCE)
+      expect(a_request(:get, "#{OidcHelpers::ISSUER}/jwks")).to have_been_made.once
+
+      rotated = OpenSSL::PKey::RSA.generate(2048)
+      stub_request(:get, "#{OidcHelpers::ISSUER}/jwks")
+        .to_return(status: 200, headers: { "Content-Type" => "application/json" },
+                   body: jwks(key: rotated, kid: "rotated").to_json)
+
+      assertion = provider.verify(id_token: id_token(key: rotated, kid: "rotated"), nonce: OidcHelpers::NONCE)
+      expect(assertion.subject).to eq("idp-sub-1")
+    end
+  end
 end

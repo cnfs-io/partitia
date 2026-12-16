@@ -45,7 +45,14 @@ Under the mount (default `/auth`):
 `Partitia::Cognito::Config` (`config_name :partitia_cognito`): `issuer`,
 `client_id`, `client_secret`, `scopes` (default `openid email profile`), each from
 `config/partitia_cognito.yml`, then `credentials.partitia_cognito`, then
-`PARTITIA_COGNITO_*`.
+`PARTITIA_COGNITO_*`. Production refuses to boot without `issuer` and `client_id`
+(anyway_config `required ..., env: :production`, loaded by the engine at boot).
+
+Also, in seconds: `open_timeout` (3) and `read_timeout` (5) on every call to the
+IdP; `discovery_ttl` and `jwks_ttl` (3600 each), how long the discovery document
+and the JWKS stay in `Rails.cache`, keyed by issuer and shared by every process. A
+token signed with an unknown `kid` refetches the JWKS at once. With a `:null_store`
+both are fetched on every use.
 
 The generated yml points development at pcm's Authentik, with the app name as
 the Authentik application slug and client ID:
