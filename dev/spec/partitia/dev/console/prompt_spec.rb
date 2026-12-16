@@ -1,12 +1,12 @@
-RSpec.describe Partitia::Dev::PryExt::Prompt do
+RSpec.describe Partitia::Dev::Console::Prompt do
   describe ".color" do
-    it "wraps named colors in readline-safe ANSI escapes" do
-      expect(described_class.color(:blue, "x")).to eq("\001\e[34m\002x\001\e[0m\002")
+    it "wraps named colors in ANSI escapes" do
+      expect(described_class.color(:blue, "x")).to eq("\e[34mx\e[0m")
     end
 
     it "accepts raw SGR integers and falls back to 0 for unknown names" do
-      expect(described_class.color(90, "x")).to eq("\001\e[90m\002x\001\e[0m\002")
-      expect(described_class.color(:mauve, "x")).to eq("\001\e[0m\002x\001\e[0m\002")
+      expect(described_class.color(90, "x")).to eq("\e[90mx\e[0m")
+      expect(described_class.color(:mauve, "x")).to eq("\e[0mx\e[0m")
     end
 
     it "treats grey and gray alike" do
@@ -39,17 +39,13 @@ RSpec.describe Partitia::Dev::PryExt::Prompt do
   end
 
   describe ".render_segments" do
-    {
-      "development" => :green, "production" => :red, "test" => :yellow
-    }.each do |env, color|
-      it "colors the #{env} env segment #{color}, then appends contributed segments" do
-        stub_const("Rails", double("Rails", env: env))
-        described_class.register_segment(color: :blue) { "acme" }
-        described_class.register_segment { nil }
+    it "renders the contributed segments in order, nothing for an empty or failing one" do
+      described_class.register_segment(color: :blue) { "acme" }
+      described_class.register_segment { nil }
+      described_class.register_segment { raise "no tenant" }
+      described_class.register_segment { "x" }
 
-        expect(described_class.render_segments)
-          .to eq("[#{described_class.color(color, env)}][#{described_class.color(:blue, "acme")}]")
-      end
+      expect(described_class.render_segments).to eq("[#{described_class.color(:blue, "acme")}][x]")
     end
   end
 end

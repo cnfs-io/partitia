@@ -1,4 +1,4 @@
-RSpec.describe Partitia::Dev::PryExt::ShortcutPlanner do
+RSpec.describe Partitia::Dev::Console::ShortcutPlanner do
   def codes(plans) = plans.to_h { |p| [ p[:klass], p[:prefix] ] }
 
   describe ".candidates" do

@@ -1,10 +1,12 @@
 # partitia-dev
 
 Console ergonomics for CNFS Rails apps. `partitia-dev` gives every CNFS gem a shared,
-declarative way to contribute Pry/Rails console helpers — model shortcuts, custom
+declarative way to contribute Rails console helpers — model shortcuts, custom
 commands, prompt segments, and a project-reset workflow — without any gem touching
-Pry directly. Everything it adds is console-only; it stays completely inert in web
-and job processes.
+IRB directly. The console is Rails' own IRB console (no pry); partitia-dev makes it
+its subclass, which wires these in before IRB starts. Everything it adds is
+console-only; it stays completely inert in web and job processes. `cnfs console
+[target]` opens it for an app or an engine's dummy.
 
 ## Installation
 
@@ -32,17 +34,17 @@ it from the engine's `console` block so it only runs in a console session:
 module MyGem
   class Engine < ::Rails::Engine
     console do
-      require "my_gem/pry_console"
-      MyGem::PryConsole.install!
+      require "my_gem/console"
+      MyGem::Console.install!
     end
   end
 end
 ```
 
 ```ruby
-# lib/my_gem/pry_console.rb
+# lib/my_gem/console.rb
 module MyGem
-  module PryConsole
+  module Console
     module_function
 
     def install!
@@ -70,8 +72,10 @@ a builder `c` supporting the contribution kinds below.
 ### Model shortcuts
 
 `c.namespace(module, letter)` registers a model namespace and a one-letter prefix.
-At console start, every `ActiveRecord` model directly under that namespace is
-auto-discovered and given a family of shortcuts. You declare the namespace once —
+At console start that namespace alone is loaded
+(`Rails.autoloaders.main.eager_load_namespace`, not the whole app), every `ActiveRecord`
+model directly under it is discovered and given a family of shortcuts, and one line
+says how many: `shortcuts: 12 models, type \`shortcuts\``. You declare the namespace once —
 no per-model configuration.
 
 ```ruby
@@ -168,7 +172,7 @@ vst "acme"   # at the console
 ### Prompt segments
 
 `c.prompt_segment(color:) { ... }` adds a bracketed segment to the console prompt,
-after the built-in Rails-env segment. The block runs at render time; return the
+after Rails' own app name and env. The block runs at render time; return the
 text to show, or `nil`/`""` to render nothing.
 
 ```ruby
@@ -178,7 +182,7 @@ c.prompt_segment(color: :blue) do
 end
 ```
 
-Renders e.g. `[development][acme] cnfs(main)>`.
+Renders e.g. `crm(dev)[acme]:001>`.
 
 Available colors: `:red`, `:green`, `:yellow`, `:blue`, `:magenta`, `:cyan`,
 `:grey`/`:gray`. Omit `color:` for uncolored text.
@@ -219,11 +223,10 @@ Available at the prompt without any registration:
 | `clear! [name]` | clear memoized records |
 | `reset_project!` | re-run db:reset + db:seed (plus registered tasks) |
 
-## Step aliases (with pry-byebug)
+## Debugging
 
-`pry-byebug` loads with the console wiring (`rails console`), not when the gem is
-required, so web and job processes never load it. In the console these debugger
-aliases are installed: `n` (next), `s` (step), `c` (continue), `f` (finish).
+No pry, pry-rails or pry-byebug: Ruby's `debug` (`binding.irb`, then `debug` at the IRB
+prompt, or `binding.b`) where the app has it.
 
 ## License
 

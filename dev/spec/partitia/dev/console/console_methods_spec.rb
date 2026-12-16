@@ -1,6 +1,6 @@
 require "rake"
 
-RSpec.describe Partitia::Dev::PryExt::ConsoleMethods do
+RSpec.describe Partitia::Dev::Console::ConsoleMethods do
   subject(:console) { Object.new.extend(described_class) }
 
   let(:relation) { double("relation") }

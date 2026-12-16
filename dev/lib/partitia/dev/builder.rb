@@ -2,7 +2,7 @@ module Partitia
   module Dev
     # The object yielded to `Partitia::Dev.console { |c| ... }`. A thin DSL that records
     # a gem's contributions into the Partitia::Dev registries (see partitia_dev.rb); it
-    # knows nothing about Pry and pulls in none of the pry_ext tree, so it is safe
+    # knows nothing about IRB and pulls in none of the console tree, so it is safe
     # to instantiate at gem-load time. Each contribution is stored as inert data
     # (modules, symbols, blocks) and interpreted later by the console hook /
     # ShortcutPlanner / Prompt.
@@ -61,9 +61,9 @@ module Partitia
         self
       end
 
-      # color: a named color interpreted by Partitia::Dev::PryExt::Prompt at session
+      # color: a named color interpreted by Partitia::Dev::Console::Prompt at session
       # start. The block returns the segment's text (nil or "" => render nothing).
-      # Stored as data here so this DSL stays free of the Prompt/Pry tree.
+      # Stored as data here so this DSL stays free of the console tree.
       def prompt_segment(color: nil, &body)
         raise ArgumentError, "prompt_segment requires a block" unless body
 
