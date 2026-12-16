@@ -3,9 +3,9 @@
 # opentelemetry-sdk (see the gemspec) — this is exactly the "host opts in" path.
 require "opentelemetry/sdk"
 
-# A shared in-memory exporter + simple processor. Specs read `captured_spans` to
+# A shared in-memory exporter + simple processor. Tests read `captured_spans` to
 # assert on emitted spans. The provider is configured once; `reset!` clears
-# captured spans between examples.
+# captured spans between tests.
 module OtelCapture
   module_function
 

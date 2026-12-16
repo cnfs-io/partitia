@@ -17,5 +17,3 @@ module EnvHelper
     Partitia::Telemetry.reset_prefixes!
   end
 end
-
-RSpec.configure { |config| config.include EnvHelper }
