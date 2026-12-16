@@ -5,7 +5,8 @@ require "rails_helper"
 # needs no tenancy to exercise, so we drive it directly with a context double.
 # The full multi-tenant behavior (registration into Partitia::Tenanted.after_provision,
 # cross-tenant isolation, current_account_handle returning the tenant handle) is
-# proven in Plan 004's integration dummy — see progress.md.
+# proven in Plan 004's integration dummy — see the iam progress log
+# (cnfs docs, units/iam.progress.md).
 RSpec.describe Partitia::Iam::TenantSeeder do
   def context(name: "Acme", owner_email: "owner@acme.test")
     Struct.new(:name, :owner_email).new(name, owner_email)

@@ -13,15 +13,21 @@ module Partitia
       #    Views::Base: top-level namespaces, ARCHITECTURE Q4) and RubyUI's
       #    (config/initializers/ruby_ui.rb, RubyUI::Base);
       # 3. the RubyUI components partitia-ui's screens use, copied into
-      #    app/components/ruby_ui by RubyUI's own generator (ruby_ui:component);
-      # 4. config/initializers/partitia_ui.rb, the shell's seams (commented);
-      # 5. the app's Tailwind (tailwindcss-rails 4): an @import of partitia-ui's sources
+      #    app/components/ruby_ui by RubyUI's own generator (ruby_ui:component), which also
+      #    writes their Stimulus controllers into app/javascript/controllers/ruby_ui (and pins
+      #    their packages);
+      # 4. partitia-ui's own Stimulus controllers (list filters that apply on change), into
+      #    app/javascript/controllers/partitia_ui the same way;
+      # 5. config/initializers/partitia_ui.rb, the shell's seams (commented);
+      # 6. the app's Tailwind (tailwindcss-rails 4): an @import of partitia-ui's sources
       #    (app/assets/tailwind/partitia_ui/engine.css, through tailwindcss-rails' engines
       #    support) and the design-token block (shadcn's names, fudge's values);
-      # 6. prints what is left: Tailwind when the app has none, the layout when it doesn't
-      #    render Partitia::Ui::Shell.
+      # 7. prints what is left: Tailwind or Stimulus when the app has none, the layout when it
+      #    doesn't render Partitia::Ui::Shell.
       #
-      # It forces no JavaScript setup (the components it adds use none) and leaves the app's
+      # Engines ship no JavaScript (ADR 0008): the controllers are the app's files, like the
+      # components. It sets up no JavaScript tooling (the app's Stimulus loads them: importmap's
+      # eagerLoadControllersFrom, or the manifest a bundler app updates) and leaves the app's
       # layout alone (cnfs new writes it on the shell).
       #
       # Idempotent: every write is guarded (a file that exists is kept, a line that is
@@ -32,8 +38,16 @@ module Partitia
         ROUTES = "config/routes.rb".freeze
         MOUNT_PATH = "/console".freeze
 
-        # What partitia-ui's screens and shell render (RubyUI's names, for ruby_ui:component)
-        RUBY_UI_COMPONENTS = %w[Alert Badge Button Card Input Link Table Typography].freeze
+        # What partitia-ui's screens and shell render (RubyUI's names, for ruby_ui:component).
+        # DataTable brings its own (Checkbox, DropdownMenu, Pagination) and its controllers;
+        # Form brings ruby-ui--form-field, which Input and NativeSelect wire to.
+        RUBY_UI_COMPONENTS = %w[Alert Badge Button Card DataTable Form Input Link NativeSelect Table Typography].freeze
+
+        # partitia-ui's own Stimulus controllers: templates/javascript/<file> ->
+        # app/javascript/controllers/partitia_ui/<file> (identifier partitia-ui--<name>)
+        CONTROLLERS = %w[list_filters_controller.js].freeze
+        CONTROLLERS_DIR = "app/javascript/controllers".freeze
+        STIMULUS_APPLICATION = "#{CONTROLLERS_DIR}/application.js".freeze # stimulus:install's
 
         TAILWIND_ENTRY = "app/assets/tailwind/application.css".freeze # tailwindcss-rails 4
         CSSBUNDLING_ENTRY = "app/assets/stylesheets/application.tailwind.css".freeze
@@ -75,6 +89,19 @@ module Partitia
           else
             generate_ruby_ui_components(missing)
           end
+        end
+
+        def stimulus_controllers
+          unless exist?(STIMULUS_APPLICATION)
+            left << "Stimulus: the app has none (#{STIMULUS_APPLICATION}). bin/rails turbo:install stimulus:install,\n" \
+                    "  then run this generator again (it adds partitia-ui's controllers). Without it a list's filters wait for Apply."
+            return
+          end
+
+          added = CONTROLLERS.reject { |file| exist?("#{CONTROLLERS_DIR}/partitia_ui/#{file}") }
+          CONTROLLERS.each { |file| keep_or_copy "javascript/#{file}", "#{CONTROLLERS_DIR}/partitia_ui/#{file}" }
+          # importmap's eagerLoadControllersFrom finds them; a bundler app lists them (RubyUI's way)
+          rails_command "stimulus:manifest:update", abort_on_failure: false if added.any? && !exist?("config/importmap.rb") && exist?("bin/rails")
         end
 
         def seams_initializer
@@ -122,7 +149,8 @@ module Partitia
             Its screens render in your layout, inside Partitia::Ui::Shell when the layout uses it;
             menu items come from Partitia::Support.navigation, the user menu from the seams in
             config/initializers/partitia_ui.rb. RubyUI components: app/components/ruby_ui
-            (bin/rails generate ruby_ui:component <Name> adds more).
+            (bin/rails generate ruby_ui:component <Name> adds more); their Stimulus controllers
+            and partitia-ui's: app/javascript/controllers/ruby_ui and partitia_ui.
           MSG
           return if left.empty?
 

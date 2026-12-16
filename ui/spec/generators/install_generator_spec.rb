@@ -58,7 +58,29 @@ RSpec.describe Partitia::Ui::Generators::InstallGenerator do
     run_generator
     run_generator
 
-    expect(generated).to eq([ %w[Alert Badge Card Input Link Table Typography] ])
+    expect(generated).to eq([ %w[Alert Badge Card DataTable Form Input Link NativeSelect Table Typography] ])
+  end
+
+  it "writes partitia-ui's Stimulus controllers into an app with Stimulus, and keeps the app's copy" do
+    root.join("app/javascript/controllers").mkpath
+    root.join("app/javascript/controllers/application.js").write("// stimulus\n")
+    root.join("config/importmap.rb").write("pin \"application\"\n")
+    controller = root.join("app/javascript/controllers/partitia_ui/list_filters_controller.js")
+
+    output = run_generator
+
+    expect(controller.read).to include("requestSubmit()", "static targets = [\"apply\"]")
+    expect(output).not_to include("Stimulus: the app has none")
+    controller.write("// mine\n")
+    run_generator
+    expect(controller.read).to eq("// mine\n")
+  end
+
+  it "says Stimulus is left to do when the app has none" do
+    output = run_generator
+
+    expect(output).to include("Stimulus: the app has none", "stimulus:install")
+    expect(root.join("app/javascript/controllers/partitia_ui")).not_to exist
   end
 
   it "adds partitia-ui's sources and the design tokens to the app's Tailwind" do
@@ -97,6 +119,9 @@ RSpec.describe Partitia::Ui::Generators::InstallGenerator do
     root.join("app/views/layouts/application.rb").write("render Partitia::Ui::Shell.new\n")
     root.join("config/initializers").mkpath
     root.join("config/initializers/phlex.rb").write("# mine\n")
+    root.join("app/javascript/controllers").mkpath
+    root.join("app/javascript/controllers/application.js").write("// stimulus\n")
+    root.join("config/importmap.rb").write("pin \"application\"\n")
 
     run_generator
     before = tree

@@ -2,6 +2,17 @@ en:
   partitia_ui:
     navigation:
       tenants: "Tenants"
+    list:
+      apply: "Apply"
+      clear: "Clear"
+      any: "Any"
+      mine: "Mine"
+      unassigned: "Unassigned"
+      from: "from"
+      to: "to"
+      showing: "%{from}–%{to} of %{count}"
+      previous: "Previous"
+      next: "Next"
     shell:
       sign_in: "Sign in"
       sign_out: "Sign out"

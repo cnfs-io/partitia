@@ -241,7 +241,7 @@ An engine meets every rule, or the exception is written here with its reason.
   required engine installs after it (`install_after` wins: tenanted requires support, support
   installs after tenanted); ties keep the recipe's order; a cycle fails `cnfs new` and names it.
   The catalog is every gem-local-linked `partitia-*` and `appwork-*` gem (`cnfs engine list`).
-  Today's values: `cnfs engine list`; the reasons: each gemspec's comment and the ROADMAP's D6.5.
+  Today's values: `cnfs engine list`; the reasons: each gemspec's comment and AGENTS.md, "The engine catalog".
 
 ### 10. Tests and CI
 
