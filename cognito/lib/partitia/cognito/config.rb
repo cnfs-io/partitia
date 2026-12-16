@@ -30,7 +30,7 @@ module Partitia
     #
     # issuer and client_id are required in production (anyway_config raises
     # Anyway::Config::ValidationError when the config loads; the engine loads it
-    # at boot there).
+    # at boot there), except during assets:precompile (SECRET_KEY_BASE_DUMMY).
     class Config < Partitia::Support::Config
       CLIENT_TYPES = %w[public confidential].freeze
 
@@ -44,7 +44,9 @@ module Partitia
                   discovery_ttl: 3600,
                   jwks_ttl: 3600
 
-      required :issuer, :client_id, env: :production
+      # Production only, and not during assets:precompile (Partitia::Support.production_boot_checks?).
+      # Decided when the class loads: anyway_config's environment (Rails.env, or ANYWAY_ENV without Rails).
+      required :issuer, :client_id if Partitia::Support.production_boot_checks?(Anyway::Settings.current_environment)
 
       def confidential?
         case client_type.to_s

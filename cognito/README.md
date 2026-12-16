@@ -46,7 +46,8 @@ Under the mount (default `/auth`):
 `client_id`, `client_secret`, `scopes` (default `openid email profile`), each from
 `config/partitia_cognito.yml`, then `credentials.partitia_cognito`, then
 `PARTITIA_COGNITO_*`. Production refuses to boot without `issuer` and `client_id`
-(anyway_config `required ..., env: :production`, loaded by the engine at boot).
+(anyway_config `required`, loaded by the engine at boot), except during
+`assets:precompile` (`SECRET_KEY_BASE_DUMMY`, `Partitia::Support.production_boot_checks?`).
 
 Also, in seconds: `open_timeout` (3) and `read_timeout` (5) on every call to the
 IdP; `discovery_ttl` and `jwks_ttl` (3600 each), how long the discovery document

@@ -46,11 +46,17 @@ RSpec.describe Partitia::Cognito::Config do
         puts e.message
       end
     RUBY
-    env = { "ANYWAY_ENV" => "production", "PARTITIA_COGNITO_ISSUER" => nil, "PARTITIA_COGNITO_CLIENT_ID" => nil }
+    env = { "ANYWAY_ENV" => "production", "PARTITIA_COGNITO_ISSUER" => nil, "PARTITIA_COGNITO_CLIENT_ID" => nil,
+            "SECRET_KEY_BASE_DUMMY" => nil }
     out, = Open3.capture2e(env, RbConfig.ruby, "-I", File.expand_path("../../../lib", __dir__), "-e", script)
     expect(out).to match(/missing or empty: issuer, client_id/)
 
     env.merge!("PARTITIA_COGNITO_ISSUER" => "https://idp.example", "PARTITIA_COGNITO_CLIENT_ID" => "app")
+    out, = Open3.capture2e(env, RbConfig.ruby, "-I", File.expand_path("../../../lib", __dir__), "-e", script)
+    expect(out.strip).to eq("loaded")
+
+    # assets:precompile in Rails' Dockerfile: production without the real config.
+    env.merge!("PARTITIA_COGNITO_ISSUER" => nil, "PARTITIA_COGNITO_CLIENT_ID" => nil, "SECRET_KEY_BASE_DUMMY" => "1")
     out, = Open3.capture2e(env, RbConfig.ruby, "-I", File.expand_path("../../../lib", __dir__), "-e", script)
     expect(out.strip).to eq("loaded")
   end
