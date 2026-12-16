@@ -1,5 +1,5 @@
-# Records for Partitia::Ui::List's specs, in a SQLite database of their own under tmp/ (the
-# dummy's databases are partitia-tenanted's, and its specs drop every connection): people own items; an item has a title, a
+# Records for Partitia::Ui::List's tests, in a SQLite database of their own under tmp/ (the
+# dummy's databases are partitia-tenanted's, and its tests drop every connection): people own items; an item has a title, a
 # status, a due day and when it was made.
 module ListRecords
   class Record < ActiveRecord::Base

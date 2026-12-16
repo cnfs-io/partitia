@@ -272,10 +272,10 @@ It registers in partitia-support's navigation registry: section `:main`, context
 
 ## Development
 
-`spec/dummy` is a multi-tenant ERB host whose layout renders the shell, with Turbo and Stimulus
+`test/dummy` is a multi-tenant ERB host whose layout renders the shell, with Turbo and Stimulus
 (importmap); the installer has run in it (its `app/components/ruby_ui` is RubyUI's source,
-excluded from RuboCop; `app/javascript/controllers/ruby_ui` and `partitia_ui` the controllers). Request specs
-cover the console, `spec/components` the shell. `cd spec/dummy && bin/rails
+excluded from RuboCop; `app/javascript/controllers/ruby_ui` and `partitia_ui` the controllers). Request tests
+cover the console, `test/components` the shell (`bin/rails test`). `cd test/dummy && bin/rails
 tailwindcss:build` before looking at it in a browser.
 
 ## License

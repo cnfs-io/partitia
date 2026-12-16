@@ -17,10 +17,9 @@ gem "rubocop-rails-omakase", require: false
 
 group :development, :test do
   gem "factory_bot_rails"
-  gem "rspec-rails"
 end
 
-# spec/dummy is a host app, with the front end a Rails 8.1 app has (partitia-ui's gemspec
+# test/dummy is a host app, with the front end a Rails 8.1 app has (partitia-ui's gemspec
 # forces none of these)
 gem "importmap-rails"
 gem "turbo-rails"
@@ -28,13 +27,20 @@ gem "stimulus-rails"
 gem "tailwindcss-rails"
 
 group :development do
-  gem "ruby-lsp-rspec", require: false
   gem "ruby-lsp-rails", require: false
   gem "lookbook"
 end
 gem "partitia-support", path: "../support"
 gem "partitia-dev", path: "../dev"
 
-# spec/dummy only: a multi-tenant host, for the tenant console's specs. Never the
+# test/dummy only: a multi-tenant host, for the tenant console's tests. Never the
 # gemspec: partitia-ui's screens over tenanted are optional (ADR 0008).
 gem "partitia-tenanted", path: "../tenanted"
+
+group :test do
+  # Line coverage, on with COVERAGE=1
+  gem "simplecov", require: false
+  gem "minitest-mock"
+end
+
+gem "rubocop-minitest", require: false

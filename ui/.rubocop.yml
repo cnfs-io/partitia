@@ -1,15 +1,24 @@
 # Omakase Ruby styling for Rails
 inherit_gem: { rubocop-rails-omakase: rubocop.yml }
 
+plugins:
+  - rubocop-minitest
+
 AllCops:
+  NewCops: enable
   Exclude:
     # Auto-generated schema dumps (regenerated on every db operation; their
     # formatting is Rails', not ours).
-    - "spec/dummy/db/schema.rb"
-    - "spec/dummy/db/*_schema.rb"
+    - "test/dummy/db/schema.rb"
+    - "test/dummy/db/*_schema.rb"
     # RubyUI's component sources, copied by ruby_ui:component (partitia:ui:install): its
     # style, kept as RubyUI ships it so a regeneration diffs clean.
-    - "spec/dummy/app/components/ruby_ui/**/*"
+    - "test/dummy/app/components/ruby_ui/**/*"
+
+# A test checks one behaviour, often through several assertions (each mirrors an RSpec
+# example's expectations, support D10)
+Minitest/MultipleAssertions:
+  Enabled: false
 
 # Overwrite or add rules to create your own house style
 #
