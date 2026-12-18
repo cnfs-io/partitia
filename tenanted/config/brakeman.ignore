@@ -1,0 +1,51 @@
+{
+  "ignored_warnings": [
+    {
+      "warning_type": "File Access",
+      "warning_code": 16,
+      "fingerprint": "0993cb32c80c8a1d97cc122e939c68681864dbb7ef915f279ea376ba212e0bed",
+      "check_name": "FileAccess",
+      "message": "Model attribute used in file name",
+      "file": "../../lib/partitia/tenanted.rb",
+      "line": 202,
+      "link": "https://brakemanscanner.org/docs/warning_types/file_access/",
+      "code": "FileUtils.mv(\"#{ApplicationRecord.tenanted_root_config.new_tenant_config(handle).config_adapter.database_path}#{:BRAKEMAN_SAFE_LITERAL}\", \"#{File.join(File.join(File.dirname(ApplicationRecord.tenanted_root_config.new_tenant_config(handle).config_adapter.database_path), \"archive\"), \"#{handle}-#{Time.now.utc.strftime(\"%Y%m%d%H%M%S\")}#{File.extname(ApplicationRecord.tenanted_root_config.new_tenant_config(handle).config_adapter.database_path)}\")}#{:BRAKEMAN_SAFE_LITERAL}\")",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Partitia::Tenanted",
+        "method": "self.archive_tenant"
+      },
+      "user_input": "ApplicationRecord.tenanted_root_config.new_tenant_config(handle).config_adapter.database_path",
+      "confidence": "Medium",
+      "cwe_id": [
+        22
+      ],
+      "note": "Accepted: handle is never user input. Tenant#assign_handle generates it on create from HANDLE_ALPHABET (lowercase base32, no separators), it is validated present and unique, and handle_is_immutable forbids changing it; the path is the tenant database path from activerecord-tenanted plus a UTC timestamp."
+    },
+    {
+      "warning_type": "File Access",
+      "warning_code": 16,
+      "fingerprint": "1e702ae513adfcb8fff7bc2f9d992c293900f206e28ac8d0ac1419e511468033",
+      "check_name": "FileAccess",
+      "message": "Model attribute used in file name",
+      "file": "../../lib/partitia/tenanted.rb",
+      "line": 200,
+      "link": "https://brakemanscanner.org/docs/warning_types/file_access/",
+      "code": "FileUtils.mkdir_p(File.join(File.dirname(ApplicationRecord.tenanted_root_config.new_tenant_config(handle).config_adapter.database_path), \"archive\"))",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Partitia::Tenanted",
+        "method": "self.archive_tenant"
+      },
+      "user_input": "ApplicationRecord.tenanted_root_config.new_tenant_config(handle)",
+      "confidence": "Weak",
+      "cwe_id": [
+        22
+      ],
+      "note": "Accepted: handle is never user input. Tenant#assign_handle generates it on create from HANDLE_ALPHABET (lowercase base32, no separators), it is validated present and unique, and handle_is_immutable forbids changing it; the path is the tenant database path from activerecord-tenanted plus a UTC timestamp."
+    }
+  ],
+  "brakeman_version": "8.1.1"
+}
