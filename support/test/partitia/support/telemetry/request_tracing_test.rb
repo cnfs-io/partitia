@@ -47,7 +47,7 @@ class Partitia::Support::Telemetry::RequestTracingTest < ActiveSupport::TestCase
     spans = get(app, "/auth/login")
 
     request = spans.find { |s| s.kind == :server }
-    engine = spans.find { |s| s.name == "partitia_cognito.sessions_controller.login_start" }
+    engine = spans.find { |s| s.name == "partitia_signin.sessions_controller.login_start" }
 
     assert_equal "GET", request.name
     assert_equal request.trace_id, engine.trace_id
@@ -59,7 +59,7 @@ class Partitia::Support::Telemetry::RequestTracingTest < ActiveSupport::TestCase
 
     spans = get(engine_app, "/auth/login")
 
-    assert_equal %w[partitia_cognito.sessions_controller.login_start], spans.map(&:name)
+    assert_equal %w[partitia_signin.sessions_controller.login_start], spans.map(&:name)
     assert_equal OpenTelemetry::Trace::INVALID_SPAN_ID, spans.first.parent_span_id
   end
 
@@ -84,7 +84,7 @@ class Partitia::Support::Telemetry::RequestTracingTest < ActiveSupport::TestCase
 
   def engine_app
     lambda do |_env|
-      ActiveSupport::Notifications.instrument("partitia_cognito.sessions_controller.login_start", provider: "x") { }
+      ActiveSupport::Notifications.instrument("partitia_signin.sessions_controller.login_start", provider: "x") { }
       [ 302, { "location" => "/idp" }, [] ]
     end
   end

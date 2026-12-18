@@ -1,0 +1,5 @@
+require "partitia/signin/providers/base"
+require "partitia/signin/pkce"
+require "partitia/signin/providers/registry"
+require "partitia/signin/providers/oidc"
+require "partitia/signin/providers/authentik"

@@ -25,7 +25,7 @@ flowchart TB
     dev["partitia-dev<br/>console tooling (pry), dev only"]
     tenanted["partitia-tenanted<br/>tenant from subdomain, DB per tenant,<br/>platform DB, console guard, system pages"]
     iam["partitia-iam<br/>principals, accounts, identity links,<br/>Resolution, root + bootstrap token"]
-    cognito["partitia-cognito<br/>OIDC broker: PKCE, ID-token verification"]
+    signin["partitia-signin<br/>OIDC broker: PKCE, ID-token verification"]
     ui["partitia-ui<br/>the default shell (Partitia::Ui::Shell),<br/>the tenant console (Phlex + RubyUI),<br/>partitia:ui:install: Phlex, RubyUI, tokens, Tailwind sources"]
   end
 
@@ -43,27 +43,27 @@ flowchart TB
     tempo[("otel-collector to Tempo,<br/>Grafana")]
   end
 
-  host --> support & dev & tenanted & iam & cognito & ui
+  host --> support & dev & tenanted & iam & signin & ui
 
   tenanted --> support
   iam --> support
-  cognito --> support
+  signin --> support
   ui --> support
 
   support --> anyway
   tenanted --> art
-  cognito --> jwt
+  signin --> jwt
   support --> otel
   ui --> phlex
 
-  cognito -. "identity_resolver<br/>(wired in the host's initializer)" .-> iam
-  tenanted -. "before_sign_in hook:<br/>no sign-in without a tenant DB" .-> cognito
+  signin -. "identity_resolver<br/>(wired in the host's initializer)" .-> iam
+  tenanted -. "before_sign_in hook:<br/>no sign-in without a tenant DB" .-> signin
   iam -. "TenantSeeder on after_provision:<br/>account + root per tenant" .-> tenanted
   ui -. "tenant console over Tenant,<br/>drawn when tenanted is loaded" .-> tenanted
-  ui -. "shell seams: current_user, sign-in/out paths<br/>(wired in the host's initializer)" .-> iam & cognito
-  tenanted & iam & cognito -. "partitia_* events (Notifications: spans)<br/>Rails.event (span events)" .-> support
+  ui -. "shell seams: current_user, sign-in/out paths<br/>(wired in the host's initializer)" .-> iam & signin
+  tenanted & iam & signin -. "partitia_* events (Notifications: spans)<br/>Rails.event (span events)" .-> support
 
-  cognito == "OIDC" ==> authentik
+  signin == "OIDC" ==> authentik
   support == "OTLP/HTTP :4318<br/>(the app's SDK)" ==> tempo
   support == "Sentry DSN<br/>(the app's sentry-rails)" ==> glitchtip
 ```
@@ -74,7 +74,7 @@ flowchart TB
 - Thick arrows are network calls.
 
 The pcm services are the app's, not its engines' (cnfs cli D5): its `<name>.yml` lists them
-(`services:`; `cnfs new` writes cognito's `authentik`, support's `telemetry` and `glitchtip`),
+(`services:`; `cnfs new` writes signin's `authentik`, support's `telemetry` and `glitchtip`),
 and `cnfs up` brings them up and binds them.
 
 ## 2. Sign-in (OIDC authorization code + PKCE through Authentik)
@@ -88,7 +88,7 @@ sequenceDiagram
   autonumber
   actor B as Browser
   participant T as tenanted<br/>(Rack middleware)
-  participant C as cognito<br/>SessionsController
+  participant C as signin<br/>SessionsController
   participant A as Authentik<br/>(pcm, :9000)
   participant I as iam<br/>Resolution
   participant DB as acme's database
@@ -129,7 +129,7 @@ sequenceDiagram
 - Authentik unreachable: login and callback answer 503.
 - State mismatch or verification failure: redirect with a flash.
 
-Every step emits a `partitia_cognito.*` event, so the whole flow is one trace under the request's server span.
+Every step emits a `partitia_signin.*` event, so the whole flow is one trace under the request's server span.
 
 ## 3. Databases and where each engine's tables go
 
@@ -173,7 +173,7 @@ flowchart LR
   their own `db/*_migrate` folders, and support's installer wires only `primary`.
 - The platform database has the full tenant schema, host tables included (ARCHITECTURE §6).
   Only `with_platform`'s scope guard keeps code to the `partitia_iam_` tables there.
-- cognito and support have no tables.
+- signin and support have no tables.
 
 ### How migrations reach each database
 
@@ -196,7 +196,7 @@ flowchart LR
     host["Rails (the host) first:<br/>db/migrate, db/global_migrate if present"]
     iam["partitia-iam<br/>db/migrate (4 tables)"]
     ten["partitia-tenanted<br/>db/global_migrate (tenants)"]
-    cog["partitia-cognito<br/>(no migrations)"]
+    cog["partitia-signin<br/>(no migrations)"]
   end
 
   reg["Partitia::Support.migrations_paths<br/>{ primary: [...] } or<br/>{ tenant: [...], global: [...] }"]
@@ -298,7 +298,7 @@ development). The stock Rails middlewares are grouped.
 - The OTel server span opens at the very top.
 - tenanted's database selection is the **last** middleware, after cookies, session and flash.
   activerecord-tenanted adds it with `config.middleware.use`.
-- The mounted cognito engine's controller inherits `ActionController::Base`, not the host's
+- The mounted signin engine's controller inherits `ActionController::Base`, not the host's
   `ApplicationController`, so it never runs `TenantResolution`. That is why the database has to
   be selected at the Rack layer.
 
@@ -330,7 +330,7 @@ flowchart TB
   authn --> render
   guard --> render
 
-  subgraph authc["/auth: Partitia::Cognito::SessionsController (ActionController::Base)"]
+  subgraph authc["/auth: Partitia::Signin::SessionsController (ActionController::Base)"]
     bsi["before_action run_before_sign_in<br/>tenanted's hook: no DB selected, so<br/>unknown: 302 /tenant-unknown,<br/>apex: 404 system page"]
     flow["login, callback, logout"]
     bsi --> flow
@@ -343,7 +343,7 @@ flowchart TB
   sel -. "tenant.subdomain, tenant.handle" .-> span
   tr -. "partitia_tenanted.tenant_resolution.switch<br/>(outcome, handle)" .-> span
   authn -. "partitia_iam.authenticatable.authenticate_request" .-> span
-  flow -. "partitia_cognito.sessions_controller.*<br/>partitia_iam.resolution.resolve" .-> span
+  flow -. "partitia_signin.sessions_controller.*<br/>partitia_iam.resolution.resolve" .-> span
 ```
 
 **Not drawn:**
@@ -395,8 +395,8 @@ flowchart TB
   subgraph after["after_bundle"]
     direction TB
     tw["with ui: tailwindcss:install (watch[always]), then the app's layout<br/>on partitia-ui's shell: app/views/layouts/application.rb (Phlex),<br/>or the shell in the stock ERB layout (layout: erb)"]
-    g["each installer, #lt;prefix#gt;:#lt;dir#gt;:install, in that order<br/>multi: partitia:tenanted (first: database.yml still stock),<br/>support, iam, cognito, ui<br/>(+ appwork:okf, chorus, gtd, manager, chatter in kitchen-sink),<br/>then partitia:support:telemetry (unless telemetry: false)"]
-    me["/me page (iam + cognito): Phlex in the shell with ui;<br/>the shell's seams wired to iam and cognito;<br/>multi: the console guard open in development"]
+    g["each installer, #lt;prefix#gt;:#lt;dir#gt;:install, in that order<br/>multi: partitia:tenanted (first: database.yml still stock),<br/>support, iam, signin, ui<br/>(+ appwork:okf, chorus, gtd, manager, chatter in kitchen-sink),<br/>then partitia:support:telemetry (unless telemetry: false)"]
+    me["/me page (iam + signin): Phlex in the shell with ui;<br/>the shell's seams wired to iam and signin;<br/>multi: the console guard open in development"]
     prep["db:prepare"]
     seed["db/seeds.rb + db:seed (with tenanted)<br/>provision_platform!, Tenant acme"]
     note["prints how the first sign-in goes"]
@@ -417,8 +417,8 @@ resolve [--tenancy multi] <engine>...` prints a resolution without making an app
 ```mermaid
 flowchart TB
   subgraph svc["cnfs up (or cnfs services, binding alone): pcm up, then bind, each"]
-    probe["the app's files, not booted: &lt;name&gt;.yml's services:,<br/>slug, cognito issuer + client_id, tenanted?"]
-    ak["authentik (partitia-cognito)<br/>pcm provision authentik --as cnfs/#lt;slug#gt;<br/>redirect=CNFS_HOST:3000/auth/callback, host=CNFS_HOST,<br/>redirect_regex for *.localhost (multi, localhost only)<br/>off localhost: issuer into partitia_cognito.local.yml"]
+    probe["the app's files, not booted: &lt;name&gt;.yml's services:,<br/>slug, signin issuer + client_id, tenanted?"]
+    ak["authentik (partitia-signin)<br/>pcm provision authentik --as cnfs/#lt;slug#gt;<br/>redirect=CNFS_HOST:3000/auth/callback, host=CNFS_HOST,<br/>redirect_regex for *.localhost (multi, localhost only)<br/>off localhost: issuer into partitia_signin.local.yml"]
     gt["glitchtip<br/>pcm provision glitchtip org=partitia project=#lt;slug#gt;<br/>prints DSN"]
     tel["telemetry<br/>no hook: GRAFANA_DASHBOARDS_DIR<br/>in pcm's containers/telemetry/local.env"]
     cmp["compare ISSUER, CLIENT_ID with the app's config<br/>(public client: no secret stored)"]
@@ -459,7 +459,7 @@ Tempo through `pcm exec`, because Tempo publishes no port.
 ## 7. How a setting resolves
 
 Every `Partitia::Support::Config` subclass resolves the same way:
-- `partitia_iam`, `partitia_cognito`, `partitia_telemetry`, `partitia_urn` and
+- `partitia_iam`, `partitia_signin`, `partitia_telemetry`, `partitia_urn` and
   `partitia_redaction`;
 - the order is anyway_config 2.8's loader registry (`Anyway.loaders` with its Rails overrides),
   less ejson and doppler, which `Partitia::Support::Config.configuration_sources` excludes;

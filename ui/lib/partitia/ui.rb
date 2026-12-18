@@ -24,8 +24,8 @@ module Partitia
   # for the shell and every engine; set them here only for the shell to differ:
   #
   #   Partitia::Ui.current_user  = ->(view) { Partitia::Iam::Current.user }
-  #   Partitia::Ui.sign_in_path  = ->(view) { view.partitia_cognito.login_path }
-  #   Partitia::Ui.sign_out_path = ->(view) { view.partitia_cognito.logout_path }
+  #   Partitia::Ui.sign_in_path  = ->(view) { view.partitia_signin.login_path }
+  #   Partitia::Ui.sign_out_path = ->(view) { view.partitia_signin.logout_path }
   #   Partitia::Ui.context       = ->(view) { :default }  # :default, :tenant or :platform
   #   Partitia::Ui.user_label    = ->(user) { user.email }
   module Ui

@@ -16,7 +16,7 @@ class ProbeController < ApplicationController
     render plain: "ok"
   end
 
-  # Test-only session writer (the real writer is partitia-cognito's SessionsController):
+  # Test-only session writer (the real writer is partitia-signin's SessionsController):
   # the URN of the principal with that id.
   def sign_in
     session[Partitia::Iam.config.session_key] =

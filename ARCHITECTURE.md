@@ -12,7 +12,7 @@ app by its own generator.
 | Layer | Engines | Job |
 |---|---|---|
 | Base | support, dev | What every engine and app uses: config, logging, instrumentation, Rails.event context, redaction, the plugin registry, telemetry (the bridge to OpenTelemetry, support D7), console tooling |
-| Identity | tenanted, iam, cognito | Who is asking and in which tenant: tenancy (optional), principals and authorization, sign-in through an IdP |
+| Identity | tenanted, iam, signin | Who is asking and in which tenant: tenancy (optional), principals and authorization, sign-in through an IdP |
 | Presentation | ui | partitia's only UI (ADR 0008): Phlex + RubyUI operator screens over the core gems' services, their thin controllers, the default shell. Every other engine is headless |
 
 **Dependencies point down or sideways, never up.** Base never depends on identity. support depends
@@ -24,11 +24,11 @@ graph BT
   dev
   tenanted --> support
   iam --> support
-  cognito --> support
+  signin --> support
   ui --> support
   ui -. screens over services .-> tenanted
   iam -. optional .-> tenanted
-  cognito -. host wires .-> iam
+  signin -. host wires .-> iam
 ```
 
 ## The engine contract
@@ -51,7 +51,7 @@ An engine meets every rule, or the exception is written here with its reason.
 - An optional sibling is detected with `defined?(Partitia::<Name>)`, never required, and each
   integration is listed in the engine's README ("With partitia-tenanted: …").
 - Cross-engine wiring the engine cannot know goes through a hook the host or the other engine
-  fills (`Partitia::Tenanted.after_provision`, `Partitia::Cognito.identity_resolver`), never a
+  fills (`Partitia::Tenanted.after_provision`, `Partitia::Signin.identity_resolver`), never a
   constant reference across engines.
 
 ### 3. Registration
@@ -177,7 +177,7 @@ An engine meets every rule, or the exception is written here with its reason.
   need; none needs one today), no such gem in the gemspec. `ui*` gems and appwork's engines ship
   screens (ADR 0008 §3), in Phlex: there the check warns on ERB views.
 - **Two exceptions, both plumbing:**
-  - protocol flows (cognito's `/auth/login`, `/auth/callback`, `/auth/logout`);
+  - protocol flows (signin's `/auth/login`, `/auth/callback`, `/auth/logout`);
   - system pages, rendered through `Partitia::Support::SystemPage`: minimal plain HTML from i18n
     strings, no layout, no CSS, plain text for a non-HTML client. A host view at the page's path
     replaces it (rendered with `layout: false`):
@@ -185,8 +185,8 @@ An engine meets every rule, or the exception is written here with its reason.
     | Page | Status | Engine | Host view |
     |---|---|---|---|
     | workspace unknown (`/tenant-unknown`) | 404 | tenanted | `partitia/tenanted/tenant_unknown` |
-    | no workspace here (`/auth/*` on the apex) | 404 | tenanted (cognito's `before_sign_in`) | `partitia/tenanted/no_workspace` |
-    | sign-in unavailable (the IdP can't be reached) | 503 | cognito | `partitia/cognito/sign_in_unavailable` |
+    | no workspace here (`/auth/*` on the apex) | 404 | tenanted (signin's `before_sign_in`) | `partitia/tenanted/no_workspace` |
+    | sign-in unavailable (the IdP can't be reached) | 503 | signin | `partitia/signin/sign_in_unavailable` |
 - **Screens live in `partitia-ui`:** Phlex classes using RubyUI components, with thin
   controllers calling the core's services, mounted only when the app installs it. Keep logic
   out of components, so a toolkit change touches only the view layer. A screen is
@@ -212,7 +212,7 @@ An engine meets every rule, or the exception is written here with its reason.
 - **The shell** (D9) is the inside of the app's `<body>`: top bar (brand, `:main` items, user
   menu), flash, the page. It depends on no other partitia gem: the context and the user come
   through seams the app sets (`Partitia::Ui.context`, `.current_user`, `.user_label`,
-  `.sign_in_path`, `.sign_out_path`; `cnfs new` wires them to iam and cognito). The default
+  `.sign_in_path`, `.sign_out_path`; `cnfs new` wires them to iam and signin). The default
   context is `:tenant` on a tenant's subdomain, `:platform` on a multi app's apex, `:default`
   without tenanted. `cnfs new` writes the app's layout as a Phlex class rendering the shell
   (`layout: erb`: Rails' ERB layout rendering it); either way the app owns it.
@@ -222,7 +222,7 @@ An engine meets every rule, or the exception is written here with its reason.
   the app defines. The list is partitia-ui's README's; `partitia:ui:install` writes fudge's
   values (shadcn's neutral theme, light and `.dark`) into the app's CSS once.
 - **Engine controllers** inherit the host's `ApplicationController` unless isolation is the
-  point (cognito's broker), which is then stated.
+  point (signin's broker), which is then stated.
 - **Done (headless cleanup, 2026-10-23):** iam and tenanted carry no views but system pages and
   no front-end gems; tenanted's console is partitia-ui's (`/console/tenants`). D9's first cut
   (2026-10-23): the console is Phlex, the shell and the installer exist, no ERB is left in a
@@ -232,7 +232,7 @@ An engine meets every rule, or the exception is written here with its reason.
 
 - The pcm services an app uses in development (authentik, telemetry, glitchtip) are the app's,
   not its engines': its `<name>.yml` lists them (`services:`, which `cnfs new` writes from a
-  default per engine: cognito's authentik, support's telemetry and glitchtip), and `cnfs up`
+  default per engine: signin's authentik, support's telemetry and glitchtip), and `cnfs up`
   brings them up and binds them (cnfs cli D5). Gems don't know pcm; in production the app's
   config points at real endpoints. The gemspecs carried `partitia.services` until 2026-12-16.
 - **The engine catalog** (D6.5): every engine, partitia's and appwork's, describes itself in the
@@ -278,11 +278,11 @@ Gaps against the contract, from the code on 2026-10-22. These become D3's work l
 
 | Engine | Gaps |
 |---|---|
-| support | None (D3 done). A railtie, not an engine, so §3, §6 and §8 don't apply. Telemetry folded in (D7, 2026-12-16): `partitia-telemetry` is retired; its pcm services (`telemetry glitchtip`) are the app's `<name>.yml`'s now (cli D5), as cognito's `authentik` |
+| support | None (D3 done). A railtie, not an engine, so §3, §6 and §8 don't apply. Telemetry folded in (D7, 2026-12-16): `partitia-telemetry` is retired; its pcm services (`telemetry glitchtip`) are the app's `<name>.yml`'s now (cli D5), as signin's `authentik` |
 | dev | Exempt from §3–§6 and §9's services (Q1); in the catalog. Has tests now. No public `Partitia::Dev.reset!` |
 | tenanted | None for §8 (headless since 2026-10-23: console in partitia-ui, system pages plain HTML, no tailwindcss-rails). `db:migrate:global` stays in the `db:` namespace on purpose, beside activerecord-tenanted's `db:migrate:tenant`. Migration status also lists activerecord-tenanted's `development-tenant` template database |
 | iam | None for §8 (headless since 2026-10-23: no layout, no front-end gems). README's Usage and Installation are still the Rails stub |
-| cognito | None for §4: production refuses to boot without `issuer` and `client_id` (2026-12-16). |
+| signin | None for §4: production refuses to boot without `issuer` and `client_id` (2026-12-16). |
 | ui | None for §8 (D9's first cut, 2026-10-23): the shell, the tenant console in Phlex, `partitia:ui:install` (Phlex, RubyUI, tokens, Tailwind sources). Open: the platform console's own sign-in (its guard is the app's; `cnfs new` opens it in development to local requests), authorization in `visible_if` (S1), cssbundling apps get the `@source` lines to add by hand |
 
 ## Wiring an app today
@@ -294,10 +294,10 @@ and `cnfs smoke` checks it. What follows is what the
 template does, for reading or for wiring an existing app by hand. Proven on fresh apps
 (2026-10-22): each generator run twice, the second changing nothing; both databases migrated.
 
-**Single-tenant** (support, iam, cognito): add the gems, then
+**Single-tenant** (support, iam, signin): add the gems, then
 `partitia:support:install` (the registry line in every environment's primary database),
-`partitia:iam:install`, `partitia:cognito:install` (mounts
-`/auth`, writes `config/partitia_cognito.yml`, filters `code`/`state`/`nonce`); `db:prepare`. Each
+`partitia:iam:install`, `partitia:signin:install` (mounts
+`/auth`, writes `config/partitia_signin.yml`, filters `code`/`state`/`nonce`); `db:prepare`. Each
 prints what is left: production secrets, `include Partitia::Iam::Authenticatable` where
 sign-in is required; `cnfs up` (or `cnfs services`) registers the Authentik client (public, PKCE). Then
 `partitia:support:telemetry` (the OTel SDK, the OTLP exporter, the instrumentation, sentry-rails
@@ -306,7 +306,7 @@ and their initializers; a recipe's `telemetry: false` skips it).
 **With ui** (both recipes, D9): `tailwindcss-rails` and `tailwindcss:install` first (the app's
 Tailwind), the app's layout on the shell, then `partitia:ui:install` with the others (Phlex,
 RubyUI and its components, the tokens and partitia-ui's Tailwind sources); the shell's seams
-wired to iam and cognito in `config/initializers/partitia_ui.rb`; `/me` a Phlex view.
+wired to iam and signin in `config/initializers/partitia_ui.rb`; `/me` a Phlex view.
 
 **Multi-tenant** (+ tenanted): `partitia:tenanted:install` **first**, while `database.yml` is
 still stock (it writes the global and tenant planes; support's installer then finds them
@@ -316,9 +316,9 @@ runs in acme's database; an unknown subdomain redirects to `/tenant-unknown`. Th
 console comes with partitia-ui (`partitia:ui:install`, `/console/tenants`, 403 until
 `platform_console_guard` is set; `cnfs new` opens it in development to local requests); without
 it tenants are managed from the Rails console or the services. Signing in on a tenant's subdomain needs no
-wiring: tenanted selects the tenant's database at the Rack layer, so cognito's callback runs
+wiring: tenanted selects the tenant's database at the Rack layer, so signin's callback runs
 there (D6). Where it selects none there is no sign-in: on an unknown subdomain `/auth/login`
-redirects to `/tenant-unknown`, on the apex it is a 404 (tenanted's cognito `before_sign_in`
+redirects to `/tenant-unknown`, on the apex it is a 404 (tenanted's signin `before_sign_in`
 hook); the platform's sign-in is a host entry point (the tenanted dummy's `/platform/login`).
 With telemetry (`partitia:support:telemetry`), each request's server span carries `tenant.subdomain` and `tenant.handle`. The first sign-in in any database is root's, with its bootstrap link token
 (`bin/rails partitia:iam:bootstrap [TENANT=<subdomain>]`; provisioning seeds root unclaimed,
@@ -344,7 +344,7 @@ The review answered these, checked against the four apps built on the earlier ge
   setup that needs them.
 - **Q5 — tenanted keeps drawing its routes into the app.** No app exercised it; the multi demo
   (D6) is the test.
-- **Q6 — every engine registers**, cognito included.
+- **Q6 — every engine registers**, signin included.
 - **Q7 — authorization (Pundit) is later**, when the demo needs it. No app used it.
 
 Also from the apps, now rules above: the OAuth `code` and `state` were in single's log (§5,

@@ -25,12 +25,12 @@ gem "partitia-support", path: "../support"
 gem "partitia-dev", path: "../dev"
 
 # Plan 004 integration — sibling gems wired into test/dummy ONLY (never the
-# gemspec: partitia-tenanted does not depend on iam or partitia-cognito, ADR 0001 §5).
+# gemspec: partitia-tenanted does not depend on iam or partitia-signin, ADR 0001 §5).
 gem "partitia-iam", path: "../iam"
-gem "partitia-cognito", path: "../cognito"
+gem "partitia-signin", path: "../signin"
 
 # Dummy-only: the one demonstration Pundit policy (WS1.4) and the WebMock OIDC
-# harness reused from partitia-cognito's tests (WS2).
+# harness reused from partitia-signin's tests (WS2).
 gem "pundit"
 
 group :test do

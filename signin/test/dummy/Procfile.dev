@@ -1,0 +1,5 @@
+# Dev processes for the partitia-signin dummy. Start with: foreman start -f Procfile.dev
+#
+# The IdP is pcm's Authentik, run outside this Procfile: `pcm up authentik`
+# (http://localhost:9000, `pcm show authentik`).
+web: bin/rails server -p 3000

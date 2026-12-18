@@ -12,7 +12,7 @@ module Partitia
     # Authenticatable does) needs nothing:
     #
     #   Partitia::Support.current_actor = ->(controller) { Partitia::Iam::Current.user }
-    #   Partitia::Support.sign_in_path  = ->(controller_or_view) { controller_or_view.partitia_cognito.login_path }
+    #   Partitia::Support.sign_in_path  = ->(controller_or_view) { controller_or_view.partitia_signin.login_path }
     #   Partitia::Support.actor_label   = ->(actor) { actor.email }
     #
     # Engines' controllers inherit Partitia::Support.parent_controller and include

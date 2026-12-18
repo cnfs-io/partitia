@@ -4,7 +4,7 @@ module Partitia
     # while root has no identity link yet, a fresh bootstrap link token for it.
     #
     # The root claims itself with an :invite_only sign-in carrying that token
-    # (cognito's /auth/login?link_token=…): Resolution binds the IdP identity to
+    # (signin's /auth/login?link_token=…): Resolution binds the IdP identity to
     # root and consumes the token. Afterwards root signs in like anyone known, and
     # no token is issued here again (RootRecovery resets a locked-out root).
     #

@@ -114,8 +114,8 @@ the view (the Rails view context), set in `config/initializers/partitia_ui.rb`:
 | `Partitia::Ui.context` | `:tenant` on a tenant's subdomain, `:platform` on the apex (and the reserved platform database) with partitia-tenanted; `:default` without it | the default |
 | `Partitia::Ui.current_user` | `view.current_user` when the controller exposes it (`Partitia::Iam::Authenticatable`'s `helper_method`) | `Partitia::Iam::Current.user` |
 | `Partitia::Ui.user_label` | `name`, else `email`, else `to_s` | the default |
-| `Partitia::Ui.sign_in_path` | none (no link) | `view.partitia_cognito.login_path` (not on a multi-tenant app's apex, where sign-in is a 404) |
-| `Partitia::Ui.sign_out_path` | none (no button) | `view.partitia_cognito.logout_path` |
+| `Partitia::Ui.sign_in_path` | none (no link) | `view.partitia_signin.login_path` (not on a multi-tenant app's apex, where sign-in is a 404) |
+| `Partitia::Ui.sign_out_path` | none (no button) | `view.partitia_signin.logout_path` |
 
 Navigation contexts: `:default` (an app without tenancy), `:tenant` (a tenant's subdomain),
 `:platform` (the platform console, on the apex). Sections the shell reads: `:main`, `:user`.

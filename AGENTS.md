@@ -1,6 +1,6 @@
 # AGENTS.md — partitia
 
-The Rails engines CNFS apps are built from: support (with telemetry), dev, tenanted, iam, cognito, ui.
+The Rails engines CNFS apps are built from: support (with telemetry), dev, tenanted, iam, signin, ui.
 One gem per directory (`<dir>/partitia-<dir>.gemspec`, module `Partitia::<Name>`).
 
 Read first:
@@ -56,7 +56,7 @@ What partitia is, so a review judges it as what it is (the `cnfs-audit` skill re
     `PARTITIA_<GEM>_*`);
   - rate limits (`config/partitia_rate_limits.yml`, `limits.<name>`);
   - the actor and sign-in seams (`Partitia::Support.current_actor`, `.sign_in_path`);
-  - cognito's after-sign-in and after-sign-out paths and its before-sign-in hook;
+  - signin's after-sign-in and after-sign-out paths and its before-sign-in hook;
   - the model extension interface (`extension_point`, `extend_model`, `on_event`);
   - ui's `host_fields`;
   - tenanted's resolvers and `on_tenant_destroy`.
@@ -117,7 +117,7 @@ Services and telemetry (pcm):
   no trace. Inside a `partitia_*` notification block the current span is that event's span,
   not the server span; tenanted sets `tenant.subdomain`/`tenant.handle` on the server span.
 - Span attributes are `<event name>.<payload key>`
-  (`span.partitia_cognito.sessions_controller.callback.outcome`); the dashboards group by them.
+  (`span.partitia_signin.sessions_controller.callback.outcome`); the dashboards group by them.
   Tempo 3 serves TraceQL metrics from its live-store with no Prometheus: dashboards cover recent
   data only (1 h retention).
 - Grafana runs TraceQL *search* panels in the browser; `/api/ds/query` answers them with "backend
@@ -171,7 +171,7 @@ The engine catalog (each gemspec's `partitia.*` metadata, ARCHITECTURE §9):
   which rewrites a stock `database.yml`). Ties keep the recipe's order. Don't make requires imply
   order everywhere: that is the cycle the first draft hit.
 - `requires` is for gems the app must bundle and install (it covers the gemspec's
-  `partitia-*`/`appwork-*` dependencies). Optional integrations (`defined?`) stay out; cognito →
+  `partitia-*`/`appwork-*` dependencies). Optional integrations (`defined?`) stay out; signin →
   iam is `install_after` plus a note.
 - `tenancy`: only tenanted is `multi`. `tenancy: multi` in a recipe brings the engine that
   `provides` `tenancy`; `single` with a multi-only engine fails before anything is written.
@@ -182,7 +182,7 @@ The engine catalog (each gemspec's `partitia.*` metadata, ARCHITECTURE §9):
 
 Sign-in and tenancy:
 
-- First sign-in: cognito fails closed (`:invite_only`). Each database has one root principal;
+- First sign-in: signin fails closed (`:invite_only`). Each database has one root principal;
   `bin/rails partitia:iam:bootstrap` (or `cnfs bootstrap [app] [--tenant T]`) seeds it where
   nothing did and, while root has no identity link, issues a new single-use link token
   (`LOGIN_URL=<app URL><mount>/login?link_token=…`). The first sign-in with it binds that IdP
@@ -192,7 +192,7 @@ Sign-in and tenancy:
   (`Partitia::Tenanted.request_handle` given to activerecord-tenanted's middleware).
 - Tenant resolution runs in `ApplicationController`: `/` on a fresh app is Rails' welcome page
   and resolves nothing; check it on a controller path (an unknown subdomain 302s to
-  `/tenant-unknown`). Where tenanted selected no database there is no sign-in: cognito's
+  `/tenant-unknown`). Where tenanted selected no database there is no sign-in: signin's
   `before_sign_in` hooks refuse it, and the apex answers 404 there. The apex stays untenanted on
   purpose (ADR 0003 §2). `cnfs smoke` in a multi-tenant app expects that 404 on the apex and
   checks a tenant with `--host`.
@@ -207,12 +207,12 @@ Sign-in and tenancy:
 - Authentik's ID token `iss` ends in `/` and must equal the configured issuer exactly. Authentik
   `fullmatch`es regex redirect URIs; a `redirect_uri` that matches nothing (another port or
   host) is a 400 "Redirect URI Error" at authorize.
-- `/me` is where cognito lands after sign-in and after a failed one (the reason in
+- `/me` is where signin lands after sign-in and after a failed one (the reason in
   `flash[:alert]`). `cnfs smoke --login` reads it as Phlex writes it, `id` first
   (`<dd id="principal" ...>`, any element with `id="alert"`); keep those ids.
 - Remote browser: `CNFS_HOST=<server IP>` for `cnfs services`, `server`, `smoke`, `bootstrap`.
   Authentik derives the issuer from the request's `Host`, so off localhost `cnfs services`
-  writes `issuer:` into `config/partitia_cognito.local.yml`. Multi-tenant over an IP is not
+  writes `issuer:` into `config/partitia_signin.local.yml`. Multi-tenant over an IP is not
   supported yet.
 - `curl` 8.x resolves `*.localhost` to loopback by itself; no `--resolve` needed.
 

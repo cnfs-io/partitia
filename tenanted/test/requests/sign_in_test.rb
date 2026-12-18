@@ -2,7 +2,7 @@ require "test_helper"
 
 # D6: a sign-in lands in the database the Rack layer selected. Where it selected
 # none (an unknown subdomain, the apex) tenanted's before_sign_in hook stops
-# cognito's flow before any IdP round trip.
+# signin's flow before any IdP round trip.
 class SignInTest < ActionDispatch::IntegrationTest
   setup do
     wire_integration!
@@ -12,8 +12,8 @@ class SignInTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "is registered with partitia-cognito" do
-    assert_includes Partitia::Cognito.before_sign_in, Partitia::Tenanted::SIGN_IN_NEEDS_DATABASE
+  test "is registered with partitia-signin" do
+    assert_includes Partitia::Signin.before_sign_in, Partitia::Tenanted::SIGN_IN_NEEDS_DATABASE
   end
 
   test "sends an unknown subdomain to /tenant-unknown, not to the IdP" do

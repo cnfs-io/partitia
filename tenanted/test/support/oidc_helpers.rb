@@ -74,7 +74,7 @@ module OidcHelpers
   end
 
   def oidc_provider(issuer: ISSUER, client_id: CLIENT_ID)
-    Partitia::Cognito::Providers::Oidc.new(issuer: issuer, client_id: client_id, client_secret: "secret")
+    Partitia::Signin::Providers::Oidc.new(issuer: issuer, client_id: client_id, client_secret: "secret")
   end
 end
 

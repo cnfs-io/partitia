@@ -36,7 +36,7 @@
 #   c.account_handle = "single"
 #
 #   # Session key holding the canonical principal id after authentication. Must
-#   # match Partitia::Cognito.session_key when the broker is in use (both default to
+#   # match Partitia::Signin.session_key when the broker is in use (both default to
 #   # :partitia_iam_user_id, so leave this alone unless you change both).
 #   c.session_key = :partitia_iam_user_id
 # end

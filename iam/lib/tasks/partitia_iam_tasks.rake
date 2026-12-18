@@ -1,5 +1,5 @@
 # The first sign-in (D6). Prints, on stdout, ROOT=claimed or ROOT=unclaimed,
-# LINK_TOKEN=<token> and LOGIN_URL=<app URL><cognito mount>/login?link_token=<token>: sign in
+# LINK_TOKEN=<token> and LOGIN_URL=<app URL><signin mount>/login?link_token=<token>: sign in
 # once as root there (single use, 7 days; each run issues a new one). The token (and so the
 # URL) is a secret: don't paste it anywhere shared.
 #
@@ -12,8 +12,8 @@ namespace :partitia do
          "(TENANT=<subdomain> or TENANT=platform with partitia-tenanted; OWNER_EMAIL seeds a single-tenant root)"
     task bootstrap: :environment do
       app = Rails.application.class.module_parent_name
-      # cognito's mount, by its engine's route name (iam names no cognito constant)
-      mount = Rails.application.routes.named_routes["partitia_cognito"]&.path&.spec.to_s.chomp("/").presence || "/auth"
+      # signin's mount, by its engine's route name (iam names no signin constant)
+      mount = Rails.application.routes.named_routes["partitia_signin"]&.path&.spec.to_s.chomp("/").presence || "/auth"
       login_url = lambda do |token, subdomain|
         base = ENV["URL"].presence&.chomp("/")
         base ||= "http://#{subdomain ? "#{subdomain}." : ''}localhost:3000" unless subdomain == :platform

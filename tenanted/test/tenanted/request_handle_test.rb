@@ -1,7 +1,7 @@
 require "test_helper"
 
 # D6: the Rack-layer resolver the engine gives activerecord-tenanted's middleware,
-# so mounted engines (cognito's /auth callback) run in the tenant's database.
+# so mounted engines (signin's /auth callback) run in the tenant's database.
 class Partitia::Tenanted::RequestHandleTest < ActiveSupport::TestCase
   test "maps a registered subdomain to its tenant's handle" do
     tenant = create_tenant!(subdomain: "acme")

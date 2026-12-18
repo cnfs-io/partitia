@@ -1,0 +1,36 @@
+source "https://rubygems.org"
+
+# Specify your gem's dependencies in partitia-signin.gemspec.
+gemspec
+
+gem "puma"
+
+gem "sqlite3"
+
+# Omakase Ruby styling [https://github.com/rails/rubocop-rails-omakase/]
+gem "rubocop-rails-omakase", require: false
+gem "rubocop-minitest", require: false
+
+# Start debugger with binding.b [https://github.com/ruby/debug]
+# gem "debug", ">= 1.0.0"
+gem "partitia-support", path: "../support"
+gem "partitia-dev", path: "../dev"
+
+group :development, :test do
+  gem "factory_bot_rails"
+end
+
+group :test do
+  # Stub the IdP HTTP surface (discovery, JWKS, token endpoint) so the suite
+  # runs with no container and no network (Plan 003 WS5).
+  gem "webmock"
+  # Object#stub (minitest 6 ships it separately)
+  gem "minitest-mock"
+  # Line coverage, on with COVERAGE=1
+  gem "simplecov", require: false
+end
+
+group :development do
+  gem "ruby-lsp-rails", require: false
+end
+gem "amazing_print"

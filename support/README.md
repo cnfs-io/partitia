@@ -177,7 +177,7 @@ default is already right:
 ```ruby
 # config/initializers/partitia_support.rb
 Partitia::Support.current_actor = ->(controller) { Partitia::Iam::Current.user } # default: controller's current_user
-Partitia::Support.sign_in_path  = ->(controller_or_view) { controller_or_view.partitia_cognito.login_path }
+Partitia::Support.sign_in_path  = ->(controller_or_view) { controller_or_view.partitia_signin.login_path }
 Partitia::Support.actor_label   = ->(actor) { actor.email }                      # default: name, else email
 Partitia::Support.parent_controller = "::ApplicationController"                  # engines' base controller
 ```
@@ -521,7 +521,7 @@ Named limits over Rails' `rate_limit` (Rails 7.2+), for any endpoint. An engine
 registers a limit's defaults, the app overrides them, a controller applies one by name:
 
 ```ruby
-# an engine, at load (partitia-cognito registers :sign_in, 20 per 60 s)
+# an engine, at load (partitia-signin registers :sign_in, 20 per 60 s)
 Partitia::Support::RateLimit.register(:sign_in, to: 20, within: 60)
 
 # a controller
@@ -625,7 +625,7 @@ end
 ## Production boot checks
 
 `Partitia::Support.production_boot_checks?` is the one rule for whether a gem's
-production boot checks run (iam's HMAC key and account handle, cognito's issuer and
+production boot checks run (iam's HMAC key and account handle, signin's issuer and
 client_id, the rate-limit store warning): true when `Rails.env` is production,
 false while `SECRET_KEY_BASE_DUMMY` is set. Rails' Dockerfile sets that for
 `assets:precompile`, which boots production without the real credentials or ENV, so

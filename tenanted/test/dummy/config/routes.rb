@@ -14,7 +14,7 @@ Rails.application.routes.draw do
 
   # --- Plan 004 integration ---------------------------------------------------
   # The auth broker, mounted per Plan 003.
-  mount Partitia::Cognito::Engine => "/auth"
+  mount Partitia::Signin::Engine => "/auth"
 
   # An operator route: authenticated (invite-only population) + one Pundit
   # policy with a fail-closed verify_authorized.

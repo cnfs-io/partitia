@@ -1,5 +1,5 @@
 # Canonical host wiring for the identity architecture (Plan 004). This file is
-# the reference for how a host composes partitia-tenanted + iam + partitia-cognito; it
+# the reference for how a host composes partitia-tenanted + iam + partitia-signin; it
 # documents the whole seam in one place.
 
 # --- Tenant selection at the Rack layer -------------------------------------
@@ -21,7 +21,7 @@ Rails.application.config.after_initialize do
 end
 
 # --- Broker -> IAM resolution seam (ADR 0004) -------------------------------
-Partitia::Cognito.identity_resolver = ->(assertion, policy, link_token) do
+Partitia::Signin.identity_resolver = ->(assertion, policy, link_token) do
   Partitia::Iam::Resolution.resolve(assertion: assertion, policy: policy, link_token: link_token)
 end
 
@@ -30,7 +30,7 @@ end
 # invite-only. The broker resolves policy at CALLBACK time (when only the
 # callback request is visible), so the originating namespace's intent is carried
 # through the OIDC round-trip in the session — set by the /app login entry point.
-Partitia::Cognito.policy_resolver = ->(request) do
+Partitia::Signin.policy_resolver = ->(request) do
   (request.session[:oidc_policy].presence || "invite_only").to_sym
 end
 
@@ -38,15 +38,15 @@ end
 # Land on "/" (home renders in any context, tenanted or not). Specs then GET the
 # protected route (/dashboard for tenants, /tenants for the platform console)
 # explicitly to prove the established session grants access.
-Partitia::Cognito.after_sign_in_path  = "/"
-Partitia::Cognito.after_sign_out_path = "/"
+Partitia::Signin.after_sign_in_path  = "/"
+Partitia::Signin.after_sign_out_path = "/"
 
 # --- Platform console guard (ADR 0003 §7) -----------------------------------
 # Allow iff the session's URN is the platform's and resolves to a principal in the
 # RESERVED database (an App Admin); deny otherwise. Runs in controller context
 # (instance_exec). Kept as a named constant so the test harness can re-apply it after per-example resets.
 IDENTITY_CONSOLE_GUARD = lambda do
-  urn = Partitia::Iam::Urn.parse(session[Partitia::Cognito.session_key])
+  urn = Partitia::Iam::Urn.parse(session[Partitia::Signin.session_key])
   allowed = urn.valid? && urn.account == Partitia::Tenanted::RESERVED_HANDLE &&
             Partitia::Tenanted.with_platform { Partitia::Iam::Principal.exists?(id: urn.resource_id) }
   head :forbidden unless allowed
@@ -56,12 +56,12 @@ Partitia::Tenanted.platform_console_guard = IDENTITY_CONSOLE_GUARD
 # --- Provider (Authentik) ----------------------------------------------------
 # Registered from env-style config; specs override the HTTP surface with the
 # WebMock OIDC harness (the defaults match the harness's issuer/client id).
-Partitia::Cognito::Providers::Registry.register(
+Partitia::Signin::Providers::Registry.register(
   :authentik,
-  Partitia::Cognito::Providers::Authentik.new(
+  Partitia::Signin::Providers::Authentik.new(
     issuer: ENV.fetch("AUTHENTIK_ISSUER", "https://idp.example"),
     client_id: ENV.fetch("AUTHENTIK_CLIENT_ID", "test-client"),
     client_secret: ENV.fetch("AUTHENTIK_CLIENT_SECRET", "secret")
   )
 )
-Partitia::Cognito.provider = Partitia::Cognito::Providers::Registry.fetch(:authentik)
+Partitia::Signin.provider = Partitia::Signin::Providers::Registry.fetch(:authentik)

@@ -16,7 +16,7 @@ module Partitia
       # Ensure each engine's models that are not explicit subclasses of GlobalRecord
       # are subtenant classes. to_prepare, not after_initialize: a code reload in
       # development gives the engines fresh ApplicationRecord classes, which would
-      # otherwise lose the wiring and query the global database (cognito's callback
+      # otherwise lose the wiring and query the global database (signin's callback
       # then fails on partitia_iam_identity_links).
       config.to_prepare do
         Partitia::Support.engines.each do |engine|
@@ -38,19 +38,19 @@ module Partitia
       # concern owns the not-found seam for the app's own routes.
       #
       # At the Rack layer because mounted engines don't inherit the host's
-      # ApplicationController: cognito's OIDC callback (/auth/callback) has to run
+      # ApplicationController: signin's OIDC callback (/auth/callback) has to run
       # in the tenant's database for the sign-in to land there (D6). The concern's
       # with_tenant on the same handle is then a no-op.
       initializer "partitia_tenanted.rack_tenant_selection" do |app|
         app.config.active_record_tenanted.tenant_resolver = ->(request) { Partitia::Tenanted.request_handle(request) }
       end
 
-      # With partitia-cognito: no sign-in where no database was selected (an
+      # With partitia-signin: no sign-in where no database was selected (an
       # unknown tenant, the apex). Registered once, after every gem has loaded;
-      # cognito is optional (ARCHITECTURE §2), so only behind defined?.
+      # signin is optional (ARCHITECTURE §2), so only behind defined?.
       config.after_initialize do
-        if defined?(Partitia::Cognito)
-          Partitia::Cognito.before_sign_in << Partitia::Tenanted::SIGN_IN_NEEDS_DATABASE
+        if defined?(Partitia::Signin)
+          Partitia::Signin.before_sign_in << Partitia::Tenanted::SIGN_IN_NEEDS_DATABASE
         end
       end
 

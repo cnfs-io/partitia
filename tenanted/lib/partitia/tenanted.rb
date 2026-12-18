@@ -62,7 +62,7 @@ module Partitia
       end
     end
 
-    # partitia-cognito's before_sign_in hook (the engine adds it when cognito is
+    # partitia-signin's before_sign_in hook (the engine adds it when signin is
     # present), run in the sessions controller before /login and /callback. A
     # sign-in lands in the database the Rack layer selected; with none there is
     # nothing to sign in to, so stop before the IdP round trip:

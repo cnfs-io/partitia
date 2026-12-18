@@ -60,10 +60,10 @@ module Partitia
             left << "Who acts: unless the controller's current_user is the user, set Partitia::Support.current_actor " \
                     "(config/initializers/partitia_support.rb), once for every engine"
           end
-          return if actor_seam_wired?(:sign_in_path) || !locked?("partitia-cognito")
+          return if actor_seam_wired?(:sign_in_path) || !locked?("partitia-signin")
 
           left << "Sign-in link: in config/initializers/partitia_support.rb, set Partitia::Support.sign_in_path = " \
-                  "->(controller) { controller.partitia_cognito.login_path }"
+                  "->(controller) { controller.partitia_signin.login_path }"
         end
 
         # Whether database.yml reads the engines' migrations through partitia-support

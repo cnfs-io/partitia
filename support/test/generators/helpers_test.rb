@@ -87,7 +87,7 @@ class Partitia::Support::Generators::HelpersTest < ActiveSupport::TestCase
   end
 
   test "the actor seams: asks for who acts and the sign-in link until an initializer sets them" do
-    write "Gemfile.lock", "GEM\n  specs:\n    partitia-cognito (0.1.0)\n"
+    write "Gemfile.lock", "GEM\n  specs:\n    partitia-signin (0.1.0)\n"
     @installer.check_actor_seams
 
     assert_equal 2, @installer.left.size
@@ -101,7 +101,7 @@ class Partitia::Support::Generators::HelpersTest < ActiveSupport::TestCase
     assert_empty @installer.left
   end
 
-  test "the actor seams: with partitia-iam the default actor is right; no cognito, no link asked" do
+  test "the actor seams: with partitia-iam the default actor is right; no signin, no link asked" do
     write "Gemfile.lock", "GEM\n  specs:\n    partitia-iam (0.1.0)\n"
     @installer.check_actor_seams
 

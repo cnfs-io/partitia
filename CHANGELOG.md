@@ -1,11 +1,18 @@
 # Changelog
 
 partitia's gems are released in lockstep: one version (the root `VERSION`) for
-partitia-support, -dev, -tenanted, -iam, -cognito and -ui, each pinning its siblings to
+partitia-support, -dev, -tenanted, -iam, -signin and -ui, each pinning its siblings to
 it exactly. `cnfs release` moves Unreleased under the new version, tags `vX.Y.Z` and
 pushes the gems to the private gem server.
 
 ## Unreleased
+
+- partitia-cognito is renamed partitia-signin (it is the OIDC sign-in broker, not an IdP):
+  `Partitia::Signin`, the `signin/` directory, `partitia:signin:install`,
+  `config/partitia_signin.yml` (and `.local.yml`), `PARTITIA_SIGNIN_*`,
+  `credentials.partitia_signin`, the `partitia_signin` route name and the `partitia_signin.*`
+  events and spans. No alias for the old names. The mount path (`/auth`) and the session key
+  (`:partitia_iam_user_id`) are unchanged.
 
 ## 0.1.1 (2026-12-16)
 

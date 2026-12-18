@@ -79,13 +79,13 @@ to the `partitia_iam_` tables there.
 
 The tenant's database is selected at the Rack layer (activerecord-tenanted's
 middleware, given `Partitia::Tenanted.request_handle`: the resolver, then the
-`Tenant` lookup to its handle), so mounted engines such as partitia-cognito's
+`Tenant` lookup to its handle), so mounted engines such as partitia-signin's
 `/auth` run in the tenant's database with no app wiring: a sign-in on
 `acme.localhost` lands in acme's database. A blank or unknown subdomain runs
 untenanted, and the app's own routes redirect it to `/tenant-unknown`.
 
-With partitia-cognito, a sign-in needs a selected database: the engine adds a
-`Partitia::Cognito.before_sign_in` hook, so `/auth/login` (and `/auth/callback`)
+With partitia-signin, a sign-in needs a selected database: the engine adds a
+`Partitia::Signin.before_sign_in` hook, so `/auth/login` (and `/auth/callback`)
 on an unknown subdomain redirects to `/tenant-unknown`, and on the apex answers
 404 ("Sign in at your workspace's address"), both before the IdP. The apex is
 not a sign-in (ADR 0003 §8: apex login asks for the workspace). The platform's
@@ -158,7 +158,7 @@ A client that doesn't ask for HTML gets the message as plain text.
 | Page | When | Host view that replaces it | Locals |
 |---|---|---|---|
 | unknown workspace, 404 | `/tenant-unknown`, where the not-found seam redirects | `app/views/partitia/tenanted/tenant_unknown.html.erb` | `title`, `message`, `link`, `name` |
-| no workspace here, 404 | `/auth/login` and `/auth/callback` on the apex (with partitia-cognito) | `app/views/partitia/tenanted/no_workspace.html.erb` | `title`, `message`, `link` |
+| no workspace here, 404 | `/auth/login` and `/auth/callback` on the apex (with partitia-signin) | `app/views/partitia/tenanted/no_workspace.html.erb` | `title`, `message`, `link` |
 
 A host view is rendered with `layout: false`; it can render a layout itself. Change
 the strings by overriding the i18n keys in the app's locale files. For more than the

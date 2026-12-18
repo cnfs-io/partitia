@@ -135,4 +135,4 @@ how a later session would know the claim stopped being true.
 
 - **Redaction consumption**: `RedactionConfig.redact` is applied by `Partitia::Support::Telemetry`
   to every span's attributes (sensitive values, nested ones included, never become span
-  attributes); `sensitive_fields` by iam's and cognito's enrichment guards.
+  attributes); `sensitive_fields` by iam's and signin's enrichment guards.

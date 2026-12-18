@@ -43,7 +43,7 @@ end
 # The controller API the concern uses, recorded: Rails' rate_limit macro (its
 # with: callable is run as Rails would, in the controller), controller_path,
 # action_name, and SystemPage's respond_to/template_exists?/render. Rails-free,
-# like the rest of this suite; cognito's request tests cover the real thing.
+# like the rest of this suite; signin's request tests cover the real thing.
 class Partitia::Support::RateLimitingTest < ActiveSupport::TestCase
   Format = Struct.new(:client) do
     def html

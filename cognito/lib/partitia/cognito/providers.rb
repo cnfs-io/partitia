@@ -1,5 +1,0 @@
-require "partitia/cognito/providers/base"
-require "partitia/cognito/pkce"
-require "partitia/cognito/providers/registry"
-require "partitia/cognito/providers/oidc"
-require "partitia/cognito/providers/authentik"

@@ -33,5 +33,5 @@ end
 #     head :forbidden unless current_user&.platform_admin?
 #   end
 #
-# With partitia-iam and partitia-cognito, see the identity wiring in the
+# With partitia-iam and partitia-signin, see the identity wiring in the
 # partitia-tenanted README.

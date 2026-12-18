@@ -74,37 +74,37 @@ Partitia::Support.extend_model "Partitia::Iam::Principal", with: "Appwork::Chatt
 iam requires neither sibling. Each integration is wired from the other side, or
 switched on by `defined?(Partitia::Tenanted)`.
 
-### With partitia-cognito
+### With partitia-signin
 
-cognito verifies the IdP's ID token and hands the assertion to its
-`Partitia::Cognito.identity_resolver` slot. cognito's installer wires that slot,
-in `config/initializers/partitia_cognito.rb`, to:
+signin verifies the IdP's ID token and hands the assertion to its
+`Partitia::Signin.identity_resolver` slot. signin's installer wires that slot,
+in `config/initializers/partitia_signin.rb`, to:
 
 ```ruby
-Partitia::Cognito.identity_resolver = ->(assertion, policy, link_token) {
+Partitia::Signin.identity_resolver = ->(assertion, policy, link_token) {
   Partitia::Iam::Resolution.resolve(assertion:, policy:, link_token:)
 }
 ```
 
 `Resolution.resolve` maps `(issuer, subject)` to a principal through
-`IdentityLink`, under the policy cognito's `policy_resolver` picks for the request:
+`IdentityLink`, under the policy signin's `policy_resolver` picks for the request:
 
 - `:jit`: a known identity returns its principal; an unknown one gets a new
   `HumanPrincipal` and link on the spot.
-- `:invite_only` (cognito's default): a known identity returns its principal; an
+- `:invite_only` (signin's default): a known identity returns its principal; an
   unknown one needs a valid `link_token` (passed as `/auth/login?link_token=…`),
   which binds it to the pre-seeded principal and is consumed. Otherwise the
   result fails with `unknown_identity` or `invalid_link_token`.
 - Any other policy fails with `invalid_policy`.
 
-On success cognito stores `principal.id` under its `session_key`;
+On success signin stores `principal.id` under its `session_key`;
 `Partitia::Iam::Authenticatable` reads it back as `current_user`. Both default to
 `:partitia_iam_user_id`, so change both or neither. Resolution has no tenancy
 logic: it runs in whatever database is already selected.
 
 ### First sign-in: claiming root
 
-Every database has one root principal (ADR 0004), and cognito's policy fails closed
+Every database has one root principal (ADR 0004), and signin's policy fails closed
 (`:invite_only`): nobody signs in until an identity is linked. The first one is root,
 claimed with its bootstrap link token:
 
@@ -114,7 +114,7 @@ bin/rails partitia:iam:bootstrap TENANT=acme     # with partitia-tenanted (TENAN
 ```
 
 It prints `ROOT=unclaimed`, `LINK_TOKEN=<token>` and `LOGIN_URL=<app URL>/auth/login?link_token=<token>`
-(cognito's mount), or `ROOT=claimed`. The app URL is `URL=http://host:port` when given (the
+(signin's mount), or `ROOT=claimed`. The app URL is `URL=http://host:port` when given (the
 address the browser uses; `cnfs bootstrap` sets it from `CNFS_HOST`), else
 `http://localhost:3000`, or `http://<TENANT>.localhost:3000` with partitia-tenanted
 (`TENANT=platform`: no `LOGIN_URL` without `URL`). Sign in once at `LOGIN_URL`: `Resolution` binds the IdP
@@ -140,7 +140,7 @@ database). If seeding raises, provisioning is aborted and the tenant is not crea
 Under tenancy the account handle in URNs and access-key IDs is the current
 tenant's handle (`Partitia::Iam.current_account_handle`), unless the host pins
 `account_handle`. A sign-in on a tenant's subdomain has to run in that tenant's
-database, so the tenant must be selected at the Rack layer before cognito's
+database, so the tenant must be selected at the Rack layer before signin's
 callback; see `tenanted/test/dummy/config/initializers/identity.rb`.
 
 ## Seeds

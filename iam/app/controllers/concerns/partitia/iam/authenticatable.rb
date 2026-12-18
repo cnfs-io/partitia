@@ -3,7 +3,7 @@ module Partitia
     # Controller concern that resolves the canonical principal from the session
     # each request and exposes it as `current_user` / `Partitia::Iam::Current.user`
     # (ADR 0004). The session carries the canonical user's URN (never an IdP subject);
-    # the broker (partitia-cognito) writes it after a successful resolution. This is
+    # the broker (partitia-signin) writes it after a successful resolution. This is
     # the substrate Pundit wiring builds on (deferred to Plan 004).
     #
     # Machine requests do not use this path — they authenticate directly via
@@ -36,7 +36,7 @@ module Partitia
         Partitia::Iam::Current.user
       end
 
-      # The session holds the principal's URN (cognito writes it). A URN of another
+      # The session holds the principal's URN (signin writes it). A URN of another
       # account (another tenant's cookie, the platform's) resolves to nobody.
       def session_principal
         parsed = Partitia::Iam::Urn.parse(session[Partitia::Iam.config.session_key])

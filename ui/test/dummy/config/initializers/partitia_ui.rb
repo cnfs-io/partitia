@@ -12,9 +12,9 @@
 # Partitia::Ui.user_label = ->(user) { user.email }
 
 # The user menu's sign-in link (signed out) and sign-out button (signed in, a DELETE).
-# Unset: neither is shown. With partitia-cognito mounted at /auth:
-# Partitia::Ui.sign_in_path  = ->(view) { view.partitia_cognito.login_path }
-# Partitia::Ui.sign_out_path = ->(view) { view.partitia_cognito.logout_path }
+# Unset: neither is shown. With partitia-signin mounted at /auth:
+# Partitia::Ui.sign_in_path  = ->(view) { view.partitia_signin.login_path }
+# Partitia::Ui.sign_out_path = ->(view) { view.partitia_signin.logout_path }
 
 # Which navigation context the shell draws: :default, :tenant or :platform. Default:
 # :tenant on a tenant's subdomain and :platform on the apex with partitia-tenanted,

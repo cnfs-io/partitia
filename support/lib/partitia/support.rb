@@ -32,8 +32,8 @@ module Partitia
 
     # Derive a component tag from a fully-qualified class/module name. A family's constants
     # (component_namespaces: Partitia, and the top-level module of every engine that includes
-    # Partitia::Support::Engine) are tagged by family and engine: `"Partitia::Cognito::Session"`
-    # => `"partitia_cognito"`, `"Appwork::Crm::Deal"` => `"appwork_crm"` (with an appwork engine
+    # Partitia::Support::Engine) are tagged by family and engine: `"Partitia::Signin::Session"`
+    # => `"partitia_signin"`, `"Appwork::Crm::Deal"` => `"appwork_crm"` (with an appwork engine
     # loaded). Any other name is tagged by its first segment, partitia-prefixed:
     # `"Okf::Button"` => `"partitia_okf"` (an already-prefixed segment is left as-is).
     # Anonymous or nameless classes (name nil or empty), and the bare `Partitia` module, fall

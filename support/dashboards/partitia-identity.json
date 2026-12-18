@@ -1,7 +1,7 @@
 {
   "uid": "partitia-identity",
   "title": "Partitia / Identity",
-  "description": "Sign-in through cognito, identity resolution in iam, tenant resolution in tenanted (Tempo, TraceQL metrics).",
+  "description": "Sign-in through signin, identity resolution in iam, tenant resolution in tenanted (Tempo, TraceQL metrics).",
   "tags": [
     "partitia"
   ],
@@ -51,7 +51,7 @@
     {
       "id": 1,
       "type": "row",
-      "title": "Sign-in (partitia-cognito)",
+      "title": "Sign-in (partitia-signin)",
       "collapsed": false,
       "gridPos": {
         "x": 0,
@@ -65,7 +65,7 @@
       "id": 2,
       "type": "timeseries",
       "title": "Sign-in outcomes",
-      "description": "partitia_cognito.sessions_controller.callback by outcome: success, invalid_state, verification_failed, idp_unavailable, or iam's failure reason.",
+      "description": "partitia_signin.sessions_controller.callback by outcome: success, invalid_state, verification_failed, idp_unavailable, or iam's failure reason.",
       "datasource": {
         "type": "tempo",
         "uid": "tempo"
@@ -84,7 +84,7 @@
             "uid": "tempo"
           },
           "queryType": "traceql",
-          "query": "{resource.service.name=~\"${service:regex}\" && name=\"partitia_cognito.sessions_controller.callback\"} | count_over_time() by (span.partitia_cognito.sessions_controller.callback.outcome)",
+          "query": "{resource.service.name=~\"${service:regex}\" && name=\"partitia_signin.sessions_controller.callback\"} | count_over_time() by (span.partitia_signin.sessions_controller.callback.outcome)",
           "metricsQueryType": "range"
         }
       ],
@@ -141,7 +141,7 @@
             "uid": "tempo"
           },
           "queryType": "traceql",
-          "query": "{resource.service.name=~\"${service:regex}\" && name=\"partitia_cognito.sessions_controller.callback\"} | quantile_over_time(duration, .5, .95)",
+          "query": "{resource.service.name=~\"${service:regex}\" && name=\"partitia_signin.sessions_controller.callback\"} | quantile_over_time(duration, .5, .95)",
           "metricsQueryType": "range"
         }
       ],
@@ -180,7 +180,7 @@
       "id": 4,
       "type": "timeseries",
       "title": "Login starts",
-      "description": "partitia_cognito.sessions_controller.login_start by outcome (redirected, idp_unavailable).",
+      "description": "partitia_signin.sessions_controller.login_start by outcome (redirected, idp_unavailable).",
       "datasource": {
         "type": "tempo",
         "uid": "tempo"
@@ -199,7 +199,7 @@
             "uid": "tempo"
           },
           "queryType": "traceql",
-          "query": "{resource.service.name=~\"${service:regex}\" && name=\"partitia_cognito.sessions_controller.login_start\"} | count_over_time() by (span.partitia_cognito.sessions_controller.login_start.outcome)",
+          "query": "{resource.service.name=~\"${service:regex}\" && name=\"partitia_signin.sessions_controller.login_start\"} | count_over_time() by (span.partitia_signin.sessions_controller.login_start.outcome)",
           "metricsQueryType": "range"
         }
       ],
@@ -256,7 +256,7 @@
             "uid": "tempo"
           },
           "queryType": "traceql",
-          "query": "{resource.service.name=~\"${service:regex}\" && name=\"partitia_cognito.authentik.http\"} | count_over_time() by (span.partitia_cognito.authentik.http.endpoint)",
+          "query": "{resource.service.name=~\"${service:regex}\" && name=\"partitia_signin.authentik.http\"} | count_over_time() by (span.partitia_signin.authentik.http.endpoint)",
           "metricsQueryType": "range"
         },
         {
@@ -266,7 +266,7 @@
             "uid": "tempo"
           },
           "queryType": "traceql",
-          "query": "{resource.service.name=~\"${service:regex}\" && name=\"partitia_cognito.authentik.http\"} | quantile_over_time(duration, .95) by (span.partitia_cognito.authentik.http.endpoint)",
+          "query": "{resource.service.name=~\"${service:regex}\" && name=\"partitia_signin.authentik.http\"} | quantile_over_time(duration, .95) by (span.partitia_signin.authentik.http.endpoint)",
           "metricsQueryType": "range"
         }
       ],
@@ -304,7 +304,7 @@
       "id": 6,
       "type": "timeseries",
       "title": "ID token verification",
-      "description": "partitia_cognito.authentik.verify by outcome.",
+      "description": "partitia_signin.authentik.verify by outcome.",
       "datasource": {
         "type": "tempo",
         "uid": "tempo"
@@ -323,7 +323,7 @@
             "uid": "tempo"
           },
           "queryType": "traceql",
-          "query": "{resource.service.name=~\"${service:regex}\" && name=\"partitia_cognito.authentik.verify\"} | count_over_time() by (span.partitia_cognito.authentik.verify.outcome)",
+          "query": "{resource.service.name=~\"${service:regex}\" && name=\"partitia_signin.authentik.verify\"} | count_over_time() by (span.partitia_signin.authentik.verify.outcome)",
           "metricsQueryType": "range"
         }
       ],
@@ -361,7 +361,7 @@
       "id": 7,
       "type": "timeseries",
       "title": "Code exchange",
-      "description": "partitia_cognito.authentik.exchange_code by outcome.",
+      "description": "partitia_signin.authentik.exchange_code by outcome.",
       "datasource": {
         "type": "tempo",
         "uid": "tempo"
@@ -380,7 +380,7 @@
             "uid": "tempo"
           },
           "queryType": "traceql",
-          "query": "{resource.service.name=~\"${service:regex}\" && name=\"partitia_cognito.authentik.exchange_code\"} | count_over_time() by (span.partitia_cognito.authentik.exchange_code.outcome)",
+          "query": "{resource.service.name=~\"${service:regex}\" && name=\"partitia_signin.authentik.exchange_code\"} | count_over_time() by (span.partitia_signin.authentik.exchange_code.outcome)",
           "metricsQueryType": "range"
         }
       ],
