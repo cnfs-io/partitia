@@ -23,13 +23,12 @@ module Partitia
       #
       # Idempotent: an environment already wired is left alone. Where it cannot
       # tell where the line goes, it changes nothing there and says what to add.
-      # Falls back to test/dummy/config/database.yml inside an engine (spec/dummy in an older
-      # one).
+      # Falls back to test/dummy/config/database.yml inside an engine.
       class InstallGenerator < Rails::Generators::Base
         ENVIRONMENTS = %w[development test production].freeze
         DB_FILE = "config/database.yml".freeze
-        # An engine's dummy host: Minitest's, then RSpec's in an engine from before support D10
-        DUMMY_DIRS = %w[test/dummy spec/dummy].freeze
+        # An engine's dummy host
+        DUMMY_DB_FILE = "test/dummy/#{DB_FILE}".freeze
 
         desc "Point config/database.yml at the partitia-* aggregated migrations_paths, in every environment."
 
@@ -69,7 +68,7 @@ module Partitia
 
         def database_yml_path
           root = Pathname.new(destination_root)
-          [ root.join(DB_FILE), *DUMMY_DIRS.map { |dir| root.join(dir, DB_FILE) } ].find(&:exist?)&.to_s
+          [ root.join(DB_FILE), root.join(DUMMY_DB_FILE) ].find(&:exist?)&.to_s
         end
 
         def report(point)

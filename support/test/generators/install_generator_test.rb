@@ -102,12 +102,13 @@ class Partitia::Support::InstallGeneratorTest < ActiveSupport::TestCase
     assert_equal 3, File.read(File.join(@root, "test/dummy/config/database.yml")).scan(LINE).size
   end
 
-  test "falls back to spec/dummy inside an older engine" do
+  test "does not look in spec/dummy (no RSpec, support D10)" do
     install_fixture("sqlite.yml", at: File.join(@root, "spec/dummy/config/database.yml"))
 
-    run_generator
+    out = run_generator
 
-    assert_equal 3, File.read(File.join(@root, "spec/dummy/config/database.yml")).scan(LINE).size
+    assert_includes out, "config/database.yml not found"
+    assert_equal 0, File.read(File.join(@root, "spec/dummy/config/database.yml")).scan(LINE).size
   end
 
   test "says so when there is no database.yml" do

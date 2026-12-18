@@ -6,7 +6,7 @@ module Partitia
     # would diverge from what their databases hold without a word. CI hashes every
     # db/*migrate/*.rb of the last release (the last tag; main before there is one) against
     # the working tree and fails on one edited or deleted. New migrations are free, and so are
-    # a test app's (under test/ or spec/), and a whole gem removed from the repo.
+    # a test app's (under test/), and a whole gem removed from the repo.
     #
     #   ruby -I support/lib -r partitia/support/released_migrations \
     #     -e 'exit Partitia::Support::ReleasedMigrations.check'
@@ -14,8 +14,8 @@ module Partitia
     # Plain Ruby and git, no Rails: it runs before any bundle.
     module ReleasedMigrations
       PATTERN = %r{(\A|/)db/[^/]*migrate/[^/]+\.rb\z}
-      # A test app's migrations (test/dummy, spec/dummy) are not released
-      TEST_APP = %r{(\A|/)(test|spec)/}
+      # A test app's migrations (test/dummy) are not released
+      TEST_APP = %r{(\A|/)test/}
 
       Change = Struct.new(:path, :status)
 
