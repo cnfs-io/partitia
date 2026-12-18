@@ -1,7 +1,7 @@
 # Diagrams
 
 High-level pictures of the partitia gems, drawn from the code (2026-10-22; partitia-ui's shell,
-2026-10-23). `ARCHITECTURE.md` holds the contract they illustrate.
+2026-10-23). `ARCHITECTURE.md` holds the contract they illustrate. Identity (who answers what between the IdP, partitia-signin and partitia-iam; agents; provisioning) has its own page: [docs/identity.md](docs/identity.md).
 
 ## 1. The gems and how they relate
 
