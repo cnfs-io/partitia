@@ -4,7 +4,7 @@
 decisions behind it, with the evidence from the earlier apps, are at the end.
 
 Partitia is a family of Rails engines that apps compose. Each engine is a gem in this repo
-(`<dir>/partitia-<dir>.gemspec`), developed against a `spec/dummy` app, and installed into an
+(`<dir>/partitia-<dir>.gemspec`), developed against a `test/dummy` app, and installed into an
 app by its own generator.
 
 ## Layers
