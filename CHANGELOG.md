@@ -7,6 +7,8 @@ pushes the gems to the private gem server.
 
 ## Unreleased
 
+## 0.2.0 (2026-12-18)
+
 - partitia-cognito is renamed partitia-signin (it is the OIDC sign-in broker, not an IdP):
   `Partitia::Signin`, the `signin/` directory, `partitia:signin:install`,
   `config/partitia_signin.yml` (and `.local.yml`), `PARTITIA_SIGNIN_*`,
