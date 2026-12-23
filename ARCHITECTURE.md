@@ -13,6 +13,7 @@ app by its own generator.
 |---|---|---|
 | Base | support, dev | What every engine and app uses: config, logging, instrumentation, Rails.event context, redaction, the plugin registry, telemetry (the bridge to OpenTelemetry, support D7), console tooling |
 | Identity | tenanted, iam, signin | Who is asking and in which tenant: tenancy (optional), principals and authorization, sign-in through an IdP |
+| Integration | anfs | The platform the app runs on: anfs's toolkit API (its spaces, docs stores, reports) as models, over anfs-sdk, the client anfs ships (anfs-g61vs). Headless |
 | Presentation | ui | partitia's only UI (ADR 0008): Phlex + RubyUI operator screens over the core gems' services, their thin controllers, the default shell. Every other engine is headless |
 
 **Dependencies point down or sideways, never up.** Base never depends on identity. support depends
@@ -26,6 +27,7 @@ graph BT
   iam --> support
   signin --> support
   ui --> support
+  anfs --> support
   ui -. screens over services .-> tenanted
   iam -. optional .-> tenanted
   signin -. host wires .-> iam
@@ -283,6 +285,7 @@ Gaps against the contract, from the code on 2026-10-22. These become D3's work l
 | tenanted | None for §8 (headless since 2026-10-23: console in partitia-ui, system pages plain HTML, no tailwindcss-rails). `db:migrate:global` stays in the `db:` namespace on purpose, beside activerecord-tenanted's `db:migrate:tenant`. Migration status also lists activerecord-tenanted's `development-tenant` template database |
 | iam | None for §8 (headless since 2026-10-23: no layout, no front-end gems). README's Usage and Installation are still the Rails stub |
 | signin | None for §4: production refuses to boot without `issuer` and `client_id` (2026-12-16). |
+| anfs | §10: not in CI's matrices until anfs-sdk is on a gem server CI reaches (its Gemfile takes it by path). First cut 2026-12-23: anfs/progress.md |
 | ui | None for §8 (D9's first cut, 2026-10-23): the shell, the tenant console in Phlex, `partitia:ui:install` (Phlex, RubyUI, tokens, Tailwind sources). Open: the platform console's own sign-in (its guard is the app's; `cnfs new` opens it in development to local requests), authorization in `visible_if` (S1), cssbundling apps get the `@source` lines to add by hand |
 
 ## Wiring an app today

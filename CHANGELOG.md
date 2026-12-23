@@ -7,6 +7,13 @@ pushes the gems to the private gem server.
 
 ## Unreleased
 
+- partitia-anfs, new: anfs's toolkit API in Rails idioms over anfs-sdk (`Partitia::Anfs`):
+  `Space` (wsm), `Item`, `Question`, `Document` (dsm) and `Report` (rsm's documents) as
+  ActiveModel models, reads first and writes under the write grant; one shared client per
+  process; `config/partitia_anfs.yml` (`partitia:anfs:install`); the SDK's errors as the
+  engine's; `Partitia::Anfs::TestHelper` for hosts' tests. Needs anfs-sdk ~> 0.51.0.dev (on no
+  gem server yet: by path).
+
 ## 0.2.0 (2026-12-18)
 
 - partitia-cognito is renamed partitia-signin (it is the OIDC sign-in broker, not an IdP):

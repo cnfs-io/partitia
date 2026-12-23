@@ -1,6 +1,7 @@
 # AGENTS.md — partitia
 
-The Rails engines CNFS apps are built from: support (with telemetry), dev, tenanted, iam, signin, ui.
+The Rails engines CNFS apps are built from: support (with telemetry), dev, tenanted, iam, signin, ui,
+anfs (anfs's toolkit API, over anfs-sdk).
 One gem per directory (`<dir>/partitia-<dir>.gemspec`, module `Partitia::<Name>`).
 
 Read first:

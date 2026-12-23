@@ -1,0 +1,22 @@
+# partitia-anfs: where anfs's toolkit API is and what this app may do there (Partitia::Anfs::Config).
+# Over this file: credentials (partitia_anfs:) and PARTITIA_ANFS_* (PARTITIA_ANFS_URL, _TOKEN, _GRANT).
+#
+# url: none is this machine's socket, as anfs-sdk finds it (macOS: tcp://127.0.0.1:47100 and
+# ~/.local/state/anfs/rpc/token.<grant>; Linux: $XDG_RUNTIME_DIR/anfs/rpc.sock). Else
+# tcp://host:port or unix:///path, with token_file (the SDK reads it) or token (a secret:
+# credentials or PARTITIA_ANFS_TOKEN only, never here).
+# grant: read, or write for the models' writes (and the write token).
+default: &default
+  grant: read
+  timeout: 15
+  # space: the space the models read when given none
+  # space: <%= app_name %>
+
+development:
+  <<: *default
+
+test:
+  <<: *default
+
+production:
+  <<: *default

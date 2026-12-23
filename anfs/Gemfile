@@ -1,0 +1,29 @@
+source "https://rubygems.org"
+
+# Specify your gem's dependencies in partitia-anfs.gemspec.
+gemspec
+
+gem "puma"
+
+gem "sqlite3"
+
+# Omakase Ruby styling [https://github.com/rails/rubocop-rails-omakase/]
+gem "rubocop-rails-omakase", require: false
+gem "rubocop-minitest", require: false
+
+group :development, :test do
+  gem "factory_bot_rails"
+end
+
+group :test do
+  # Object#stub (minitest 6 ships without minitest/mock)
+  gem "minitest-mock", require: false
+  # Line coverage of the engine's code: COVERAGE=1 bin/rails test
+  gem "simplecov", require: false
+end
+
+gem "partitia-support", path: "../support"
+gem "partitia-dev", path: "../dev"
+# anfs's Ruby SDK is on no gem server yet (anfs-qprbt): this machine's clone of anfs-io/sdk, the
+# anfs space's (~/spaces/anfs/sdk), or ANFS_SDK_PATH. Not in CI's matrix until it is published.
+gem "anfs-sdk", path: ENV.fetch("ANFS_SDK_PATH") { File.expand_path("~/spaces/anfs/sdk/ruby") }

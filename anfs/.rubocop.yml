@@ -1,0 +1,8 @@
+# The repo's house style: ../.rubocop-base.yml
+inherit_from: ../.rubocop-base.yml
+
+AllCops:
+  Exclude:
+    # Auto-generated schema dump (regenerated on every db operation; its formatting is Rails',
+    # not ours)
+    - "test/dummy/db/schema.rb"
