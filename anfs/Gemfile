@@ -24,6 +24,7 @@ end
 
 gem "partitia-support", path: "../support"
 gem "partitia-dev", path: "../dev"
-# anfs's Ruby SDK is on no gem server yet (anfs-qprbt): this machine's clone of anfs-io/sdk, the
-# anfs space's (~/spaces/anfs/sdk), or ANFS_SDK_PATH. Not in CI's matrix until it is published.
-gem "anfs-sdk", path: ENV.fetch("ANFS_SDK_PATH") { File.expand_path("~/spaces/anfs/sdk/ruby") }
+# anfs's Ruby SDK is on no gem server yet (anfs-qprbt): ANFS_SDK_PATH, else gem-local's link of it
+# (RUBY_LOCAL_GEMS_HOME, default $XDG_DATA_HOME/gems). Not in CI's matrix until it is published.
+local_gems = ENV.fetch("RUBY_LOCAL_GEMS_HOME") { File.join(ENV.fetch("XDG_DATA_HOME") { File.join(Dir.home, ".local/share") }, "gems") }
+gem "anfs-sdk", path: ENV.fetch("ANFS_SDK_PATH") { File.join(local_gems, "anfs-sdk") }

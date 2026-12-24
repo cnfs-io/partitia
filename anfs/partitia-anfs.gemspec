@@ -41,5 +41,5 @@ Gem::Specification.new do |spec|
   # anfs's Ruby client of its toolkit API, released with anfs at anfs's version. Pinned to the
   # anfs line this engine was built for (anfs-g61vs: "Partitia pins the anfs release"): the
   # SDK's own check then refuses an anfs of another MAJOR.MINOR.
-  spec.add_dependency "anfs-sdk", "~> 0.51.0.dev"
+  spec.add_dependency "anfs-sdk", "~> 0.52.0.dev"
 end

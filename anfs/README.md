@@ -12,7 +12,7 @@ The contract is anfs's toolkit API, the client anfs's, the engine cnfs's (anfs-g
 
 ```ruby
 gem "partitia-anfs"
-gem "anfs-sdk"   # on no gem server yet: path: "~/spaces/anfs/sdk/ruby" (anfs's clone of anfs-io/sdk)
+gem "anfs-sdk"   # on no gem server yet: path: "~/.local/share/gems/anfs-sdk" (gem-local's link of anfs-io/sdk)
 ```
 
 ```sh
@@ -74,7 +74,7 @@ models for them (progress.md, "For the anfs side").
 | `grant` | `read` | or `write`: the token's, and what the models may do. A write under `read` raises `Refused` before any request |
 | `space` | none | the space a model reads when given none |
 | `timeout` | 15 | seconds a call may take (the SDK's own is 90; a Puma thread should not wait that long) |
-| `version_check` | true | anfs-sdk's check that the anfs reached is of its line (0.51); false for development against another |
+| `version_check` | true | anfs-sdk's check that the anfs reached is of its line (0.52); false for development against another |
 
 **One client per process**, shared by every thread (`Partitia::Anfs.client`): the SDK's socket
 is one kept connection, several requests in flight, reconnecting after a drop, 30 s idle or a

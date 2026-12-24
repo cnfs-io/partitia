@@ -6,8 +6,8 @@ reports as ActiveModel models. Read README.md (use, config, errors, decisions) a
 - Module `Partitia::Anfs`, require `partitia/anfs`, installer `partitia:anfs:install`. No tables,
   routes or views (headless, §8).
 - Inside `Partitia`, a bare `Anfs` is this module: the SDK is `::Anfs::SDK` (or `Partitia::Anfs::SDK`).
-- The SDK is anfs's (anfs-io/sdk, `~/spaces/anfs/sdk/ruby`, the Gemfile's path; `ANFS_SDK_PATH`
-  for another clone). Never change it from here: what it lacks goes to progress.md, "For the anfs
+- The SDK is anfs's (anfs-io/sdk; the Gemfile's path is `ANFS_SDK_PATH`, else gem-local's link
+  `~/.local/share/gems/anfs-sdk`). Never change it from here: what it lacks goes to progress.md, "For the anfs
   side".
 - Tests are Minitest (`bin/rails test`). Unit tests stub anfs with `stub_anfs`
   (Partitia::Anfs::TestHelper, the SDK's Transport::Fake); an unstubbed call fails. The live test

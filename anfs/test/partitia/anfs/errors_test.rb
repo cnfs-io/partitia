@@ -57,7 +57,7 @@ class Partitia::Anfs::ErrorsTest < ActiveSupport::TestCase
     Partitia::Anfs.transport = Fake.new({ "wsm.list" => [] }, version: "0.49.0")
     error = assert_raises(Partitia::Anfs::Incompatible) { Partitia::Anfs::Space.all }
 
-    assert_match(/needs anfs 0\.51\.x; this anfs is 0\.49\.0/, error.message)
+    assert_match(/needs anfs 0\.52\.x; this anfs is 0\.49\.0/, error.message)
   end
 
   test "the SDK's timeout: Timeout, an Unreachable" do
