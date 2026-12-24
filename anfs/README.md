@@ -28,6 +28,8 @@ is absent, and says what is left. A second run changes nothing and asks nothing.
 Partitia::Anfs::Space.all                                   # wsm list
 space = Partitia::Anfs::Space.find("anfs")                  # wsm show: dir, repos, skills, space.yml
 space.items(state: "draft", kind: "plan")                   # dsm list (its filters are globs)
+page = Partitia::Anfs::Item.where(space: "anfs", state: "ready", limit: 50, offset: 100)
+page.total; page.offset; page.next_cursor                   # a page dsm made (anfs-sdk's Page of items)
 item = Partitia::Anfs::Item.find("anfs-g61vs", space: "anfs")   # dsm show: body, sections
 item.questions                                              # dsm question
 Partitia::Anfs::Document.where(space: "anfs", type: "adr")  # dsm doc

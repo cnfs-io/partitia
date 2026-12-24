@@ -4,6 +4,9 @@ module Partitia
     # done or dropped. space is the wsm space whose store it is.
     #
     #   Item.where(space: "anfs", state: "draft", kind: "plan")   dsm.list (its filters: globs)
+    #   Item.where(space: "anfs", state: "ready", limit: 50, offset: 100)
+    #                                                             a page of it, dsm's (its LIMIT and
+    #                                                             OFFSET): a Page of items, its total
     #   Item.find("anfs-g61vs", space: "anfs")                    dsm.show: body, sections; NotFound
     #   Item.create(space: "anfs", title: "...", kind: "task")    dsm.new.item (write grant)
     #   item.update_state("done", note: "...")                    dsm.state (write grant), committed
@@ -52,9 +55,17 @@ module Partitia
       STATES = %w[draft ready done dropped].freeze
 
       class << self
-        def where(space: nil, **filters)
+        # The items dsm lists, an Array; given limit, offset or after (a page's next_cursor), a Page
+        # of them as dsm paged it (core's table.sh: the filters, then the page; nothing sliced here)
+        def where(space: nil, limit: nil, offset: nil, after: nil, **filters)
           space = Partitia::Anfs.space!(space)
-          anfs(:list, "dsm.list", space:) { |client| client.dsm.list(space:, **filters) }.map { from(it, space:) }
+          result = anfs(:list, "dsm.list", space:, limit:, offset:) do |client|
+            client.dsm.list(space:, limit:, offset:, after:, **filters)
+          end
+          return result.map { from(it, space:) } unless result.is_a?(SDK::Page)
+
+          SDK::Page.new(rows: result.rows.map { from(it, space:) }.freeze, total: result.total, offset: result.offset,
+                        next_cursor: result.next_cursor)
         end
 
         def all(space: nil) = where(space:)

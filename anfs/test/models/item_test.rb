@@ -21,6 +21,18 @@ class Partitia::Anfs::ItemTest < ActiveSupport::TestCase
     assert_equal [ "dsm.list" ], fake.asked.map(&:method)
   end
 
+  test "where with limit and offset: dsm pages it, a Page of items with dsm's total (nothing sliced here)" do
+    page = { "rows" => [ ROW ], "total" => 120, "offset" => 50, "next_cursor" => "abc" }
+    fake = stub_anfs([ "dsm.list", { "space" => "anfs", "state" => "ready", "limit" => 50, "offset" => 50 } ] => page)
+    result = Item.where(space: "anfs", state: "ready", limit: 50, offset: 50)
+
+    assert_instance_of Partitia::Anfs::SDK::Page, result
+    assert_instance_of Item, result.first
+    assert_equal [ "anfs-g61vs", 120, 50, "abc" ], [ result.first.id, result.total, result.offset, result.next_cursor ]
+    assert_equal "anfs", result.first.space
+    assert_equal [ { "space" => "anfs", "state" => "ready", "limit" => 50, "offset" => 50 } ], fake.asked.map(&:params)
+  end
+
   test "where with no space: the config's" do
     stub_anfs([ "dsm.list", { "space" => "acme" } ] => [], space: "acme")
 
