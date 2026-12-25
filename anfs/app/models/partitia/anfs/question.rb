@@ -3,10 +3,10 @@ module Partitia
     # A question asked of the person about an item (dsm: items/<id>.qa.yml), answered beside it
     # in the anfs ui or here. id is the question's within its item (Q1, Q2, ...).
     #
-    #   Question.where(space: "anfs", state: "open")                 dsm.question
+    #   Question.where(space: "anfs", state: "open")                 dsm.item.question.list
     #   Question.where(space: "anfs", item: "anfs-g61vs")
-    #   Question.ask(space:, item:, prompt: "Ship it?", type: "bool")  dsm.ask (write grant)
-    #   question.answer(true, note: "...")                           dsm.answer (write grant)
+    #   Question.ask(space:, item:, prompt: "Ship it?", type: "bool")  dsm.item.ask (write grant)
+    #   question.answer(true, note: "...")                           dsm.item.answer (write grant)
     class Question < Resource
       attribute :space, :string
       attribute :item, :string
@@ -37,7 +37,7 @@ module Partitia
         def where(space: nil, item: nil, state: nil)
           space = Partitia::Anfs.space!(space)
           state = Array(state).join(",").presence
-          rows = anfs(:list, "dsm.question", space:) { |client| client.dsm.question(space:, id: item, state:) }
+          rows = anfs(:list, "dsm.item.question.list", space:) { |client| client.dsm.item.question.list(space:, id: item, state:) }
           Array(rows).map { from(it, space:) }
         end
 
@@ -50,8 +50,8 @@ module Partitia
         # multi), committed by dsm; the question asked
         def ask(item:, prompt:, space: nil, type: nil, options: nil, by: nil)
           space = Partitia::Anfs.space!(space)
-          result = write(:ask, "dsm.ask", space:, item:) do |client|
-            client.dsm.ask(space:, id: item, question: prompt, type:, options: options && Array(options).join(","), by:)
+          result = write(:ask, "dsm.item.ask", space:, item:) do |client|
+            client.dsm.item.ask(space:, id: item, question: prompt, type:, options: options && Array(options).join(","), by:)
           end
           ids = asked_ids(result)
           report("anfs.question.asked", space:, item:, questions: ids)
@@ -77,8 +77,8 @@ module Partitia
       # []), text any; with a note. Committed by dsm
       def answer(value, note: nil, by: nil)
         wire = self.class.wire_value(value)
-        self.class.send(:write, :answer, "dsm.answer", space:, item:) do |client|
-          client.dsm.answer(space:, id: item, question: id, value: wire, note:, by:)
+        self.class.send(:write, :answer, "dsm.item.answer", space:, item:) do |client|
+          client.dsm.item.answer(space:, id: item, question: id, value: wire, note:, by:)
         end
         self.class.send(:report, "anfs.question.answered", space:, item:, question: id)
         self.value = value

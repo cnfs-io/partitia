@@ -3,11 +3,11 @@ module Partitia
     # A space (wsm): what the sources define, and the state of the installed one. name is wsm's
     # space (org/path: "anfs", "cnfs/partitia"), id its install's id (nil until installed).
     #
-    #   Space.all                        wsm.list
+    #   Space.all                        wsm.space.list
     #   Space.all(status: "ok")          its filters (globs): status, space, dir, ...
-    #   Space.find("anfs")               wsm.show: its repos, skills, space.yml; NotFound
+    #   Space.find("anfs")               wsm.space.show: its repos, skills, space.yml; NotFound
     #   space.items(state: "draft")      its docs store's (Item, Question, Document, Report)
-    #   Space.create("acme/marketing")   wsm.new (write grant): the space.yml from defaults, committed
+    #   Space.create("acme/marketing")   wsm.space.create (write grant): the space.yml from defaults, committed
     class Space < Resource
       attribute :name, :string
       attribute :id, :string
@@ -20,7 +20,7 @@ module Partitia
       attribute :wrong, :integer
       attribute :in_the_way, :integer
       attribute :leftover, :integer
-      # wsm.show's
+      # wsm.space.show's
       attribute :space_yml, :string
       attribute :merged, :string
       attribute :repos, default: -> { [] }
@@ -35,13 +35,13 @@ module Partitia
 
       class << self
         def all(**filters)
-          anfs(:list, "wsm.list") { |client| client.wsm.list(**filters) }.map { from(it, renames: RENAMES) }
+          anfs(:list, "wsm.space.list") { |client| client.wsm.space.list(**filters) }.map { from(it, renames: RENAMES) }
         end
 
         def find(name)
           name = name.to_s
           result = or_not_found("no space #{name}", -> { all.none? { it.name == name } }) do
-            anfs(:show, "wsm.show", space: name) { |client| client.wsm.show(space: name) }
+            anfs(:show, "wsm.space.show", space: name) { |client| client.wsm.space.show(space: name) }
           end
           from(result, renames: RENAMES)
         end
@@ -52,11 +52,11 @@ module Partitia
           nil
         end
 
-        # A new space from the defaults of every tool's section (wsm sections), answers by
+        # A new space from the defaults of every tool's section (wsm section list), answers by
         # section over them ({"stores" => {"store" => "own"}}); committed in its source
         def create(name, answers: nil, commit: true)
-          write(:create, "wsm.new", space: name) do |client|
-            client.wsm.new(space: name, answers: answers && JSON.generate(answers), commit:, yes: true)
+          write(:create, "wsm.space.create", space: name) do |client|
+            client.wsm.space.create(space: name, answers: answers && JSON.generate(answers), commit:, yes: true)
           end
           report("anfs.space.created", space: name)
           find(name)

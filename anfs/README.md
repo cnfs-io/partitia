@@ -31,16 +31,16 @@ space.items(state: "draft", kind: "plan")                   # dsm list (its filt
 page = Partitia::Anfs::Item.where(space: "anfs", state: "ready", limit: 50, offset: 100)
 page.total; page.offset; page.next_cursor                   # a page dsm made (anfs-sdk's Page of items)
 item = Partitia::Anfs::Item.find("anfs-g61vs", space: "anfs")   # dsm show: body, sections
-item.questions                                              # dsm question
-Partitia::Anfs::Document.where(space: "anfs", type: "adr")  # dsm doc
+item.questions                                              # dsm question list
+Partitia::Anfs::Document.where(space: "anfs", type: "adr")  # dsm doc list
 Partitia::Anfs::Report.where(space: "anfs")                 # the documents of type report
 
 # under the write grant
-Partitia::Anfs::Item.create(space: "anfs", title: "Quote for acme", kind: "task")   # dsm new item
-item.update_state("done", note: "sent")                     # dsm state, committed by dsm
+Partitia::Anfs::Item.create(space: "anfs", title: "Quote for acme", kind: "task")   # dsm create
+item.update_state("done", note: "sent")                     # dsm update <id> state=done, committed by dsm
 item.ask("Discount?", type: "bool", by: "human:sales")      # dsm ask
 question.answer(true, note: "10%")                          # dsm answer
-Partitia::Anfs::Space.create("acme/marketing")              # wsm new, from every tool's defaults
+Partitia::Anfs::Space.create("acme/marketing")              # wsm create, from every tool's defaults
 
 Partitia::Anfs.client.pmm.list                              # the SDK itself, for a verb no model has
 ```
@@ -57,7 +57,7 @@ A model is what anfs said when it was read (`reload` reads it again); its attrib
 (dates, integers, booleans) from the SDK's typed results, and a field the engine does not know
 is left out, so a new field in anfs's results is compatible. `space:` may be left out when
 `partitia_anfs.space` is set. Each verb is a span, `partitia_anfs.<model>.<verb>` (with the
-method: `wsm.list`); each write a `Rails.event`: `anfs.space.created`, `anfs.item.created`,
+method: `wsm.space.list`); each write a `Rails.event`: `anfs.space.created`, `anfs.item.created`,
 `anfs.item.state_changed`, `anfs.question.asked`, `anfs.question.answered`.
 
 People (hrm) and reports' writes (rsm run) are not open to the toolkit API yet: there are no
@@ -114,7 +114,7 @@ class ActiveSupport::TestCase
   include Partitia::Anfs::TestHelper
 end
 
-fake = stub_anfs("wsm.list" => [ { "space" => "acme", "status" => "ok" } ])
+fake = stub_anfs("wsm.space.list" => [ { "space" => "acme", "status" => "ok" } ])
 stub_anfs(grant: "write", space: "acme") { |method, params, streaming| ... }
 fake.asked   # what it was asked
 ```

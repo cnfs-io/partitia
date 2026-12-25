@@ -11,8 +11,10 @@ pushes the gems to the private gem server.
   `Space` (wsm), `Item`, `Question`, `Document` (dsm) and `Report` (rsm's documents) as
   ActiveModel models, reads first and writes under the write grant; one shared client per
   process; `config/partitia_anfs.yml` (`partitia:anfs:install`); the SDK's errors as the
-  engine's; `Partitia::Anfs::TestHelper` for hosts' tests. Needs anfs-sdk ~> 0.51.0.dev (on no
-  gem server yet: by path).
+  engine's; `Partitia::Anfs::TestHelper` for hosts' tests. Needs anfs-sdk ~> 0.52.0.dev (on no
+  gem server yet: by path), its methods by the REST grammar: `wsm.space.list|show|create`,
+  `dsm.item.list|show|create|update|ask|answer`, `dsm.item.question.list`, `dsm.doc.list`
+  (a state is set by `dsm.item.update`, `state=<state>`). `Item#alias` and `#aliases`, dsm's.
 
 ## 0.2.0 (2026-12-18)
 

@@ -5,10 +5,11 @@ class Partitia::Anfs::ItemTest < ActiveSupport::TestCase
 
   ROW = { "id" => "anfs-g61vs", "title" => "Partitia's engine on anfs", "kind" => "idea", "state" => "draft",
           "unit" => "toolkit-api", "priority" => 2, "created" => "2026-12-21", "blocked" => false,
-          "tags" => [ "cnfs" ], "after" => [], "url" => "https://ui/anfs/items/anfs-g61vs" }.freeze
+          "tags" => [ "cnfs" ], "after" => [], "url" => "https://ui/anfs/items/anfs-g61vs",
+          "alias" => "cowbell", "aliases" => [ "cowbell", "engine" ] }.freeze
 
-  test "where: dsm.list in the space, its filters, typed attributes" do
-    fake = stub_anfs([ "dsm.list", { "space" => "anfs", "state" => "draft" } ] => [ ROW ])
+  test "where: dsm.item.list in the space, its filters, typed attributes" do
+    fake = stub_anfs([ "dsm.item.list", { "space" => "anfs", "state" => "draft" } ] => [ ROW ])
     item = Item.where(space: "anfs", state: "draft").sole
 
     assert_equal "anfs-g61vs", item.id
@@ -16,14 +17,16 @@ class Partitia::Anfs::ItemTest < ActiveSupport::TestCase
     assert_equal Date.new(2026, 12, 21), item.created
     assert_equal 2, item.priority
     assert_equal [ "cnfs" ], item.tags
+    assert_equal "cowbell", item.alias
+    assert_equal %w[cowbell engine], item.aliases
     assert_predicate item, :draft?
     refute_predicate item, :done?
-    assert_equal [ "dsm.list" ], fake.asked.map(&:method)
+    assert_equal [ "dsm.item.list" ], fake.asked.map(&:method)
   end
 
   test "where with limit and offset: dsm pages it, a Page of items with dsm's total (nothing sliced here)" do
     page = { "rows" => [ ROW ], "total" => 120, "offset" => 50, "next_cursor" => "abc" }
-    fake = stub_anfs([ "dsm.list", { "space" => "anfs", "state" => "ready", "limit" => 50, "offset" => 50 } ] => page)
+    fake = stub_anfs([ "dsm.item.list", { "space" => "anfs", "state" => "ready", "limit" => 50, "offset" => 50 } ] => page)
     result = Item.where(space: "anfs", state: "ready", limit: 50, offset: 50)
 
     assert_instance_of Partitia::Anfs::SDK::Page, result
@@ -34,13 +37,13 @@ class Partitia::Anfs::ItemTest < ActiveSupport::TestCase
   end
 
   test "where with no space: the config's" do
-    stub_anfs([ "dsm.list", { "space" => "acme" } ] => [], space: "acme")
+    stub_anfs([ "dsm.item.list", { "space" => "acme" } ] => [], space: "acme")
 
     assert_empty Item.all
   end
 
-  test "find: dsm.show, its body and sections" do
-    stub_anfs([ "dsm.show", { "space" => "anfs", "ref" => "anfs-g61vs" } ] =>
+  test "find: dsm.item.show, its body and sections" do
+    stub_anfs([ "dsm.item.show", { "space" => "anfs", "ref" => "anfs-g61vs" } ] =>
                 ROW.merge("body" => "# x\n", "sections" => { "plan" => "..." }, "type" => "item"))
     item = Item.find("anfs-g61vs", space: "anfs")
 
@@ -50,25 +53,25 @@ class Partitia::Anfs::ItemTest < ActiveSupport::TestCase
   end
 
   test "find of an item not there: NotFound" do
-    stub_anfs([ "dsm.show", { "space" => "anfs", "ref" => "anfs-zzzzz" } ] =>
+    stub_anfs([ "dsm.item.show", { "space" => "anfs", "ref" => "anfs-zzzzz" } ] =>
                 Fake.failed("dsm: anfs-zzzzz: no item, unit or document has that id", exit: 1),
-              [ "dsm.list", { "space" => "anfs", "id" => "anfs-zzzzz" } ] => [])
+              [ "dsm.item.list", { "space" => "anfs", "id" => "anfs-zzzzz" } ] => [])
 
     assert_raises(Partitia::Anfs::NotFound) { Item.find("anfs-zzzzz", space: "anfs") }
     assert_nil Item.find_by(id: "anfs-zzzzz", space: "anfs")
   end
 
   test "find of a document's ref: NotFound, it is not an item" do
-    stub_anfs([ "dsm.show", { "space" => "anfs", "ref" => "adr/0001.md" } ] => { "type" => "adr", "title" => "x" })
+    stub_anfs([ "dsm.item.show", { "space" => "anfs", "ref" => "adr/0001.md" } ] => { "type" => "adr", "title" => "x" })
 
     assert_raises(Partitia::Anfs::NotFound) { Item.find("adr/0001.md", space: "anfs") }
   end
 
-  test "create: dsm.new.item under the write grant, then read" do
+  test "create: dsm.item.create under the write grant, then read" do
     fake = stub_anfs(grant: "write") do |method, params, _|
       case method
-      when "dsm.new.item" then [ { "id" => "anfs-new01", "path" => "items/anfs-new01-a-task.md" } ]
-      when "dsm.show" then ROW.merge("id" => params["ref"], "title" => "A task", "kind" => "task")
+      when "dsm.item.create" then [ { "id" => "anfs-new01", "path" => "items/anfs-new01-a-task.md" } ]
+      when "dsm.item.show" then ROW.merge("id" => params["ref"], "title" => "A task", "kind" => "task")
       end
     end
     item = Item.create(space: "anfs", title: "A task", kind: "task", after: %w[anfs-a anfs-b])
@@ -80,8 +83,8 @@ class Partitia::Anfs::ItemTest < ActiveSupport::TestCase
   test "create's id from the path when the messages have only that" do
     stub_anfs(grant: "write") do |method, params, _|
       case method
-      when "dsm.new.item" then "items/anfs-new02-a-task.md\n"
-      when "dsm.show" then ROW.merge("id" => params["ref"])
+      when "dsm.item.create" then "items/anfs-new02-a-task.md\n"
+      when "dsm.item.show" then ROW.merge("id" => params["ref"])
       end
     end
 
@@ -95,14 +98,14 @@ class Partitia::Anfs::ItemTest < ActiveSupport::TestCase
     assert_empty fake.asked
   end
 
-  test "update_state: dsm.state with a note, the state set" do
-    fake = stub_anfs([ "dsm.state", { "space" => "anfs", "id" => "anfs-g61vs", "state" => "done", "note" => "shipped" } ] =>
+  test "update_state: dsm.item.update with a note, the state set" do
+    fake = stub_anfs([ "dsm.item.update", { "space" => "anfs", "id" => "anfs-g61vs", "assignment" => [ "state=done" ], "note" => "shipped" } ] =>
                        [ { "id" => "anfs-g61vs", "to" => "done" } ], grant: "write")
     item = Item.new(space: "anfs", id: "anfs-g61vs", state: "ready")
 
     assert_same item, item.update_state(:done, note: "shipped")
     assert_predicate item, :done?
-    assert_equal [ "dsm.state" ], fake.asked.map(&:method)
+    assert_equal [ "dsm.item.update" ], fake.asked.map(&:method)
   end
 
   test "update_state refused by anfs (a done with unmerged commits): CallFailed, the state kept" do
@@ -114,10 +117,10 @@ class Partitia::Anfs::ItemTest < ActiveSupport::TestCase
   end
 
   test "its questions" do
-    fake = stub_anfs([ "dsm.question", { "space" => "anfs", "id" => "anfs-g61vs" } ] => [])
+    fake = stub_anfs([ "dsm.item.question.list", { "space" => "anfs", "id" => "anfs-g61vs" } ] => [])
 
     assert_empty Item.new(space: "anfs", id: "anfs-g61vs").questions
-    assert_equal [ "dsm.question" ], fake.asked.map(&:method)
+    assert_equal [ "dsm.item.question.list" ], fake.asked.map(&:method)
   end
 
   test "equal by space and id" do

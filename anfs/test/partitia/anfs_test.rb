@@ -48,9 +48,9 @@ class Partitia::AnfsTest < ActiveSupport::TestCase
 
   test "writable! refuses under the read grant, before any request" do
     fake = stub_anfs
-    error = assert_raises(Partitia::Anfs::Refused) { Partitia::Anfs.writable!("dsm.state") }
+    error = assert_raises(Partitia::Anfs::Refused) { Partitia::Anfs.writable!("dsm.item.update") }
 
-    assert_match(/dsm.state needs the write grant/, error.message)
+    assert_match(/dsm.item.update needs the write grant/, error.message)
     assert_empty fake.asked
   end
 

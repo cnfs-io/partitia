@@ -2,7 +2,7 @@ require "test_helper"
 
 class Partitia::Anfs::ErrorsTest < ActiveSupport::TestCase
   def raised(result, &call)
-    stub_anfs("wsm.list" => result)
+    stub_anfs("wsm.space.list" => result)
     error = assert_raises(Partitia::Anfs::Error) { call ? call.call : Partitia::Anfs::Space.all }
 
     assert_kind_of Anfs::SDK::Error, error.cause, "the SDK's error is the cause"
@@ -54,7 +54,7 @@ class Partitia::Anfs::ErrorsTest < ActiveSupport::TestCase
   end
 
   test "an anfs of another line: Incompatible" do
-    Partitia::Anfs.transport = Fake.new({ "wsm.list" => [] }, version: "0.49.0")
+    Partitia::Anfs.transport = Fake.new({ "wsm.space.list" => [] }, version: "0.49.0")
     error = assert_raises(Partitia::Anfs::Incompatible) { Partitia::Anfs::Space.all }
 
     assert_match(/needs anfs 0\.52\.x; this anfs is 0\.49\.0/, error.message)

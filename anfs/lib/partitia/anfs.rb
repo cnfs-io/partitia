@@ -19,7 +19,7 @@ module Partitia
   # as one of the engine's (errors.rb).
   #
   #   Partitia::Anfs::Space.find("anfs").items(state: "draft")
-  #   Partitia::Anfs.client.dsm.list(space: "anfs")   # the SDK itself, for a verb no model has
+  #   Partitia::Anfs.client.dsm.item.list(space: "anfs")   # the SDK itself, for a verb no model has
   module Anfs
     # The SDK's own namespace: inside Partitia, a bare Anfs is this module
     SDK = ::Anfs::SDK

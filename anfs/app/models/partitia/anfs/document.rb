@@ -3,8 +3,8 @@ module Partitia
     # A document of a space's docs store (dsm): an adr, standard, guide, note, research,
     # review, report, ... path is its path in the store (adr/0001-x.md).
     #
-    #   Document.where(space: "anfs", type: "adr")    dsm.doc (its filters: globs)
-    #   Document.find("adr/0001-x.md", space: "anfs") dsm.show: its body; NotFound
+    #   Document.where(space: "anfs", type: "adr")    dsm.doc.list (its filters: globs)
+    #   Document.find("adr/0001-x.md", space: "anfs") dsm.item.show: its body; NotFound
     class Document < Resource
       attribute :space, :string
       attribute :path, :string
@@ -30,7 +30,7 @@ module Partitia
       attribute :supersedes, default: -> { [] }
       attribute :superseded_by, default: -> { [] }
       attribute :linked_from, default: -> { [] }
-      # dsm.show's
+      # dsm.item.show's
       attribute :body, :string
       attribute :sections, default: -> { {} }
 
@@ -38,7 +38,7 @@ module Partitia
         def where(space: nil, **filters)
           space = Partitia::Anfs.space!(space)
           filters = default_filters.merge(filters)
-          anfs(:list, "dsm.doc", space:) { |client| client.dsm.doc(space:, **filters) }.map { from(it, space:) }
+          anfs(:list, "dsm.doc.list", space:) { |client| client.dsm.doc.list(space:, **filters) }.map { from(it, space:) }
         end
 
         def all(space: nil) = where(space:)
@@ -47,7 +47,7 @@ module Partitia
           space = Partitia::Anfs.space!(space)
           path = path.to_s
           result = or_not_found("no document #{path} in #{space}", -> { where(space:, path:).none? { it.path == path } }) do
-            anfs(:show, "dsm.show", space:, ref: path) { |client| client.dsm.show(space:, ref: path) }
+            anfs(:show, "dsm.item.show", space:, ref: path) { |client| client.dsm.item.show(space:, ref: path) }
           end
           raise NotFound, "#{path} in #{space} is not a document" if result.type.blank? || result.type == "item"
           raise NotFound, "#{path} in #{space} is a #{result.type}" unless type_matches?(result.type)

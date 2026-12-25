@@ -10,9 +10,9 @@ module Partitia
     #     include Partitia::Anfs::TestHelper
     #   end
     #
-    #   fake = stub_anfs("wsm.list" => [ { "space" => "acme", "status" => "ok" } ])
+    #   fake = stub_anfs("wsm.space.list" => [ { "space" => "acme", "status" => "ok" } ])
     #   Partitia::Anfs::Space.all.map(&:name)   # => ["acme"]
-    #   fake.asked.map(&:method)                 # => ["wsm.list"]
+    #   fake.asked.map(&:method)                 # => ["wsm.space.list"]
     #   stub_anfs(grant: "write") { |method, params, streaming| ... }
     #
     # Results as Fake takes them: a method's result by method, or by [method, params]; Fake.error,

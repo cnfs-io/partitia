@@ -3,17 +3,19 @@ module Partitia
     # An item of a space's docs store (dsm): a plan, task, bug or idea, its state draft, ready,
     # done or dropped. space is the wsm space whose store it is.
     #
-    #   Item.where(space: "anfs", state: "draft", kind: "plan")   dsm.list (its filters: globs)
+    #   Item.where(space: "anfs", state: "draft", kind: "plan")   dsm.item.list (its filters: globs)
     #   Item.where(space: "anfs", state: "ready", limit: 50, offset: 100)
     #                                                             a page of it, dsm's (its LIMIT and
     #                                                             OFFSET): a Page of items, its total
-    #   Item.find("anfs-g61vs", space: "anfs")                    dsm.show: body, sections; NotFound
-    #   Item.create(space: "anfs", title: "...", kind: "task")    dsm.new.item (write grant)
-    #   item.update_state("done", note: "...")                    dsm.state (write grant), committed
-    #   item.questions / item.ask("Ship it?", type: "bool")       dsm.question / dsm.ask
+    #   Item.find("anfs-g61vs", space: "anfs")                    dsm.item.show: body, sections; NotFound
+    #   Item.create(space: "anfs", title: "...", kind: "task")    dsm.item.create (write grant)
+    #   item.update_state("done", note: "...")                    dsm.item.update (write grant), committed
+    #   item.questions / item.ask("Ship it?", type: "bool")       dsm.item.question.list / dsm.item.ask
     class Item < Resource
       attribute :space, :string
       attribute :id, :string
+      # the word it is said by while active (dsm gives it one); aliases: every name it is found by
+      attribute :alias, :string
       attribute :title, :string
       attribute :kind, :string
       attribute :state, :string
@@ -35,13 +37,13 @@ module Partitia
       attribute :url, :string
       attribute :tags, default: -> { [] }
       attribute :after, default: -> { [] }
-      attribute :aka, default: -> { [] }
+      attribute :aliases, default: -> { [] }
       attribute :blocks, default: -> { [] }
       attribute :blocked_by, default: -> { [] }
       attribute :repos, default: -> { [] }
       attribute :branches, default: -> { [] }
       attribute :commits, default: -> { [] }
-      # dsm.show's
+      # dsm.item.show's
       attribute :body, :string
       attribute :updated, :date
       attribute :sections, default: -> { {} }
@@ -59,8 +61,8 @@ module Partitia
         # of them as dsm paged it (core's table.sh: the filters, then the page; nothing sliced here)
         def where(space: nil, limit: nil, offset: nil, after: nil, **filters)
           space = Partitia::Anfs.space!(space)
-          result = anfs(:list, "dsm.list", space:, limit:, offset:) do |client|
-            client.dsm.list(space:, limit:, offset:, after:, **filters)
+          result = anfs(:list, "dsm.item.list", space:, limit:, offset:) do |client|
+            client.dsm.item.list(space:, limit:, offset:, after:, **filters)
           end
           return result.map { from(it, space:) } unless result.is_a?(SDK::Page)
 
@@ -74,7 +76,7 @@ module Partitia
           space = Partitia::Anfs.space!(space)
           id = id.to_s
           result = or_not_found("no item #{id} in #{space}", -> { where(space:, id:).none? { it.id == id } }) do
-            anfs(:show, "dsm.show", space:, ref: id) { |client| client.dsm.show(space:, ref: id) }
+            anfs(:show, "dsm.item.show", space:, ref: id) { |client| client.dsm.item.show(space:, ref: id) }
           end
           # show reads a unit or a document by the same ref: an item is what this finds
           raise NotFound, "#{id} in #{space} is a #{result.type}, not an item" if result.type.present? && result.type != "item"
@@ -88,14 +90,14 @@ module Partitia
           nil
         end
 
-        # A new item (its fresh id from dsm); written in the store, not committed (dsm new
-        # item commits nothing: anfs-qprbt)
+        # A new item (its fresh id from dsm); written in the store, not committed (dsm create
+        # commits nothing: anfs-qprbt)
         def create(title:, space: nil, kind: nil, unit: nil, state: nil, after: nil, needs: nil)
           space = Partitia::Anfs.space!(space)
-          result = write(:create, "dsm.new.item", space:) do |client|
-            client.dsm.new.item(space:, title:, kind:, unit:, state:, after: after && Array(after).join(","), needs:)
+          result = write(:create, "dsm.item.create", space:) do |client|
+            client.dsm.item.create(space:, title:, kind:, unit:, state:, after: after && Array(after).join(","), needs:)
           end
-          id = created_id(result) || raise(Error, "dsm new item said no id: #{result.inspect}")
+          id = created_id(result) || raise(Error, "dsm create said no id: #{result.inspect}")
           report("anfs.item.created", space:, id:)
           find(id, space:)
         end
@@ -119,8 +121,8 @@ module Partitia
 
       # Sets its state (draft, ready, done, dropped), with a line in its log; committed by dsm
       def update_state(new_state, note: nil)
-        self.class.send(:write, :update_state, "dsm.state", space:, id:) do |client|
-          client.dsm.state(space:, id:, state: new_state.to_s, note:)
+        self.class.send(:write, :update_state, "dsm.item.update", space:, id:) do |client|
+          client.dsm.item.update(space:, id:, assignment: [ "state=#{new_state}" ], note:)
         end
         self.class.send(:report, "anfs.item.state_changed", space:, id:, from: state, to: new_state.to_s)
         self.state = new_state.to_s

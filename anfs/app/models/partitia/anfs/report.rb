@@ -4,7 +4,7 @@ module Partitia
     # document it is (dsm, type report). Writing one (rsm run) is not open to the toolkit API
     # yet (anfs-qprbt), so a report is read only.
     #
-    #   Report.where(space: "anfs")                            dsm.doc --type report
+    #   Report.where(space: "anfs")                            dsm.doc.list --type report
     #   Report.find("reports/2026-12-15-tech.md", space: "anfs")
     class Report < Document
       TYPE = "report".freeze
