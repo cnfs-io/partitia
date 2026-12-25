@@ -7,6 +7,9 @@ pushes the gems to the private gem server.
 
 ## Unreleased
 
+- partitia-dev: `partitia:dev:scratch` refuses a multi-tenant app (what ran "on the scratch copy"
+  wrote to its real databases), and `partitia:dev:reset` works in one (it failed after removing the
+  registry).
 - partitia-anfs, new: anfs's toolkit API in Rails idioms over anfs-sdk (`Partitia::Anfs`):
   `Space` (wsm), `Item`, `Question`, `Document` (dsm) and `Report` (rsm's documents) as
   ActiveModel models, reads first and writes under the write grant; one shared client per

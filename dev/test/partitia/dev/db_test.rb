@@ -78,6 +78,27 @@ class Partitia::Dev::DbTest < ActiveSupport::TestCase
     assert_path_exists scratch_target
   end
 
+  test ".scratchable? refuses an app with a tenanted database" do
+    tenant = ActiveRecord::DatabaseConfigurations::HashConfig.new(
+      "development", "tenant", { adapter: "sqlite3", database: "storage/development/%{tenant}.sqlite3", tenanted: true }
+    )
+
+    assert Db.scratchable?([ @config ])
+    assert_not Db.scratchable?([ @config, tenant ])
+  end
+
+  test ".reset! leaves tenanted models alone: they have no connection outside a tenant" do
+    model = Class.new(ActiveRecord::Base) do
+      def self.name = "TenantedThing"
+      def self.tenanted? = true
+    end
+    model.define_singleton_method(:reset_column_information) { raise "no tenant" }
+
+    assert_equal @dev_db, Db.reset!(@config, root: @dir, schema_path: File.join(@dir, "none.rb"))
+  ensure
+    ActiveRecord::Base.connection_handler.clear_all_connections!(:all)
+  end
+
   test ".sqlite_path is the config's file, absolute from the root" do
     rel = ActiveRecord::DatabaseConfigurations::HashConfig.new("development", "primary", { adapter: "sqlite3", database: "storage/development.sqlite3" })
 

@@ -20,6 +20,9 @@ namespace :partitia do
 
     desc "Copy the development database to a scratch file (SCRATCH=path, default tmp/cnfs/development.sqlite3; FRESH=1 copies again)"
     task scratch: :environment do
+      unless Partitia::Dev::Db.scratchable?(ActiveRecord::Base.configurations.configs_for(env_name: "development", include_hidden: true))
+        abort "partitia:dev:scratch: a multi-tenant app has no scratch copy (DATABASE_URL replaces only a database named primary)"
+      end
       dev = ActiveRecord::Base.configurations.configs_for(env_name: "development", name: "primary") ||
         ActiveRecord::Base.configurations.configs_for(env_name: "development").first
       source = dev && Partitia::Dev::Db.sqlite_path(dev, Rails.root)

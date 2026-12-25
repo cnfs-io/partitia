@@ -58,6 +58,13 @@ module Partitia
         target
       end
 
+      # Whether one scratch file can stand in for these databases. Not a multi-tenant app's:
+      # DATABASE_URL replaces only a database named primary, so what runs "on the scratch copy"
+      # would write to the real global and tenant databases.
+      def scratchable?(db_configs)
+        db_configs.none? { |config| config.configuration_hash[:tenanted] }
+      end
+
       # A fresh database for the config: its SQLite file (and -wal, -shm) removed, the schema
       # loaded, the migrations the schema lacks run, then +seed+ called. Done here rather than
       # through db:reset, whose schema:load also visits the test database (and, under
@@ -73,7 +80,8 @@ module Partitia
         ActiveRecord::Schema.verbose = false
         load(schema_path) if File.exist?(schema_path)
         ActiveRecord::Base.connection_pool.migration_context.migrate
-        ActiveRecord::Base.descendants.each(&:reset_column_information)
+        # A tenanted model has no connection outside a tenant, and no columns cached from this one
+        ActiveRecord::Base.descendants.reject { |model| model.try(:tenanted?) }.each(&:reset_column_information)
         seed&.call
         path
       end
