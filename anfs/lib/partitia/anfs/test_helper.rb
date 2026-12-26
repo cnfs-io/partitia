@@ -11,7 +11,7 @@ module Partitia
     #   end
     #
     #   fake = stub_anfs("wsm.space.list" => [ { "space" => "acme", "status" => "ok" } ])
-    #   Partitia::Anfs::Space.all.map(&:name)   # => ["acme"]
+    #   Anfs::Space.all.map(&:space)             # => ["acme"]
     #   fake.asked.map(&:method)                 # => ["wsm.space.list"]
     #   stub_anfs(grant: "write") { |method, params, streaming| ... }
     #
@@ -25,11 +25,10 @@ module Partitia
       end
 
       # The fake every call goes to now, at grant (read unless given)
-      def stub_anfs(results = nil, grant: "read", space: nil, **table, &block)
+      def stub_anfs(results = nil, grant: "read", **table, &block)
         fake = Fake.new(results, **table, &block)
         Partitia::Anfs.transport = fake
         Partitia::Anfs.config.grant = grant
-        Partitia::Anfs.config.space = space
         fake
       end
 

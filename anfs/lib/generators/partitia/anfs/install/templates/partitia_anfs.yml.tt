@@ -9,8 +9,6 @@
 default: &default
   grant: read
   timeout: 15
-  # space: the space the models read when given none
-  # space: <%= app_name %>
 
 development:
   <<: *default

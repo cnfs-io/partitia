@@ -10,6 +10,18 @@ asked for this file and for ROADMAP entries, and the builder was not to write to
 repos: this file holds both until the person moves them (`units/anfs.md`, its progress log and
 the ROADMAP lines below).
 
+## 2026-12-27: a thin adapter over anfs-model (anfs-sbfx0)
+
+anfs moved the models down (anfs-io/docs anfs-sbfx0, agreed with the person): `anfs-model`, in
+anfs-io/sdk beside the SDK, generates an ActiveModel model per noun of the toolkit API
+(`Anfs::Space`, `Anfs::Item`, ...: where, find, create, save, destroy, errors, stale edits). The
+engine's five models and `Resource` went; it keeps the config, the one client, the grant checked
+before a write (`Partitia::Anfs.gateway`, the models' client), a span per call, a Rails.event per
+write, and the HTTP statuses of the models' errors. Its own error classes went (the models need
+the SDK's), as did `partitia_anfs.space` (a model is given its `space:`). Questions and documents
+are the SDK's methods (no show: no model). The wim split (dsm's items are wim's) comes with it:
+the models call `wim.item.*`.
+
 ## 2026-12-23: the first cut
 
 What it is: `Partitia::Anfs`, a headless engine over anfs-sdk 0.51.0.dev.7. Models for spaces

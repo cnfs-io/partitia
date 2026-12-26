@@ -1,18 +1,22 @@
 # partitia-anfs
 
-`Partitia::Anfs`: anfs's toolkit API (`anfs rpc`) in Rails idioms. A headless engine over
-[anfs-sdk](https://github.com/anfs-io/sdk/tree/main/ruby), the Ruby client anfs ships for its
-toolkit API: the app reads (and, with the write grant, changes) the anfs on its host — its
-spaces, the items, questions and documents of their docs stores, and the reports rsm writes
-there — as ActiveModel models. It owns no tables, routes or views (ARCHITECTURE §8).
+`Partitia::Anfs`: anfs's records in a Rails app. A thin adapter over
+[anfs-model](https://github.com/anfs-io/sdk/tree/main/model), anfs's own ActiveModel models of its
+toolkit API (`anfs rpc`), and [anfs-sdk](https://github.com/anfs-io/sdk/tree/main/ruby), its Ruby
+client: anfs ships the models (`Anfs::Space`, `Anfs::Item`, one per noun, generated from the API);
+this engine gives them the app's client and config, checks the grant before a write leaves, makes
+each call a span and each write a `Rails.event`, and maps their errors to HTTP statuses. It owns
+no models, tables, routes or views (ARCHITECTURE §8).
 
-The contract is anfs's toolkit API, the client anfs's, the engine cnfs's (anfs-g61vs).
+The contract is anfs's toolkit API, the client and the models anfs's, the adapter cnfs's
+(anfs-g61vs, anfs-sbfx0).
 
 ## Install
 
 ```ruby
 gem "partitia-anfs"
-gem "anfs-sdk"   # on no gem server yet: path: "~/.local/share/gems/anfs-sdk" (gem-local's link of anfs-io/sdk)
+gem "anfs-sdk"     # on no gem server yet: path: "~/.local/share/gems/anfs-sdk" (gem-local's link of anfs-io/sdk's ruby/)
+gem "anfs-model"   # the same: path: "~/.local/share/gems/anfs-model" (its model/)
 ```
 
 ```sh
@@ -25,43 +29,30 @@ is absent, and says what is left. A second run changes nothing and asks nothing.
 ## Use
 
 ```ruby
-Partitia::Anfs::Space.all                                   # wsm list
-space = Partitia::Anfs::Space.find("anfs")                  # wsm show: dir, repos, skills, space.yml
-space.items(state: "draft", kind: "plan")                   # wim list (its filters are globs)
-page = Partitia::Anfs::Item.where(space: "anfs", state: "ready", limit: 50, offset: 100)
-page.total; page.offset; page.next_cursor                   # a page dsm made (anfs-sdk's Page of items)
-item = Partitia::Anfs::Item.find("anfs-g61vs", space: "anfs")   # wim show: body, sections
-item.questions                                              # dsm question list
-Partitia::Anfs::Document.where(space: "anfs", type: "adr")  # dsm doc list
-Partitia::Anfs::Report.where(space: "anfs")                 # the documents of type report
+Anfs::Space.where(organization: "anfs")                     # wsm.space.list(spec: "anfs/"): a Relation
+space = Anfs::Space.find("anfs")                            # wsm.space.show: dir, repos, skills, space.yml
+space.children                                              # the spaces one segment under its path
+page = Anfs::Item.where(space: "anfs", state: "ready").limit(50).offset(100)
+page.total; page.next_cursor                                # the page wim made
+item = Anfs::Item.find("anfs-g61vs", space: "anfs")         # wim.item.show: body, sections
 
 # under the write grant
-Partitia::Anfs::Item.create(space: "anfs", title: "Quote for acme", kind: "task")   # wim create
-item.update_state("done", note: "sent")                     # wim update <id> state=done, committed by wim
-item.ask("Discount?", type: "bool", by: "human:sales")      # dsm ask
-question.answer(true, note: "10%")                          # dsm answer
-Partitia::Anfs::Space.create("acme/marketing")              # wsm create, from every tool's defaults
-
-Partitia::Anfs.client.pmm.list                              # the SDK itself, for a verb no model has
+Anfs::Item.create(space: "anfs", title: "Quote for acme", kind: "task")   # wim.item.create
+item.state = "done"; item.save                              # wim.item.update id state=done: false and
+                                                            # item.errors when wim refuses it
+Partitia::Anfs.client.dsm.doc.list(space: "anfs")           # the SDK itself, for a noun no model has
 ```
 
-| Model | Reads | Writes (grant write) | Key |
-|---|---|---|---|
-| `Space` | `all(**filters)`, `find(name)`, `find_by(name:)` | `create(name, answers:)` | `name` (wsm's space, `org/path`) |
-| `Item` | `where(space:, **filters)`, `find(id, space:)` | `create(...)`, `#update_state`, `#ask` | `space`, `id` |
-| `Question` | `where(space:, item:, state:)`, `find(item, id, space:)` | `ask(...)`, `#answer` | `space`, `item`, `id` (Q1) |
-| `Document` | `where(space:, **filters)`, `find(path, space:)` | — | `space`, `path` (the store's) |
-| `Report` | as `Document`, type `report` | — (rsm is not on the API yet) | as `Document` |
+What the models are (their grammar, relations, errors and stale edits): anfs-model's README. The
+engine sets `Anfs::Model.client` to its gateway (`Partitia::Anfs.gateway`) when it loads, so a
+model in the app calls the app's client. Each call is a span, `partitia_anfs.<noun>.<verb>` (with
+the method: `partitia_anfs.item.update`, `wim.item.update`); each write that succeeded a
+`Rails.event`: `anfs.<noun>.<past>` (`anfs.item.updated`, `anfs.space.created`), with its method
+and params.
 
-A model is what anfs said when it was read (`reload` reads it again); its attributes are typed
-(dates, integers, booleans) from the SDK's typed results, and a field the engine does not know
-is left out, so a new field in anfs's results is compatible. `space:` may be left out when
-`partitia_anfs.space` is set. Each verb is a span, `partitia_anfs.<model>.<verb>` (with the
-method: `wsm.space.list`); each write a `Rails.event`: `anfs.space.created`, `anfs.item.created`,
-`anfs.item.state_changed`, `anfs.question.asked`, `anfs.question.answered`.
-
-People (hrm) and reports' writes (rsm run) are not open to the toolkit API yet: there are no
-models for them (progress.md, "For the anfs side").
+A space's questions and documents (`dsm record question list`, `dsm doc list`) have no show, so
+no model: they are the SDK's methods (`Partitia::Anfs.client.dsm...`). People (hrm) and reports'
+writes (rsm run) are not open to the toolkit API yet (progress.md, "For the anfs side").
 
 ## Configuration
 
@@ -74,7 +65,6 @@ models for them (progress.md, "For the anfs side").
 | `token_file` | none | for `url`: the SDK reads it, the engine never does |
 | `token` | none | a secret: credentials or `PARTITIA_ANFS_TOKEN` only. In a pcm container (`toolkit:`), map `ANFS_RPC_URL`/`ANFS_RPC_TOKEN` to `PARTITIA_ANFS_URL`/`PARTITIA_ANFS_TOKEN` |
 | `grant` | `read` | or `write`: the token's, and what the models may do. A write under `read` raises `Refused` before any request |
-| `space` | none | the space a model reads when given none |
 | `timeout` | 15 | seconds a call may take (the SDK's own is 90; a Puma thread should not wait that long) |
 | `version_check` | true | anfs-sdk's check that the anfs reached is of its line (0.52); false for development against another |
 
@@ -88,21 +78,20 @@ SDK's pipe would inherit the app's whole environment, its secrets too.
 
 ## Errors
 
-Every SDK error reaches the app as one of the engine's, its `cause` the SDK's:
+The models' errors are anfs-model's and the SDK's, as they are: a model needs them so (a refusal
+is its `errors`, a stale edit `StaleObjectError`). What a controller lets through answers its HTTP
+status (`rescue_responses`, `Partitia::Anfs::RESCUE_RESPONSES`):
 
-| Engine | From the SDK | HTTP (rescue_responses) |
-|---|---|---|
-| `NotFound` | a show's exit 1 when a list says it is not there | 404 |
-| `Refused` | `Refused` (-32002), or the engine's own under the read grant | 403 |
-| `Unreachable`, `Timeout` | `ConnectionError`, `Timeout` | 503 |
-| `Unauthorized` | `Unauthorized` (-32001) | |
-| `Incompatible` | `Incompatible` (another anfs line) | |
-| `VerbUnavailable` | `MethodNotFound` (this anfs does not open the verb) | |
-| `InvalidRequest` | `InvalidParams`, `InvalidRequest`, `ParseError`, `UsedWrongly` (64) | |
-| `Busy` | `Busy` (-32003) | |
-| `NeedsTerminal` | `NeedsTerminal` (77): `command` is what a person runs | |
-| `CallFailed` | any other exit N: `exit_code`, `command` | |
-| `ConfigurationError` | a grant or url the config cannot take | |
+| Error | HTTP |
+|---|---|
+| `Anfs::Model::RecordNotFound` | 404 |
+| `Anfs::Model::UnknownFilter`, `Anfs::SDK::InvalidParams`, `Anfs::SDK::UsedWrongly` (64) | 400 |
+| `Anfs::SDK::Refused` (a write under the read grant: anfs's, or the engine's before any request), `Anfs::SDK::Unauthorized` | 403 |
+| `Anfs::Model::StaleObjectError`, `Anfs::SDK::Stale` (75) | 409 |
+| `Anfs::Model::RecordInvalid` (`save!`) | 422 |
+| `Anfs::SDK::ConnectionError`, `Timeout`, `Incompatible` | 503 |
+
+`Partitia::Anfs::ConfigurationError`: a grant or url the config cannot take.
 
 ## Tests
 
@@ -115,7 +104,7 @@ class ActiveSupport::TestCase
 end
 
 fake = stub_anfs("wsm.space.list" => [ { "space" => "acme", "status" => "ok" } ])
-stub_anfs(grant: "write", space: "acme") { |method, params, streaming| ... }
+stub_anfs(grant: "write") { |method, params, streaming| ... }
 fake.asked   # what it was asked
 ```
 
@@ -134,10 +123,9 @@ token file at `~/.local/state/anfs/rpc/token.read`; `PARTITIA_ANFS_LIVE_URL`, `_
 - **Verbs only, no events** (Q4): anfs's event bus waits for S9.
 - **One shared client at one grant**, not one per request or per grant: the SDK's connection
   is kept and thread-safe; an app given the write token writes and reads with it.
-- **Models are POROs on ActiveModel**, not ActiveRecord: anfs's files are the truth; nothing is
-  cached or stored.
-- **NotFound by asking twice.** anfs's show exits 1 for "not there" as for any failure; the
-  engine lists to tell which (one extra call, only on failure).
+- **The models are anfs's** (anfs-sbfx0): ActiveModel over the SDK, generated from the API's
+  grammar, the same for anfs's ui, IRB and this engine; the engine keeps only what is Rails'
+  (config, spans, events, HTTP statuses). A rename in anfs is a generate there, not a patch here.
 
 ## License
 

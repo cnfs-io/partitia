@@ -48,26 +48,13 @@ class Partitia::AnfsTest < ActiveSupport::TestCase
 
   test "writable! refuses under the read grant, before any request" do
     fake = stub_anfs
-    error = assert_raises(Partitia::Anfs::Refused) { Partitia::Anfs.writable!("wim.item.update") }
+    error = assert_raises(Anfs::SDK::Refused) { Partitia::Anfs.writable!("wim.item.update") }
 
     assert_match(/wim.item.update needs the write grant/, error.message)
     assert_empty fake.asked
   end
 
-  test "space! is the space given, else the config's, else an ArgumentError" do
-    stub_anfs(space: "acme")
-
-    assert_equal "beta", Partitia::Anfs.space!("beta")
-    assert_equal "acme", Partitia::Anfs.space!(nil)
-    Partitia::Anfs.config.space = nil
-    assert_raises(ArgumentError) { Partitia::Anfs.space!(nil) }
-  end
-
-  test "maps its errors to HTTP statuses as ActiveRecord's are" do
-    responses = Rails.application.config.action_dispatch.rescue_responses
-
-    assert_equal :not_found, responses["Partitia::Anfs::NotFound"]
-    assert_equal :forbidden, responses["Partitia::Anfs::Refused"]
-    assert_equal :service_unavailable, responses["Partitia::Anfs::Unreachable"]
+  test "the models are given the engine's client" do
+    assert_same Partitia::Anfs.gateway, Anfs::Model.client
   end
 end

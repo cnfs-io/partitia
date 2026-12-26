@@ -5,11 +5,11 @@ require "socket"
 # the read grant, reads only; the token file is given to the SDK by its path, never read here.
 # Runs only when the API is reachable; skipped in CI and with PARTITIA_ANFS_LIVE=0.
 #
-#   PARTITIA_ANFS_LIVE_URL, _TOKEN_FILE, _SPACE   another anfs, token file or space (anfs)
+#   PARTITIA_ANFS_LIVE_URL, _TOKEN_FILE, _SPACE   another anfs, token file or space (anfs/technical)
 class Partitia::Anfs::LiveTest < ActiveSupport::TestCase
   URL = ENV.fetch("PARTITIA_ANFS_LIVE_URL", "tcp://127.0.0.1:47100")
   TOKEN_FILE = File.expand_path(ENV.fetch("PARTITIA_ANFS_LIVE_TOKEN_FILE", "~/.local/state/anfs/rpc/token.read"))
-  SPACE = ENV.fetch("PARTITIA_ANFS_LIVE_SPACE", "anfs")
+  SPACE = ENV.fetch("PARTITIA_ANFS_LIVE_SPACE", "anfs/technical")
 
   def self.unreachable
     return "PARTITIA_ANFS_LIVE=0" if ENV["PARTITIA_ANFS_LIVE"] == "0"
@@ -37,51 +37,31 @@ class Partitia::Anfs::LiveTest < ActiveSupport::TestCase
     assert Anfs::SDK::Compatibility.compatible?(Anfs::SDK::SCHEMA_VERSION, Partitia::Anfs.client.server_version)
   end
 
-  test "spaces: the list, one shown, one not there" do
-    spaces = Partitia::Anfs::Space.all
+  test "spaces: an organisation's, one found with its children, one not there" do
+    spaces = Anfs::Space.where(organization: SPACE.split("/").first)
 
-    assert_includes spaces.map(&:name), SPACE
-    space = Partitia::Anfs::Space.find(SPACE)
+    assert_includes spaces.map(&:space), SPACE
+    space = Anfs::Space.find(SPACE)
 
-    assert_predicate space, :installed?
+    assert_predicate space, :detailed?
     assert_predicate space.dir, :present?
-    refute_empty space.repos
-    assert_nil Partitia::Anfs::Space.find_by(name: "partitia-anfs-no-such-space")
+    assert(space.children.all? { it.space.start_with?("#{SPACE}/") })
+    refute Anfs::Space.exists?("partitia-anfs-no-such-space")
   end
 
-  test "items: a space's drafts, one shown with its body, one not there" do
-    items = Partitia::Anfs::Space.new(name: SPACE).items(state: "draft")
+  test "items: a space's drafts, one found with its body, one not there" do
+    items = Anfs::Item.where(space: SPACE, state: "draft").limit(5).to_a
 
     refute_empty items
-    assert(items.all? { it.is_a?(Partitia::Anfs::Item) && it.draft? && it.space == SPACE })
-    item = Partitia::Anfs::Item.find(items.first.id, space: SPACE)
+    assert(items.all? { it.state == "draft" && it.scope == { "space" => SPACE } })
+    item = Anfs::Item.find(items.first.id, space: SPACE)
 
     assert_equal items.first.title, item.title
     assert_predicate item.body, :present?
-    assert_nil Partitia::Anfs::Item.find_by(id: "#{items.first.id.split('-').first}-zzzzz", space: SPACE)
-  end
-
-  test "questions: a space's, typed" do
-    questions = Partitia::Anfs::Question.where(space: SPACE)
-
-    assert(questions.all? { it.is_a?(Partitia::Anfs::Question) && it.item.present? && it.id.present? })
-  end
-
-  test "documents and reports" do
-    documents = Partitia::Anfs::Document.where(space: SPACE)
-
-    refute_empty documents
-    reports = Partitia::Anfs::Report.where(space: SPACE)
-    skip "no reports in #{SPACE}'s store" if reports.empty?
-
-    assert(reports.all? { it.type == "report" })
-    report = Partitia::Anfs::Report.find(reports.first.path, space: SPACE)
-
-    assert_predicate report.body, :present?
-    assert_equal reports.first.path, report.path
+    refute Anfs::Item.exists?("#{items.first.id.split('-').first}-zzzzz", space: SPACE)
   end
 
   test "a write under the read grant is refused before it leaves" do
-    assert_raises(Partitia::Anfs::Refused) { Partitia::Anfs::Item.create(space: SPACE, title: "never written") }
+    assert_raises(Anfs::SDK::Refused) { Anfs::Item.create(space: SPACE, title: "never written") }
   end
 end

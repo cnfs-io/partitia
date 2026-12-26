@@ -6,11 +6,11 @@ Gem::Specification.new do |spec|
   spec.authors     = [ "Robert Roach" ]
   spec.email       = [ "rjayroach@gmail.com" ]
   spec.homepage    = "https://github.com/cnfs-io/partitia"
-  spec.summary     = "anfs's toolkit API in Rails idioms: spaces, items, questions, documents and reports as models over anfs-sdk."
-  spec.description = "A headless engine over anfs-sdk, the Ruby client anfs ships for its toolkit API (anfs rpc): " \
-                     "one shared client per process (the SDK's kept socket), configured through anyway_config, " \
-                     "ActiveModel models for spaces (wsm), items, questions and documents (dsm) and reports " \
-                     "(rsm's documents), the SDK's errors mapped to the engine's. It owns no tables."
+  spec.summary     = "anfs's records in a Rails app: a thin adapter over anfs-model, anfs's ActiveModel models of its toolkit API."
+  spec.description = "A headless engine over anfs-model and anfs-sdk, the models and the Ruby client anfs ships for " \
+                     "its toolkit API (anfs rpc): one shared client per process (the SDK's kept socket), configured " \
+                     "through anyway_config, the grant checked before a write, each call a span and each write a " \
+                     "Rails.event, the models' errors mapped to HTTP statuses. It owns no models and no tables."
   spec.license     = "MIT"
   spec.required_ruby_version = ">= 3.4"
 
@@ -29,7 +29,7 @@ Gem::Specification.new do |spec|
   spec.metadata["partitia.tenancy"] = "any"
   spec.metadata["partitia.tables"] = "none"
   spec.metadata["partitia.provides"] = "anfs toolkit-api"
-  spec.metadata["partitia.notes"] = "Talks to the anfs on the app's host (its toolkit API, read grant by default); anfs-sdk is not on a gem server yet"
+  spec.metadata["partitia.notes"] = "Talks to the anfs on the app's host (its toolkit API, read grant by default); anfs-sdk and anfs-model are not on a gem server yet"
 
   spec.files = Dir.chdir(File.expand_path(__dir__)) do
     Dir["{app,config,db,lib}/**/*", "MIT-LICENSE", "Rakefile", "README.md"]
@@ -42,4 +42,6 @@ Gem::Specification.new do |spec|
   # anfs line this engine was built for (anfs-g61vs: "Partitia pins the anfs release"): the
   # SDK's own check then refuses an anfs of another MAJOR.MINOR.
   spec.add_dependency "anfs-sdk", "~> 0.52.0.dev"
+  # anfs's models over it (anfs-sbfx0), in lockstep with the SDK
+  spec.add_dependency "anfs-model", "~> 0.52.0.dev"
 end

@@ -19,7 +19,6 @@ module Partitia
     #                and PARTITIA_ANFS_TOKEN)
     #   grant        read (the default) or write: the token's, and what the models may do. A
     #                write under read fails before any request (Refused)
-    #   space        the space a model reads when given none (nil: every call names one)
     #   timeout      seconds a call may take (15, so a slow anfs can't hold a Puma thread for
     #                the SDK's 90)
     #   version_check  the SDK's check of anfs's version before the first call (true); false
@@ -29,14 +28,14 @@ module Partitia
 
       config_name :partitia_anfs
 
-      attr_config :url, :token, :token_file, :space,
+      attr_config :url, :token, :token_file,
                   grant: "read",
                   timeout: 15,
                   version_check: true
 
-      # A token of digits stays a String, as a url or a space would: anyway_config casts what
+      # A token of digits stays a String, as a url would: anyway_config casts what
       # ENV gives otherwise ("123" an Integer, "t" true)
-      coerce_types url: :string, token: :string, token_file: :string, space: :string, grant: :string,
+      coerce_types url: :string, token: :string, token_file: :string, grant: :string,
                    timeout: :float, version_check: :boolean
 
       on_load :check_grant, :check_url
