@@ -4,7 +4,7 @@ module Partitia
     # review, report, ... path is its path in the store (adr/0001-x.md).
     #
     #   Document.where(space: "anfs", type: "adr")    dsm.doc.list (its filters: globs)
-    #   Document.find("adr/0001-x.md", space: "anfs") dsm.item.show: its body; NotFound
+    #   Document.find("adr/0001-x.md", space: "anfs") dsm.record.show: its body; NotFound
     class Document < Resource
       attribute :space, :string
       attribute :path, :string
@@ -30,7 +30,7 @@ module Partitia
       attribute :supersedes, default: -> { [] }
       attribute :superseded_by, default: -> { [] }
       attribute :linked_from, default: -> { [] }
-      # dsm.item.show's
+      # dsm.record.show's
       attribute :body, :string
       attribute :sections, default: -> { {} }
 
@@ -47,7 +47,7 @@ module Partitia
           space = Partitia::Anfs.space!(space)
           path = path.to_s
           result = or_not_found("no document #{path} in #{space}", -> { where(space:, path:).none? { it.path == path } }) do
-            anfs(:show, "dsm.item.show", space:, ref: path) { |client| client.dsm.item.show(space:, ref: path) }
+            anfs(:show, "dsm.record.show", space:, ref: path) { |client| client.dsm.record.show(space:, ref: path) }
           end
           raise NotFound, "#{path} in #{space} is not a document" if result.type.blank? || result.type == "item"
           raise NotFound, "#{path} in #{space} is a #{result.type}" unless type_matches?(result.type)

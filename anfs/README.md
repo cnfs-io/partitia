@@ -27,17 +27,17 @@ is absent, and says what is left. A second run changes nothing and asks nothing.
 ```ruby
 Partitia::Anfs::Space.all                                   # wsm list
 space = Partitia::Anfs::Space.find("anfs")                  # wsm show: dir, repos, skills, space.yml
-space.items(state: "draft", kind: "plan")                   # dsm list (its filters are globs)
+space.items(state: "draft", kind: "plan")                   # wim list (its filters are globs)
 page = Partitia::Anfs::Item.where(space: "anfs", state: "ready", limit: 50, offset: 100)
 page.total; page.offset; page.next_cursor                   # a page dsm made (anfs-sdk's Page of items)
-item = Partitia::Anfs::Item.find("anfs-g61vs", space: "anfs")   # dsm show: body, sections
+item = Partitia::Anfs::Item.find("anfs-g61vs", space: "anfs")   # wim show: body, sections
 item.questions                                              # dsm question list
 Partitia::Anfs::Document.where(space: "anfs", type: "adr")  # dsm doc list
 Partitia::Anfs::Report.where(space: "anfs")                 # the documents of type report
 
 # under the write grant
-Partitia::Anfs::Item.create(space: "anfs", title: "Quote for acme", kind: "task")   # dsm create
-item.update_state("done", note: "sent")                     # dsm update <id> state=done, committed by dsm
+Partitia::Anfs::Item.create(space: "anfs", title: "Quote for acme", kind: "task")   # wim create
+item.update_state("done", note: "sent")                     # wim update <id> state=done, committed by wim
 item.ask("Discount?", type: "bool", by: "human:sales")      # dsm ask
 question.answer(true, note: "10%")                          # dsm answer
 Partitia::Anfs::Space.create("acme/marketing")              # wsm create, from every tool's defaults

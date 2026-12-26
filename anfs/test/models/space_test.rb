@@ -60,7 +60,7 @@ class Partitia::Anfs::SpaceTest < ActiveSupport::TestCase
 
   test "its docs store's records, through the space's name" do
     fake = stub_anfs do |method, params, _|
-      { "dsm.item.list" => [], "dsm.doc.list" => [], "dsm.item.question.list" => [] }.fetch(method) if params["space"] == "anfs"
+      { "wim.item.list" => [], "dsm.doc.list" => [], "dsm.record.question.list" => [] }.fetch(method) if params["space"] == "anfs"
     end
     space = Space.new(name: "anfs")
 
