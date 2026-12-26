@@ -19,6 +19,9 @@ module Partitia
     #              secret_key_base rotation. Production refuses LEGACY_HMAC_KEY.
     # account_handle — the single-tenant account handle seam (see
     #              Partitia::Iam.current_account_handle below).
+    # allow_unverified_email — development and test only: let :jit create a principal for an
+    #              identity whose email the IdP has not verified. The app refuses to boot
+    #              with it on in any other environment (verify_unverified_email!).
     # session_key — session key holding the canonical principal id
     #              (Partitia::Iam::Authenticatable).
     class Config < Partitia::Support::Config
@@ -32,8 +35,31 @@ module Partitia
 
       attr_config :account_handle,
                   :hmac_key,
+                  allow_unverified_email: false,
                   region: "",
                   session_key: :partitia_iam_user_id
+
+      coerce_types allow_unverified_email: :boolean
+
+      # The environments that may allow unverified emails. A list of what may, so a staging
+      # or any other environment is refused as production is.
+      UNVERIFIED_EMAIL_ENVS = %w[development test].freeze
+
+      # Whether :jit may create a principal without a verified email here. The environment is
+      # asked again on each read, so a value set after boot allows nothing either.
+      def unverified_email_allowed?(env = Rails.env)
+        allow_unverified_email && UNVERIFIED_EMAIL_ENVS.include?(env.to_s)
+      end
+
+      # Run at boot in every environment (the engine), after the app's initializers; not while
+      # assets are precompiled, as the production checks below.
+      def verify_unverified_email!(env = Rails.env)
+        return if !allow_unverified_email || unverified_email_allowed?(env) || ENV["SECRET_KEY_BASE_DUMMY"].present?
+
+        raise ValidationError, "partitia_iam: allow_unverified_email is on in #{env}. It is for development and " \
+                               "test only: anyone could sign up with an address that is not theirs. Unset it " \
+                               "(config/partitia_iam.yml, PARTITIA_IAM_ALLOW_UNVERIFIED_EMAIL or the initializer)"
+      end
 
       # The configured key, else one derived from secret_key_base. Derived on read,
       # not at class-body time, so it needs a booted app (Rails.application).

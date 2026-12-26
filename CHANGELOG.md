@@ -7,6 +7,11 @@ pushes the gems to the private gem server.
 
 ## Unreleased
 
+- partitia-iam, breaking: `:jit` creates a principal only for an email the IdP says is verified
+  (`email_verified: true`), else fails with `unverified_email`. `allow_unverified_email` turns the
+  check off in development and test; any other environment refuses to boot with it on.
+- partitia-iam: under `:jit` a link token claims its principal, as under `:invite_only`, so root can
+  be claimed in a public app; a bad token fails.
 - partitia-dev: `partitia:dev:scratch` refuses a multi-tenant app (what ran "on the scratch copy"
   wrote to its real databases), and `partitia:dev:reset` works in one (it failed after removing the
   registry).

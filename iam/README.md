@@ -34,6 +34,9 @@ How to use my plugin.
   Unpinned, each process mints its own (so each Puma worker differs, and every boot
   changes it); production refuses to boot without a pin unless partitia-tenanted is
   loaded, where the current tenant's handle is used.
+- `allow_unverified_email` (default false): development and test only, for an IdP
+  that doesn't verify emails; `:jit` then creates a principal without one. The app
+  refuses to boot with it on in any other environment.
 - `session_key`, `region`: see `lib/partitia/iam.rb`.
 
 The production checks are `Partitia::Iam::Config`'s (`production_check`, partitia-support's
@@ -90,7 +93,10 @@ Partitia::Signin.identity_resolver = ->(assertion, policy, link_token) {
 `IdentityLink`, under the policy signin's `policy_resolver` picks for the request:
 
 - `:jit`: a known identity returns its principal; an unknown one gets a new
-  `HumanPrincipal` and link on the spot.
+  `HumanPrincipal` and link on the spot, if the IdP sends an email with
+  `email_verified: true`; otherwise it fails with `unverified_email`. With a
+  `link_token` it resolves as `:invite_only` does, so root is claimed in a public
+  app too, and a bad token fails rather than making a new principal.
 - `:invite_only` (signin's default): a known identity returns its principal; an
   unknown one needs a valid `link_token` (passed as `/auth/login?link_token=…`),
   which binds it to the pre-seeded principal and is consumed. Otherwise the

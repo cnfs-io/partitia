@@ -35,6 +35,12 @@
 #   # tenant's routing handle IS the account handle.
 #   c.account_handle = "single"
 #
+#   # Development and test only: let :jit create a principal for an identity whose email the
+#   # IdP has not verified (a local Authentik may say email_verified: false). Any other
+#   # environment refuses to boot with it on, so set it for development alone
+#   # (config/partitia_iam.yml's development section).
+#   c.allow_unverified_email = true if Rails.env.development?
+#
 #   # Session key holding the canonical principal id after authentication. Must
 #   # match Partitia::Signin.session_key when the broker is in use (both default to
 #   # :partitia_iam_user_id, so leave this alone unless you change both).

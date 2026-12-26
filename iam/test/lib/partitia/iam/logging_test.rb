@@ -7,7 +7,7 @@ class Partitia::Iam::LoggingTest < ActiveSupport::TestCase
   include LogCapture::Helpers
 
   def assertion(**overrides)
-    { issuer: "https://idp.example", subject: "sub-1", email: "uma@x.test", name: "Uma" }.merge(overrides)
+    { issuer: "https://idp.example", subject: "sub-1", email: "uma@x.test", email_verified: true, name: "Uma" }.merge(overrides)
   end
 
   test "tags every line from a jit resolve with [partitia_iam]" do

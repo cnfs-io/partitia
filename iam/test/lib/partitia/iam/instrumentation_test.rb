@@ -8,7 +8,7 @@ class Partitia::Iam::InstrumentationTest < ActiveSupport::TestCase
   include NotificationPayloads
 
   def assertion(**overrides)
-    { issuer: "https://idp.example", subject: "sub-1", email: "uma@x.test", name: "Uma" }.merge(overrides)
+    { issuer: "https://idp.example", subject: "sub-1", email: "uma@x.test", email_verified: true, name: "Uma" }.merge(overrides)
   end
 
   test "Resolution.resolve records policy and outcome=success, nesting a provision_jit span on first sighting" do

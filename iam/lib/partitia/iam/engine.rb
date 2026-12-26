@@ -28,6 +28,9 @@ module Partitia
         end
       end
 
+      # Unverified emails are allowed in development and test only: any other boot fails
+      config.after_initialize { Partitia::Iam.config.verify_unverified_email! }
+
       # Contribute console shortcuts/commands when partitia-dev is present.
       # Only loads in a console session (never web/job processes).
       console do

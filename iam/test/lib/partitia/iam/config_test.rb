@@ -42,6 +42,27 @@ class Partitia::Iam::ConfigTest < ActiveSupport::TestCase
     ENV.delete("PARTITIA_IAM_REGION")
   end
 
+  test "allow_unverified_email boots in development and test only" do
+    config = Partitia::Iam::Config.new(allow_unverified_email: true)
+
+    %w[development test].each { |env| assert_nil config.verify_unverified_email!(env) }
+    %w[production staging].each do |env|
+      error = assert_raises(Anyway::Config::ValidationError) { config.verify_unverified_email!(env) }
+
+      assert_match(/allow_unverified_email is on in #{env}/, error.message)
+      assert_not config.unverified_email_allowed?(env)
+    end
+    assert_nil Partitia::Iam::Config.new.verify_unverified_email!("production")
+  end
+
+  test "allow_unverified_email from ENV is a boolean" do
+    ENV["PARTITIA_IAM_ALLOW_UNVERIFIED_EMAIL"] = "false"
+
+    assert_same false, Partitia::Iam::Config.new.allow_unverified_email
+  ensure
+    ENV.delete("PARTITIA_IAM_ALLOW_UNVERIFIED_EMAIL")
+  end
+
   test "has no partition of its own (the app's is Partitia::Support::UrnConfig)" do
     assert_not_respond_to Partitia::Iam::Config.instance, :partition
   end

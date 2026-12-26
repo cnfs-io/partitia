@@ -20,6 +20,7 @@ module Partitia
       UNKNOWN_IDENTITY   = "unknown_identity".freeze
       INVALID_LINK_TOKEN = "invalid_link_token".freeze
       INVALID_POLICY     = "invalid_policy".freeze
+      UNVERIFIED_EMAIL   = "unverified_email".freeze
 
       Result = Struct.new(:principal, :failure_reason, keyword_init: true) do
         def success?
@@ -56,11 +57,16 @@ module Partitia
       private
 
       # End-users: known identity returns its principal; unknown creates a
-      # HumanPrincipal + link on the spot.
+      # HumanPrincipal + link on the spot, once the IdP says its email is verified.
+      # A link token claims its pre-seeded principal here as under :invite_only (root, in a
+      # public app), and a bad one fails: it never falls back to a new principal.
       def resolve_jit
+        return resolve_invite_only unless @link_token.to_s.empty?
+
         link = find_link
         logger.debug { "resolve: existing link #{link ? 'found' : 'none, provisioning'}" }
         return success(link.principal) if link
+        return failure(UNVERIFIED_EMAIL) unless verified_email?
 
         # First sighting of this identity: provision a principal + link on the spot.
         # A distinct span (iam.resolution.provision_jit) so JIT writes are separable
@@ -104,6 +110,11 @@ module Partitia
 
         logger.info { "invite bind: principal id=#{principal.id} bound via link token" }
         success(principal)
+      end
+
+      # The claim must be true: false, missing or anything else is unverified
+      def verified_email?
+        (@assertion.email.present? && @assertion.email_verified == true) || Partitia::Iam.config.unverified_email_allowed?
       end
 
       def find_link
