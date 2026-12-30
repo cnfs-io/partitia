@@ -361,7 +361,8 @@ flowchart TB
 
 ## 6. The developer toolchain
 
-`cnfs` is a bash CLI in the cnfs anfs source (`packages/rails/home/.local/bin/cnfs`).
+`cnfs` is a bash CLI, the package `cnfs/cli` of [cnfs-io/anfs-extensions](https://github.com/cnfs-io/anfs-extensions)
+(`packages/cli/home/.local/bin/cnfs`); the templates and the catalog are its `cnfs/rails`.
 It drives `rails new` with the templates in `~/.config/rails`, and pcm for the services. The
 engine catalog and the recipe resolver are Ruby, `~/.config/rails/catalog.rb`: the partitia
 template requires it, and `cnfs engine list` runs it.
