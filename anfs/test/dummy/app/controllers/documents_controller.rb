@@ -7,7 +7,7 @@ class DocumentsController < PlaceController
   rescue *Records::ERRORS => e
     raise unless store_missing?(e)
 
-    render Views::Documents::Index.new(place: current_place, list: DocumentList.new([], {}), kind:, missing: e.message)
+    render Views::Documents::Index.new(place: current_place, list: DocumentList.new([], {}), kind:, missing: e)
   end
 
   def show

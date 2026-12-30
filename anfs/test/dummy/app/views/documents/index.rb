@@ -19,7 +19,7 @@ class Views::Documents::Index < Views::Page
     header(page_title, place: @place, crumbs: [ [ page_title, nil ] ], description:) do
       span(class: "text-sm tabular-nums text-muted-foreground", data: { count: true }) { "#{@list.total} of #{@list.all.size}" } unless @missing
     end
-    return render(Components::StoreMissing.new(space: @place.space, message: @missing)) if @missing
+    return render(Components::StoreMissing.new(space: @place.space, error: @missing)) if @missing
 
     div(class: "grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)]") do
       aside(aria_label: "Filters") { render Components::FilterSidebar.new(list: @list, action:, placeholder: "Search titles…") }

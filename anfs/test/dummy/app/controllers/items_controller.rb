@@ -7,7 +7,7 @@ class ItemsController < PlaceController
   rescue *Records::ERRORS => e
     raise unless store_missing?(e)
 
-    render Views::Items::Index.new(place: current_place, list: ItemList.new([], {}), missing: e.message)
+    render Views::Items::Index.new(place: current_place, list: ItemList.new([], {}), missing: e)
   end
 
   def show

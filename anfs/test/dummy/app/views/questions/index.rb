@@ -16,7 +16,7 @@ class Views::Questions::Index < Views::Page
   def view_template
     header("Questions", place: @place, crumbs: [ [ "Questions", nil ] ],
            description: "What agents asked the person about #{@place.space}'s items; each is answered on its item's page.")
-    return render(Components::StoreMissing.new(space: @place.space, message: @missing)) if @missing
+    return render(Components::StoreMissing.new(space: @place.space, error: @missing)) if @missing
 
     tabs
     if @questions.empty?

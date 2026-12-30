@@ -8,7 +8,7 @@ class QuestionsController < PlaceController
   rescue *Records::ERRORS => e
     raise unless store_missing?(e)
 
-    render Views::Questions::Index.new(place: current_place, questions: [], state: "open", writable: false, missing: e.message)
+    render Views::Questions::Index.new(place: current_place, questions: [], state: "open", writable: false, missing: e)
   end
 
   # POST /<place>/items/<id>/questions/<Q>/answer: value (bool, select: one; multi: value[]; text)

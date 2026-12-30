@@ -52,9 +52,16 @@ module FakeAnfs
 
   def self.store?(space) = %w[acme acme/marketing].include?(space)
 
+  # What dsm says of a space without a store, as the API gives it: the reason, the hint, stderr whole
+  def self.no_store(space)
+    reason = "dsm: space #{space}: none of its repositories here is a document store (dsm store list)"
+    hint = "wsm repo list #{space}"
+    Fake.error(reason, code: 1, data: { "exit" => 1, "next" => hint, "stderr" => "warning: only in stderr\n#{reason}\nnext: #{hint}" })
+  end
+
   def self.answer(method, params)
     space = params["space"]
-    no_store = Fake.failed("next: wsm repo list #{space}", exit: 1)
+    no_store = FakeAnfs.no_store(space)
     case method
     when "wsm.space.list" then SPACES
     when "wsm.space.show" then SPACES.find { it["space"] == space } || Fake.failed("no space #{space}", exit: 1)

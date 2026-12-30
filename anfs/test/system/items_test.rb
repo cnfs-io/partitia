@@ -68,11 +68,15 @@ class ItemsTest < ApplicationSystemTestCase
     assert_link "Reset filters", href: "/acme/items"
   end
 
-  test "a space with no docs store: its empty state, what anfs said" do
-    visit "/beta/app/items"
+  test "a space with no docs store: its empty state, what anfs said and its next: hint, never its stderr" do
+    %w[items documents questions].each do |page|
+      visit "/beta/app/#{page}"
 
-    assert_text "No docs store here"
-    assert_selector "[data-anfs-said]", text: "wsm repo list beta/app"
+      assert_text "No docs store here"
+      assert_selector "[data-anfs-said]", text: "none of its repositories here is a document store"
+      assert_selector "[data-anfs-said]", text: "next: wsm repo list beta/app"
+      assert_no_text "only in stderr"
+    end
   end
 
   test "an item: its title, state, the body as Markdown (no raw HTML), what waits on the person" do

@@ -23,8 +23,8 @@ class PlaceController < ApplicationController
       (current_place.root? ? nil : raise(Anfs::Model::RecordNotFound, "no space #{space} in #{current_organization.name}"))
   end
 
-  # A space's docs store said no (wsm has no store for it: dsm's exit 1, "next: wsm repo list"):
-  # the page's empty state, not an error page
+  # A space's docs store said no (wsm has no store for it: dsm's exit 1, its next_command wsm repo
+  # list): the page's empty state, not an error page
   def store_missing?(error)
     case error
     when Anfs::SDK::NeedsTerminal, Anfs::SDK::UsedWrongly then false

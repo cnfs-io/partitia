@@ -16,7 +16,7 @@ class Views::Items::Index < Views::Page
            description: waiting? ? "Open items whose next step is the person's." : "The items of #{@place.space}'s docs store.") do
       span(class: "text-sm tabular-nums text-muted-foreground", data: { count: true }) { "#{@list.total} of #{@list.all.size} items" } unless @missing
     end
-    return render(Components::StoreMissing.new(space: @place.space, message: @missing)) if @missing
+    return render(Components::StoreMissing.new(space: @place.space, error: @missing)) if @missing
 
     div(class: "grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)]") do
       aside(aria_label: "Filters") { render Components::FilterSidebar.new(list: @list, action: @place.path("items"), placeholder: "Search id or title…") }
