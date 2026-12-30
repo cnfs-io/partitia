@@ -223,6 +223,23 @@ class Partitia::Support::TelemetryGeneratorCases < ActiveSupport::TestCase
     assert_equal [ "bundle install" ], commands
   end
 
+  # A gem's extconf.rb would load bundler/setup from RUBYOPT, and stop on the gem being installed
+  test "bundles outside this process's bundle, which a gem built from source could not load" do
+    generator = Generator.new([], {}, destination_root: @root)
+    seen = []
+    generator.define_singleton_method(:run) { |command| seen << [ command, ENV["RUBYOPT"].to_s, ENV["BUNDLE_PATH"] ] }
+    before = ENV.to_h
+    ENV["RUBYOPT"] = "-rbundler/setup"
+    Bundler.stub(:original_env, before.merge("RUBYOPT" => "", "BUNDLE_PATH" => "/gems")) do
+      generator.send(:bundle_add, %w[a b])
+      generator.send(:bundle_install)
+    end
+
+    assert_equal [ [ "bundle add a b", "", "/gems" ], [ "bundle install", "", "/gems" ] ], seen
+  ensure
+    ENV.replace(before)
+  end
+
   private
 
   def commands = RecordingGenerator.bundle_adds

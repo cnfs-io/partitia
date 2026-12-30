@@ -1,3 +1,4 @@
+require "bundler"
 require "rails/generators/base"
 
 module Partitia
@@ -182,12 +183,16 @@ module Partitia
           text.gsub(/\b#{default}\.(?=\w)/, "#{var}.")
         end
 
-        def bundle_add(names)
-          run "bundle add #{names.join(" ")}"
-        end
+        def bundle_add(names) = bundle("add #{names.join(" ")}")
 
-        def bundle_install
-          run "bundle install"
+        def bundle_install = bundle("install")
+
+        # In the environment before this process's own bundle: with its RUBYOPT (bundler/setup) a gem
+        # built from source loads the bundle in its extconf.rb and stops on itself, not installed yet
+        # (google-protobuf on a Ruby it has no built gem for). Not with_unbundled_env, which drops
+        # the person's BUNDLE_* settings too.
+        def bundle(command)
+          Bundler.with_original_env { run "bundle #{command}" }
         end
 
         def gem_in_gemfile?(name)
