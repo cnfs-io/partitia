@@ -7,6 +7,17 @@ gem "puma"
 
 gem "sqlite3"
 
+# test/dummy is a host app with pages over anfs's records: the front end a Rails 8.1 app has,
+# partitia-ui, and what the pages use. Never the gemspec: the engine is headless.
+gem "propshaft"
+gem "importmap-rails"
+gem "turbo-rails"
+gem "stimulus-rails"
+gem "tailwindcss-rails"
+gem "partitia-ui", path: "../ui"
+gem "commonmarker", "~> 2.0"
+gem "pagy", "~> 43.8"
+
 # Omakase Ruby styling [https://github.com/rails/rubocop-rails-omakase/]
 gem "rubocop-rails-omakase", require: false
 gem "rubocop-minitest", require: false
@@ -16,6 +27,9 @@ group :development, :test do
 end
 
 group :test do
+  # The dummy's pages (test/system): Capybara's rack_test driver, no browser
+  gem "capybara"
+  gem "selenium-webdriver", require: false
   # Object#stub (minitest 6 ships without minitest/mock)
   gem "minitest-mock", require: false
   # Line coverage of the engine's code: COVERAGE=1 bin/rails test

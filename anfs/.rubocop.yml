@@ -6,3 +6,5 @@ AllCops:
     # Auto-generated schema dump (regenerated on every db operation; its formatting is Rails',
     # not ours)
     - "test/dummy/db/schema.rb"
+    # RubyUI's component sources, copied by ruby_ui:component: its style, kept as RubyUI ships it
+    - "test/dummy/app/components/ruby_ui/**/*"

@@ -18,11 +18,14 @@ Dir[File.expand_path("support/**/*.rb", __dir__)].sort.each { |file| require fil
 class ActiveSupport::TestCase
   include FactoryBot::Syntax::Methods
   include Partitia::Anfs::TestHelper
+  # The dummy's pages' small anfs (stub_fake_anfs)
+  include FakeAnfs
 
   Fake = Partitia::Anfs::TestHelper::Fake
 
   # No test reaches a real anfs: a call no test stubbed fails loudly (the live test sets its own)
   setup do
+    ReadCache.clear
     Partitia::Anfs.transport = Fake.new { |method, params, _| raise "unstubbed anfs call: #{method} #{params}" }
   end
 

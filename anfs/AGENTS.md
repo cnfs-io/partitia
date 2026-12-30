@@ -17,4 +17,6 @@ toolkit API) and anfs-sdk. Read README.md (use, config, errors, decisions) and p
   first, a span, a Rails.event per write). Never start a process (`exec:`): the SDK's pipe
   inherits the app's environment.
 - The engine contract is partitia's `ARCHITECTURE.md`; `cnfs engine check anfs` holds it to it.
+- `test/dummy` is a host app with pages over anfs's records (its README): its models, views,
+  JavaScript and gems are the dummy's (the Gemfile), never the engine's or its gemspec's.
 - No `default_scope`; no JavaScript in the engine.

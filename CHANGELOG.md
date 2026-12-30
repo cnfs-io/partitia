@@ -22,7 +22,7 @@ pushes the gems to the private gem server.
   checked before a write leaves, a span per call (`partitia_anfs.<noun>.<verb>`), a `Rails.event`
   per write (`anfs.<noun>.<past>`), the models' errors as HTTP statuses;
   `Partitia::Anfs::TestHelper` for hosts' tests. Needs anfs-sdk and anfs-model ~> 0.52.0.dev (on
-  no gem server yet: by path).
+  no gem server yet: by path). Its dummy is the testbed's anfs-console: pages over anfs's records.
 
 ## 0.2.0 (2026-12-18)
 
