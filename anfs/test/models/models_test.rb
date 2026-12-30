@@ -64,6 +64,9 @@ class Partitia::Anfs::ModelsTest < ActiveSupport::TestCase
     responses = Rails.application.config.action_dispatch.rescue_responses
 
     assert_equal :not_found, responses["Anfs::Model::RecordNotFound"]
+    assert_equal :not_found, responses["Anfs::Model::StoreNotReachable"]
+    assert_equal :not_found, responses["Anfs::SDK::NotFound"]
+    assert_equal :not_found, responses["Anfs::SDK::NoStore"]
     assert_equal :forbidden, responses["Anfs::SDK::Refused"]
     assert_equal :conflict, responses["Anfs::Model::StaleObjectError"]
     assert_equal :service_unavailable, responses["Anfs::SDK::ConnectionError"]

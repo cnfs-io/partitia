@@ -73,12 +73,12 @@ module FakeAnfs
       return no_store unless store?(space)
 
       item = ITEMS.find { it["id"] == params["ref"] }
-      item ? item.merge("type" => "item", "body" => BODY) : Fake.failed("wim: #{params['ref']}: no item or unit has that id", exit: 1)
+      item ? item.merge("type" => "item", "body" => BODY) : Fake.failed("wim: #{params['ref']}: no item or unit has that id", exit: 66)
     when "dsm.record.show"
       return no_store unless store?(space)
 
       doc = DOCUMENTS.find { it["path"] == params["ref"] }
-      doc ? doc.merge("body" => "# #{doc['title']}\n\nA document's body.\n") : Fake.failed("dsm: #{params['ref']}: no record or document has that id", exit: 1)
+      doc ? doc.merge("body" => "# #{doc['title']}\n\nA document's body.\n") : Fake.failed("dsm: #{params['ref']}: no record or document has that id", exit: 66)
     when "dsm.question.list"
       return no_store unless store?(space)
 

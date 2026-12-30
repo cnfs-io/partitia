@@ -97,9 +97,9 @@ Proven:
 
 1. **hrm and rsm are not on the toolkit API** (`MethodNotFound: not a toolkit tool`): no people,
    no seats, no report runs from an app. They need `meta: {rpc: true}` and stubs.
-2. **No not-found code.** `wsm show` and `dsm show` of something absent fail as `CallFailed`
-   exit 1, as any failure does; a client lists a second time to tell. A code (or exit 66,
-   EX_NOINPUT, mapped to a `NotFound`) would do.
+2. **A not-found code: done but for wsm** (anfs-dg1wh, 2026-12-30): dsm and wim say not found (66, `SDK::NotFound`)
+   and no store of that name (68, `SDK::NoStore`); a space without a store is still exit 1
+   (reported 2026-12-30), and wsm, cxm and rsm still exit 1 (anfs-2080u).
 3. **dsm new item and dsm new doc commit nothing** ("commit it with your other paths"): from an
    app there are no other paths, so an item created through the API stays uncommitted in the
    store. `dsm state`, `ask`, `answer` and `wsm new` commit; `new item` wants `--commit`.
@@ -119,10 +119,8 @@ Proven:
    docs could say so, or start it with `unsetenv_others: true` and a minimal env.
 9. **anfs-sdk is on no gem server**, so no CI can bundle a consumer; gem-local links nothing on
    this Mac.
-10. **The SDK has no table of the params marked `x-anfs-sensitive`** (cnfs-2r0u, 2026-12-30). It
-   would be generated as `WRITE_IF` is: `SENSITIVE = { "anfs.subscription.create" => ["auth"] }`.
-   `Grants#sensitive` then reads it for the methods the SDK knows; until then a write's event masks
-   those by name only (a lookup costs 1.3 to 2 s, on the first write of each method in each process).
+10. **Done** (anfs-dg1wh, 2026-12-30): the SDK's table of the params marked `x-anfs-sensitive`
+   (`SDK::SENSITIVE`; `Grants#sensitive` reads it).
 
 ## For partitia and cnfs (not changed here)
 

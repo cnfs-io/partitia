@@ -56,6 +56,14 @@ class Partitia::Anfs::GatewayTest < ActiveSupport::TestCase
     assert_equal %w[rpc.discover acme.quote.create acme.quote.create], fake.asked.map(&:method)
   end
 
+  test "a write's event masks the params the SDK's table marks, with no lookup" do
+    fake = stub_anfs(grant: "write") { [] }
+    event = events { gateway.call("anfs.subscription.create", { auth: "hunter2", label: "Safari" }) }.sole
+
+    assert_equal({ "auth" => "[FILTERED]", "label" => "Safari" }, event[:payload][:params])
+    assert_equal %w[anfs.subscription.create], fake.asked.map(&:method)
+  end
+
   test "another tool's read is a read, by rpc.discover's grant: its own method asked for, once" do
     fake = stub_discovered({ "acme.quote.list" => [ { "id" => "q1" } ] })
 

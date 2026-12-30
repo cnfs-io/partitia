@@ -30,10 +30,7 @@ class Document
         found = document.type.present? && document.type != "item" && (type.nil? || document.type == type)
         raise Anfs::Model::RecordNotFound, "no #{type || 'document'} #{path} in #{space}" unless found
       end
-    rescue Anfs::SDK::CallFailed => e
-      # show fails with exit 1 whatever the reason: the list says whether it is there
-      raise if e.exit_code != 1 || where(space:).any? { it.path == path }
-
+    rescue Anfs::SDK::NotFound
       raise Anfs::Model::RecordNotFound, "no document #{path} in #{space}"
     end
 

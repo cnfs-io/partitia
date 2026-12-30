@@ -3,8 +3,8 @@ require "partitia/support/logging"
 module Partitia
   module Anfs
     # Which calls are writes: the one place that says so (the gateway asks it). Of a method the SDK
-    # was generated with, the SDK says it (SDK.grant_of). Any other (a tool opened by its own
-    # package) anfs says it of, in rpc.discover asked for that method: x-anfs-grant, x-anfs-write-if
+    # was generated with, the SDK says it (SDK.grant_of; its secrets, SDK::SENSITIVE). Any
+    # other (a tool opened by its own package) anfs says it of, in rpc.discover asked for that method: x-anfs-grant, x-anfs-write-if
     # (the param that makes a read a write) and the params marked x-anfs-sensitive. That takes anfs
     # a second or two, so what it says is kept; a method it did not name, or a failed lookup, is
     # asked for again at most once in RETRY seconds. Only a grant that says read is a read: a
@@ -27,10 +27,9 @@ module Partitia
         params.to_h.any? { |name, _| name.to_s == found["x-anfs-write-if"] }
       end
 
-      # The names of the method's params anfs marks sensitive. None for a method the SDK knows: the
-      # SDK has no table of them, and a lookup would make the first write of each method wait for it
+      # The names of the method's params anfs marks sensitive: the SDK's table, for a method it knows
       def sensitive(method)
-        return [] if SDK::GRANTS.key?(method)
+        return SDK::SENSITIVE.fetch(method, []) if SDK::GRANTS.key?(method)
 
         Array(lookup(method).found&.fetch("params", nil)).grep(Hash).select { it["x-anfs-sensitive"] == true }.map { it["name"] }
       end

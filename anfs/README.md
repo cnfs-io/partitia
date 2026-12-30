@@ -50,10 +50,9 @@ the method: `partitia_anfs.item.update`, `wim.item.update`); each write that suc
 `Rails.event`: `anfs.<noun>.<past>` (`anfs.item.updated`, `anfs.space.created`), with its method
 and params. What is sensitive among them is `[FILTERED]`, by the app's `filter_parameters` and the
 family's names (support's `RedactionConfig`): a param, a nested value, and the value of a
-`KEY=VALUE` assignment; and, of a tool the SDK does not know, the params anfs's schema marks
-`x-anfs-sensitive`. The SDK has no table of the marks for the methods it does know, so one whose
-name does not say it (`anfs.subscription.create`'s `auth`) is the app's to add
-(`config/partitia_redaction.yml`).
+`KEY=VALUE` assignment; and the params anfs marks `x-anfs-sensitive`
+(`anfs.subscription.create`'s `auth`): the SDK's table (`SDK::SENSITIVE`), or, of a tool the SDK does
+not know, anfs's schema.
 
 A method is a read or a write by its grant (`Partitia::Anfs::Grants`): the SDK's (`SDK.grant_of`: a
 read given the param that makes it one, `pcm.container.logs` with `follow`, is a write), and for a
@@ -95,7 +94,7 @@ status (`rescue_responses`, `Partitia::Anfs::RESCUE_RESPONSES`):
 
 | Error | HTTP |
 |---|---|
-| `Anfs::Model::RecordNotFound` | 404 |
+| `Anfs::Model::RecordNotFound`, `Anfs::SDK::NotFound` (66); `Anfs::Model::StoreNotReachable`, `Anfs::SDK::NoStore` (68) | 404 |
 | `Anfs::Model::UnknownFilter`, `Anfs::SDK::InvalidParams`, `Anfs::SDK::UsedWrongly` (64) | 400 |
 | `Anfs::SDK::Refused` (a write under the read grant: anfs's, or the engine's before any request), `Anfs::SDK::Unauthorized` | 403 |
 | `Anfs::Model::StaleObjectError`, `Anfs::SDK::Stale` (75) | 409 |
