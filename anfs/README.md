@@ -48,7 +48,15 @@ engine sets `Anfs::Model.client` to its gateway (`Partitia::Anfs.gateway`) when 
 model in the app calls the app's client. Each call is a span, `partitia_anfs.<noun>.<verb>` (with
 the method: `partitia_anfs.item.update`, `wim.item.update`); each write that succeeded a
 `Rails.event`: `anfs.<noun>.<past>` (`anfs.item.updated`, `anfs.space.created`), with its method
-and params.
+and params. What is sensitive among them is `[FILTERED]`, by the app's `filter_parameters` and the
+family's names (support's `RedactionConfig`): a param, a nested value, and the value of a
+`KEY=VALUE` assignment. The API's schema marks no param sensitive, so one whose name does not say it
+(`anfs.subscription.create`'s `auth`) is the app's to add (`config/partitia_redaction.yml`).
+
+A method is a read or a write by its grant (`Partitia::Anfs::Grants`): the SDK's `GRANTS`, and for a
+tool it does not know (opened by its own package) `rpc.discover`'s `x-anfs-grant`, asked for by the
+first such call (it takes anfs some seconds), kept, and asked for again when a method is not in it,
+once a minute at most. A terminal's method, an unknown one and a failed lookup are writes.
 
 A space's questions and documents (`dsm record question list`, `dsm doc list`) have no show, so
 no model: they are the SDK's methods (`Partitia::Anfs.client.dsm...`). People (hrm) and reports'

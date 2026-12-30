@@ -16,7 +16,9 @@ module Partitia
     #   stub_anfs(grant: "write") { |method, params, streaming| ... }
     #
     # Results as Fake takes them: a method's result by method, or by [method, params]; Fake.error,
-    # Fake.failed, Fake.unreachable for the errors. Every test ends with the client reset.
+    # Fake.failed, Fake.unreachable for the errors. A read of a tool the SDK does not know needs its
+    # grant, in "rpc.discover" => { "methods" => [ { "name" => "acme.quote.list", "x-anfs-grant" =>
+    # "read" } ] } (else it is a write: Grants). Every test ends with the client reset.
     module TestHelper
       Fake = ::Anfs::SDK::Transport::Fake
 

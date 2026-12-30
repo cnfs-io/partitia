@@ -23,6 +23,10 @@ pushes the gems to the private gem server.
   per write (`anfs.<noun>.<past>`), the models' errors as HTTP statuses;
   `Partitia::Anfs::TestHelper` for hosts' tests. Needs anfs-sdk and anfs-model ~> 0.52.0.dev (on
   no gem server yet: by path). Its dummy is the testbed's anfs-console: pages over anfs's records.
+- partitia-anfs: a write's `Rails.event` masks the sensitive settings among its `KEY=VALUE` params
+  too (`assignment: ["DB_PASSWORD=..."]`), by the app's `filter_parameters` and the family's names;
+  and a read of a tool the SDK does not know (opened by its own package) is a read, by
+  `rpc.discover`'s `x-anfs-grant`: under the read grant it was refused as a write.
 
 ## 0.2.0 (2026-12-18)
 

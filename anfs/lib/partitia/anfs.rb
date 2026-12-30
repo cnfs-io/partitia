@@ -3,6 +3,7 @@ require "partitia/support"
 require "partitia/anfs/version"
 require "partitia/anfs/errors"
 require "partitia/anfs/config"
+require "partitia/anfs/grants"
 require "partitia/anfs/gateway"
 require "partitia/anfs/engine"
 
@@ -35,6 +36,9 @@ module Partitia
       # What anfs-model's models call (::Anfs::Model.client): the client, through the engine
       def gateway = (@gateway ||= Gateway.new)
 
+      # Which calls are writes (Grants), for the anfs the client calls
+      def grants = @lock.synchronize { @grants ||= Grants.new }
+
       # A transport the client uses in place of the configured one: an ::Anfs::SDK::Transport::Fake
       # in a test (Partitia::Anfs::TestHelper), or a host's own. nil: the config's.
       attr_reader :transport
@@ -56,12 +60,13 @@ module Partitia
                                "(set grant: write and the write token, PARTITIA_ANFS_GRANT=write)", code: -32_002)
       end
 
-      # Closes the client's connection and forgets it (the next call builds it again from the
-      # config): after a config change, and in tests
+      # Closes the client's connection and forgets it and the grants it was told (the next call
+      # builds it again from the config): after a config change, and in tests
       def reset!
         @lock.synchronize do
           @client&.close
           @client = nil
+          @grants = nil
         end
         @transport = nil
       end

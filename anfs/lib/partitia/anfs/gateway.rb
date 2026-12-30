@@ -4,8 +4,9 @@ module Partitia
     # engine's shared SDK client, a write refused before it leaves under the read grant, each
     # call a span (partitia_anfs.<noun>.<verb>, with its method: partitia_anfs.item.update), each
     # write that succeeded a Rails.event (anfs.<noun>.<past>: anfs.item.updated, with its method
-    # and params). The errors are the SDK's and anfs-model's as they are (the engine maps them to
-    # HTTP statuses): a model needs them so, a refusal being its errors.
+    # and params, the sensitive ones masked). What is a write, Grants says. The errors are the
+    # SDK's and anfs-model's as they are (the engine maps them to HTTP statuses): a model needs
+    # them so, a refusal being its errors.
     class Gateway
       # A write's verb in the past tense, for its event (the verbs the models write with; any
       # other is its verb)
@@ -13,9 +14,12 @@ module Partitia
                "answer" => "answered", "install" => "installed", "move" => "moved", "promote" => "promoted",
                "verify" => "verified" }.freeze
 
+      # A setting in a param's value, as the tools take them (assignment: ["state=done"])
+      ASSIGNMENT = /\A([^=\s]+)=/
+
       def call(method, params = {}, &)
         method, params = method.method, method.params if method.is_a?(::Anfs::SDK::Request)
-        write = SDK::GRANTS.fetch(method, "write") != "read"
+        write = Partitia::Anfs.grants.write?(method, params)
         Partitia::Anfs.writable!(method) if write
         noun, verb = words(method)
         result = ActiveSupport::Notifications.instrument("partitia_anfs.#{noun}.#{verb}", method:) do
@@ -40,7 +44,23 @@ module Partitia
         return unless Rails.respond_to?(:event)
 
         Rails.event.notify("anfs.#{noun}.#{PAST.fetch(verb, verb)}", method:,
-                           params: params.to_h.transform_keys(&:to_s).except("yes"))
+                           params: masked(params.to_h.transform_keys(&:to_s).except("yes")))
+      end
+
+      # A copy without what the app keeps out of its logs (support's RedactionConfig: its
+      # filter_parameters and the family's names): the params and nested values by their names, a
+      # KEY=VALUE by its KEY, which no ParameterFilter sees
+      def masked(params) = mask_assignments(Partitia::Support::RedactionConfig.filter(params))
+
+      def mask_assignments(value)
+        case value
+        when Hash then value.transform_values { mask_assignments(it) }
+        when Array then value.map { mask_assignments(it) }
+        when ASSIGNMENT
+          key = Regexp.last_match(1)
+          Partitia::Support::RedactionConfig.sensitive_field?(key) ? "#{key}=#{Partitia::Support::RedactionConfig::MASK}" : value
+        else value
+        end
       end
     end
   end
