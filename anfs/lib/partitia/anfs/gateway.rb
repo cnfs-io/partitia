@@ -53,13 +53,17 @@ module Partitia
         return unless Rails.respond_to?(:event)
 
         Rails.event.notify("anfs.#{noun}.#{PAST.fetch(verb, verb)}", method:,
-                           params: masked(params.to_h.transform_keys(&:to_s).except("yes")))
+                           params: masked(params.to_h.transform_keys(&:to_s).except("yes"), Partitia::Anfs.grants.sensitive(method)))
       end
 
       # A copy without what the app keeps out of its logs (support's RedactionConfig: its
       # filter_parameters and the family's names): the params and nested values by their names, a
-      # KEY=VALUE by its KEY, which no ParameterFilter sees
-      def masked(params) = mask_assignments(Partitia::Support::RedactionConfig.filter(params))
+      # KEY=VALUE by its KEY, which no ParameterFilter sees; and without the params anfs marks
+      # sensitive (marked: their names)
+      def masked(params, marked)
+        mask_assignments(Partitia::Support::RedactionConfig.filter(params))
+          .to_h { |name, value| [ name, marked.include?(name) ? Partitia::Support::RedactionConfig::MASK : value ] }
+      end
 
       def mask_assignments(value)
         case value

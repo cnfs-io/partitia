@@ -19,8 +19,10 @@ module Partitia
     #                and PARTITIA_ANFS_TOKEN)
     #   grant        read (the default) or write: the token's, and what the models may do. A
     #                write under read fails before any request (Refused)
-    #   timeout      seconds a call may take (15, so a slow anfs can't hold a Puma thread for
-    #                the SDK's 90)
+    #   timeout      seconds the app waits for a call (15, so a slow anfs can't hold a Puma thread
+    #                for the SDK's 90). anfs's own limit on the call (rpc_timeout) is no setting:
+    #                it is a call's param, for one known to be long, and the client then waits that
+    #                and 5 s more (gateway.call("pcm.container.install", { ..., "rpc_timeout" => 300 }))
     #   version_check  the SDK's check of anfs's version before the first call (true); false
     #                for development against an anfs of another line
     class Config < Partitia::Support::Config

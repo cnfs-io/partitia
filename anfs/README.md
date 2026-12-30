@@ -50,12 +50,15 @@ the method: `partitia_anfs.item.update`, `wim.item.update`); each write that suc
 `Rails.event`: `anfs.<noun>.<past>` (`anfs.item.updated`, `anfs.space.created`), with its method
 and params. What is sensitive among them is `[FILTERED]`, by the app's `filter_parameters` and the
 family's names (support's `RedactionConfig`): a param, a nested value, and the value of a
-`KEY=VALUE` assignment. The API's schema marks no param sensitive, so one whose name does not say it
-(`anfs.subscription.create`'s `auth`) is the app's to add (`config/partitia_redaction.yml`).
+`KEY=VALUE` assignment; and, of a tool the SDK does not know, the params anfs's schema marks
+`x-anfs-sensitive`. The SDK has no table of the marks for the methods it does know, so one whose
+name does not say it (`anfs.subscription.create`'s `auth`) is the app's to add
+(`config/partitia_redaction.yml`).
 
-A method is a read or a write by its grant (`Partitia::Anfs::Grants`): the SDK's `GRANTS`, and for a
-tool it does not know (opened by its own package) `rpc.discover`'s `x-anfs-grant`, asked for by the
-first such call (it takes anfs some seconds), kept, and asked for again when a method is not in it,
+A method is a read or a write by its grant (`Partitia::Anfs::Grants`): the SDK's (`SDK.grant_of`: a
+read given the param that makes it one, `pcm.container.logs` with `follow`, is a write), and for a
+method it does not know (a tool opened by its own package) `rpc.discover`'s of that method, asked for
+by its first call (it takes anfs a second or two) and kept; one anfs did not say is asked for again
 once a minute at most. A terminal's method, an unknown one and a failed lookup are writes.
 
 A space's questions and documents (`dsm record question list`, `dsm doc list`) have no show, so
@@ -73,7 +76,7 @@ writes (rsm run) are not open to the toolkit API yet (progress.md, "For the anfs
 | `token_file` | none | for `url`: the SDK reads it, the engine never does |
 | `token` | none | a secret: credentials or `PARTITIA_ANFS_TOKEN` only. In a pcm container (`toolkit:`), map `ANFS_RPC_URL`/`ANFS_RPC_TOKEN` to `PARTITIA_ANFS_URL`/`PARTITIA_ANFS_TOKEN` |
 | `grant` | `read` | or `write`: the token's, and what the models may do. A write under `read` raises `Refused` before any request |
-| `timeout` | 15 | seconds a call may take (the SDK's own is 90; a Puma thread should not wait that long) |
+| `timeout` | 15 | seconds the app waits for a call (the SDK's own is 90; a Puma thread should not wait that long). anfs's limit on the call is no setting: a call known to be long gives its own param, `rpc_timeout` (seconds), and the client waits that and 5 s more |
 | `version_check` | true | anfs-sdk's check that the anfs reached is of its line (0.52); false for development against another |
 
 **One client per process**, shared by every thread (`Partitia::Anfs.client`): the SDK's socket

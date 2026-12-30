@@ -27,6 +27,11 @@ pushes the gems to the private gem server.
   too (`assignment: ["DB_PASSWORD=..."]`), by the app's `filter_parameters` and the family's names;
   and a read of a tool the SDK does not know (opened by its own package) is a read, by
   `rpc.discover`'s `x-anfs-grant`: under the read grant it was refused as a write.
+- partitia-anfs: `SDK.grant_of` says what is a write of the methods the SDK knows (a read given its
+  write-if param, `pcm.container.logs` with `follow`, now is one), and `rpc.discover` is asked for one
+  method, not the whole document; a write's event masks the params anfs marks `x-anfs-sensitive`, for
+  a tool the SDK does not know. A host's test that stubs `"rpc.discover"` in a table keys it by its
+  params now (`Partitia::Anfs::TestHelper`). Needs anfs-sdk at 4504678 or later.
 - partitia-anfs: anfs-model's own gateway (`Anfs::Model::Gateway`) works over the engine's: it had
   no `call_raw`.
 - partitia-support: `partitia:support:telemetry` bundles outside its own process's bundle: a gem with

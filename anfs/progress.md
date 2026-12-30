@@ -119,6 +119,10 @@ Proven:
    docs could say so, or start it with `unsetenv_others: true` and a minimal env.
 9. **anfs-sdk is on no gem server**, so no CI can bundle a consumer; gem-local links nothing on
    this Mac.
+10. **The SDK has no table of the params marked `x-anfs-sensitive`** (cnfs-2r0u, 2026-12-30). It
+   would be generated as `WRITE_IF` is: `SENSITIVE = { "anfs.subscription.create" => ["auth"] }`.
+   `Grants#sensitive` then reads it for the methods the SDK knows; until then a write's event masks
+   those by name only (a lookup costs 1.3 to 2 s, on the first write of each method in each process).
 
 ## For partitia and cnfs (not changed here)
 

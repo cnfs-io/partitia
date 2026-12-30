@@ -2,14 +2,15 @@ require "test_helper"
 
 # The one way to anfs: what a write's event says of its params, and which grant a call needs
 class Partitia::Anfs::GatewayTest < ActiveSupport::TestCase
-  # A tool opened by its own package: in rpc.discover, never in the SDK's GRANTS
-  DISCOVERED = { "methods" => [
+  # The methods of a tool opened by its own package: rpc.discover has them, never the SDK's GRANTS
+  DISCOVERED = [
     { "name" => "acme.quote.list", "x-anfs-grant" => "read" },
     { "name" => "acme.quote.logs", "x-anfs-grant" => "read", "x-anfs-write-if" => "follow" },
-    { "name" => "acme.quote.create", "x-anfs-grant" => "write" },
+    { "name" => "acme.quote.create", "x-anfs-grant" => "write",
+      "params" => [ { "name" => "title" }, { "name" => "auth", "x-anfs-sensitive" => true } ] },
     { "name" => "acme.quote.edit", "x-anfs-grant" => "terminal" },
     { "name" => "acme.quote.odd" }
-  ] }.freeze
+  ].freeze
 
   test "a write's event masks what is sensitive, by the app's filter_parameters: a param, a nested value" do
     params = event_params({ "name" => "x", "password" => "hunter2", "options" => { "api_token" => "hunter2", "keep" => [ { "secret" => "hunter2" } ] } })
@@ -45,28 +46,40 @@ class Partitia::Anfs::GatewayTest < ActiveSupport::TestCase
     assert_equal [ { method: "pcm.config.update" } ], spans
   end
 
-  test "another tool's read is a read, by rpc.discover's grant, asked once" do
-    fake = stub_anfs("rpc.discover" => DISCOVERED, "acme.quote.list" => [ { "id" => "q1" } ])
+  test "a write's event masks the params anfs's schema marks sensitive, for a tool the SDK does not know" do
+    fake = stub_discovered(grant: "write")
+    given = { title: "x", auth: "hunter2" }
+    reported = events { 2.times { gateway.call("acme.quote.create", given) } }
+
+    assert_equal [ { "title" => "x", "auth" => "[FILTERED]" } ] * 2, reported.map { it[:payload][:params] }
+    assert_equal({ "title" => "x", "auth" => "hunter2" }, fake.asked.last.params)
+    assert_equal %w[rpc.discover acme.quote.create acme.quote.create], fake.asked.map(&:method)
+  end
+
+  test "another tool's read is a read, by rpc.discover's grant: its own method asked for, once" do
+    fake = stub_discovered({ "acme.quote.list" => [ { "id" => "q1" } ] })
 
     2.times { assert_equal [ { "id" => "q1" } ], gateway.call("acme.quote.list") }
     assert_equal %w[rpc.discover acme.quote.list acme.quote.list], fake.asked.map(&:method)
+    assert_equal({ "method" => "acme.quote.list" }, fake.asked.first.params)
   end
 
   test "another tool's read reports no event under the write grant" do
-    stub_anfs("rpc.discover" => DISCOVERED, "acme.quote.list" => [], grant: "write")
+    stub_discovered(grant: "write")
 
     assert_empty events { gateway.call("acme.quote.list") }
   end
 
   test "a method the SDK knows asks for no grant" do
-    fake = stub_anfs("wim.item.list" => [])
+    fake = stub_anfs(grant: "write") { [] }
     gateway.call("wim.item.list")
+    gateway.call("pcm.config.update")
 
-    assert_equal %w[wim.item.list], fake.asked.map(&:method)
+    assert_equal %w[wim.item.list pcm.config.update], fake.asked.map(&:method)
   end
 
   test "another tool's write, terminal, undeclared grant and unknown method are writes" do
-    fake = stub_anfs("rpc.discover" => DISCOVERED)
+    fake = stub_discovered
 
     %w[acme.quote.create acme.quote.edit acme.quote.odd acme.quote.nope].each do |method|
       assert_raises(Anfs::SDK::Refused, method) { gateway.call(method) }
@@ -74,53 +87,57 @@ class Partitia::Anfs::GatewayTest < ActiveSupport::TestCase
     assert_equal %w[rpc.discover], fake.asked.map(&:method).uniq
   end
 
-  test "a read given the param that makes it a write is a write" do
-    stub_anfs { |method, _, _| method == "rpc.discover" ? DISCOVERED : "a line" }
+  test "a read given the param that makes it a write is a write: another tool's, and one the SDK knows" do
+    stub_discovered({ "acme.quote.logs" => "a line", "pcm.container.logs" => "a line" })
 
-    assert_equal "a line", gateway.call("acme.quote.logs", { "tail" => 5 })
-    assert_raises(Anfs::SDK::Refused) { gateway.call("acme.quote.logs", { follow: true }) }
+    %w[acme.quote.logs pcm.container.logs].each do |method|
+      assert_equal "a line", gateway.call(method, { "tail" => 5 })
+      assert_raises(Anfs::SDK::Refused, method) { gateway.call(method, { follow: true }) }
+    end
   end
 
-  test "a failed lookup stays a write, and is asked again only after a while" do
-    answer = Fake.unreachable("down")
-    fake = stub_anfs { |method, _, _| method == "rpc.discover" ? answer : [] }
+  test "a failed lookup stays a write, and is asked again only after a while, each method on its own" do
+    down = true
+    fake = stub_anfs { |method, params, _| method == "rpc.discover" ? (down ? Fake.unreachable("down") : discovered(params)) : [] }
 
     2.times { assert_raises(Anfs::SDK::Refused) { gateway.call("acme.quote.list") } }
     assert_equal %w[rpc.discover], fake.asked.map(&:method)
 
-    answer = DISCOVERED
+    down = false
 
+    assert_empty gateway.call("acme.quote.logs")
+    assert_raises(Anfs::SDK::Refused) { gateway.call("acme.quote.list") }
     later { assert_empty gateway.call("acme.quote.list") }
+
+    down = true
+
+    later(2) { assert_empty gateway.call("acme.quote.list") }
   end
 
-  test "an answer that is no document stays a write" do
-    [ nil, "text", {}, { "methods" => [ "x", {} ] } ].each do |answer|
+  test "an answer that does not name the method stays a write" do
+    [ nil, "text", {}, { "methods" => [ "x", {} ] }, { "methods" => [ { "name" => "acme.quote.logs", "x-anfs-grant" => "read" } ] } ].each do |answer|
       stub_anfs { answer }
 
       assert_raises(Anfs::SDK::Refused) { gateway.call("acme.quote.list") }
     end
   end
 
-  test "a tool installed later is found, and a failed lookup then keeps what was known" do
-    answer = { "methods" => [] }
-    stub_anfs { |method, _, _| method == "rpc.discover" ? answer : [] }
+  test "threads that need the same method share one lookup" do
+    fake = stub_anfs do |method, params, _|
+      next [] unless method == "rpc.discover"
 
-    assert_raises(Anfs::SDK::Refused) { gateway.call("acme.quote.list") }
-    answer = DISCOVERED
-
-    later { assert_empty gateway.call("acme.quote.list") }
-
-    answer = Fake.unreachable("down")
-    later(2) do
-      assert_raises(Anfs::SDK::Refused) { gateway.call("acme.quote.nope") }
-      assert_empty gateway.call("acme.quote.list")
+      sleep 0.05
+      discovered(params)
     end
+    Array.new(5) { Thread.new { gateway.call("acme.quote.list") } }.each(&:join)
+
+    assert_equal 1, fake.asked.count { it.method == "rpc.discover" }
   end
 
   test "reset! forgets the grants" do
-    stub_anfs("rpc.discover" => DISCOVERED, "acme.quote.list" => [])
+    stub_discovered
     gateway.call("acme.quote.list")
-    stub_anfs("rpc.discover" => { "methods" => [] })
+    stub_anfs { { "methods" => [] } }
 
     assert_raises(Anfs::SDK::Refused) { gateway.call("acme.quote.list") }
   end
@@ -145,10 +162,18 @@ class Partitia::Anfs::GatewayTest < ActiveSupport::TestCase
 
   def gateway = Partitia::Anfs.gateway
 
+  # rpc.discover's answer given its method: only the one it names
+  def discovered(params) = { "methods" => DISCOVERED.select { it["name"] == params.fetch("method") } }
+
+  # An anfs with the other tool: results by method, else an empty list
+  def stub_discovered(results = {}, grant: "read")
+    stub_anfs(grant:) { |method, params, _| method == "rpc.discover" ? discovered(params) : results.fetch(method, []) }
+  end
+
   # Past the wait between two lookups, n times over
   def later(times = 1, &)
     now = Process.clock_gettime(Process::CLOCK_MONOTONIC) + (times * (Partitia::Anfs::Grants::RETRY + 1))
-    Partitia::Anfs.grants.stub(:now, now, &)
+    Process.stub(:clock_gettime, now, &)
   end
 
   # What Rails.event reported in the block

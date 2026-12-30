@@ -15,7 +15,7 @@ toolkit API) and anfs-sdk. Read README.md (use, config, errors, decisions) and p
   reads this machine's anfs under the read grant: never a write against it.
 - Every model's call goes through `Partitia::Anfs.gateway` (`Anfs::Model.client`: the write grant
   first, a span, a Rails.event per write, its sensitive params masked). What is a write, only
-  `Partitia::Anfs.grants` says (the SDK's GRANTS, else `rpc.discover`). Never start a process
+  `Partitia::Anfs.grants` says (the SDK's `grant_of`, else `rpc.discover` of that method). Never start a process
   (`exec:`): the SDK's pipe inherits the app's environment.
 - The engine contract is partitia's `ARCHITECTURE.md`; `cnfs engine check anfs` holds it to it.
 - `test/dummy` is a host app with pages over anfs's records (its README): its models, views,
