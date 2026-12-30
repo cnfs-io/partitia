@@ -27,6 +27,10 @@ pushes the gems to the private gem server.
   too (`assignment: ["DB_PASSWORD=..."]`), by the app's `filter_parameters` and the family's names;
   and a read of a tool the SDK does not know (opened by its own package) is a read, by
   `rpc.discover`'s `x-anfs-grant`: under the read grant it was refused as a write.
+- partitia-anfs: anfs-model's own gateway (`Anfs::Model::Gateway`) works over the engine's: it had
+  no `call_raw`.
+- partitia-support: `partitia:support:telemetry` bundles outside its own process's bundle: a gem with
+  no built version for the app's Ruby (google-protobuf on 4.1) failed to build.
 
 ## 0.2.0 (2026-12-18)
 

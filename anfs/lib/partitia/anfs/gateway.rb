@@ -19,20 +19,29 @@ module Partitia
 
       def call(method, params = {}, &)
         method, params = method.method, method.params if method.is_a?(::Anfs::SDK::Request)
-        write = Partitia::Anfs.grants.write?(method, params)
-        Partitia::Anfs.writable!(method) if write
-        noun, verb = words(method)
-        result = ActiveSupport::Notifications.instrument("partitia_anfs.#{noun}.#{verb}", method:) do
-          Partitia::Anfs.client.call(method, params, &)
-        end
-        report(noun, verb, method, params) if write
-        result
+        through(method, params) { Partitia::Anfs.client.call(method, params, &) }
+      end
+
+      # The result as anfs gave it, never typed: what anfs-model's own gateway reads and writes by
+      def call_raw(method, params = {})
+        through(method, params) { Partitia::Anfs.client.call_raw(method, params) }
       end
 
       def request(...) = Partitia::Anfs.client.request(...)
       def url = Partitia::Anfs.client.url
 
       private
+
+      # The block's call to the client: refused when it is a write the grant does not cover, a span,
+      # and a write that succeeded an event
+      def through(method, params, &)
+        write = Partitia::Anfs.grants.write?(method, params)
+        Partitia::Anfs.writable!(method) if write
+        noun, verb = words(method)
+        result = ActiveSupport::Notifications.instrument("partitia_anfs.#{noun}.#{verb}", method:, &)
+        report(noun, verb, method, params) if write
+        result
+      end
 
       # A method's noun and verb: wim.item.update is item, update; stm.list is stm, list
       def words(method)

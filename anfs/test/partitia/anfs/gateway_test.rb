@@ -125,6 +125,22 @@ class Partitia::Anfs::GatewayTest < ActiveSupport::TestCase
     assert_raises(Anfs::SDK::Refused) { gateway.call("acme.quote.list") }
   end
 
+  test "call_raw, which anfs-model's gateway reads and writes through, is held to the grant, a span and an event as call is" do
+    model = Anfs::Model::Gateway.new(gateway)
+    stub_anfs("dsm.store.list" => [ { "id" => "s1" } ])
+
+    assert_equal [ { "id" => "s1" } ], model.stores
+    assert_raises(Anfs::SDK::Refused) { gateway.call_raw("pcm.config.update", { "setting" => "a=b" }) }
+
+    stub_anfs(grant: "write") { [] }
+    given = { "assignment" => [ "password=hunter2" ], "yes" => true }
+    spans = nil
+    event = events { spans = payloads_for("partitia_anfs.config.update") { gateway.call_raw("pcm.config.update", given) } }.sole
+
+    assert_equal [ { method: "pcm.config.update" } ], spans
+    assert_equal({ "assignment" => [ "password=[FILTERED]" ] }, event[:payload][:params])
+  end
+
   private
 
   def gateway = Partitia::Anfs.gateway
