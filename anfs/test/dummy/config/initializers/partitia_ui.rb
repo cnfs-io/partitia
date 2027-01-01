@@ -51,7 +51,7 @@ Partitia::Support.navigation.add(:"rail.items", :questions, label: "navigation.q
 Partitia::Support.navigation.add(:rail_work, :documents, label: "navigation.documents", icon: "docs", order: 30,
                                  path: at.call("documents"), visible_if: in_org)
 Partitia::Support.navigation.add(:"rail.documents", :decisions, label: "navigation.decisions", icon: "scale", order: 10,
-                                 path: at.call("documents", "type%5B%5D=adr"), visible_if: in_org)
+                                 path: at.call("documents", "kind%5B%5D=adr"), visible_if: in_org)
 Partitia::Support.navigation.add(:rail_work, :reports, label: "navigation.reports", icon: "reports", order: 40,
                                  path: at.call("reports"), visible_if: in_org)
 Partitia::Support.navigation.add(:rail_foot, :help, label: "navigation.help", icon: "help", order: 10, path: "/help")

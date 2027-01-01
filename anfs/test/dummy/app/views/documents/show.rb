@@ -1,4 +1,4 @@
-# One document or report (dsm show): its title, type, unit and dates, its body as Markdown, the
+# One document or report (dsm show): its title, kind, unit and dates, its body as Markdown, the
 # records it names and that name it
 class Views::Documents::Show < Views::Page
   def initialize(place:, document:, kind:)
@@ -13,7 +13,7 @@ class Views::Documents::Show < Views::Page
     label = @kind == :reports ? "Reports" : "Documents"
     header(page_title, place: @place, crumbs: [ [ label, @place.path(@kind.to_s) ], [ @document.path.split("/").last, nil ] ],
            description: @document.description) do
-      Badge(variant: :outline) { @document.type.to_s }
+      Badge(variant: :outline) { @document.kind.to_s }
     end
     div(class: "grid gap-8 lg:grid-cols-[minmax(0,1fr)_16rem]") do
       article(class: "min-w-0", data: { body: true }) { render Components::Markdown.new(@document.body) }
@@ -22,7 +22,7 @@ class Views::Documents::Show < Views::Page
           CardContent(class: "pt-6") do
             dl(class: "grid grid-cols-[5rem_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm") do
               field("Path") { span(class: "break-all font-mono text-xs") { @document.path } }
-              field("Type") { plain @document.type.to_s }
+              field("Kind") { plain @document.kind.to_s }
               field("Unit") { plain @document.unit_id } if @document.unit_id
               field("Status") { plain @document.status } if @document.status
               field("Date") { ago(@document.date) } if @document.date

@@ -35,10 +35,10 @@ module FakeAnfs
   ].freeze
 
   DOCUMENTS = [
-    { "path" => "adr/0001-quotes.md", "type" => "adr", "title" => "Quotes are documents", "unit_id" => "sales", "status" => "accepted",
+    { "path" => "adr/0001-quotes.md", "kind" => "adr", "title" => "Quotes are documents", "unit_id" => "sales", "status" => "accepted",
       "updated" => "2026-12-10", "description" => "Why a quote is a document" },
-    { "path" => "guides/billing.md", "type" => "guide", "title" => "Billing, a walk", "unit_id" => "billing", "updated" => "2026-12-15" },
-    { "path" => "reports/2026-12-20-weekly.md", "type" => "report", "title" => "Weekly", "updated" => "2026-12-20" }
+    { "path" => "guides/billing.md", "kind" => "guide", "title" => "Billing, a walk", "unit_id" => "billing", "updated" => "2026-12-15" },
+    { "path" => "reports/2026-12-20-weekly.md", "kind" => "report", "title" => "Weekly", "updated" => "2026-12-20" }
   ].freeze
 
   # The fake anfs, at grant (read unless given); block: a test's own answers first
@@ -78,7 +78,7 @@ module FakeAnfs
       return no_store unless store?(space)
 
       doc = DOCUMENTS.find { it["path"] == params["ref"] }
-      doc ? doc.merge("body" => "# #{doc['title']}\n\nA document's body.\n") : Fake.failed("dsm: #{params['ref']}: no record or document has that id", exit: 66)
+      doc ? doc.merge("type" => "document", "body" => "# #{doc['title']}\n\nA document's body.\n") : Fake.failed("dsm: #{params['ref']}: no record or document has that id", exit: 66)
     when "dsm.question.list"
       return no_store unless store?(space)
 
@@ -87,7 +87,7 @@ module FakeAnfs
     when "dsm.doc.list"
       return no_store unless store?(space)
 
-      params["type"] ? DOCUMENTS.select { it["type"] == params["type"] } : DOCUMENTS
+      params["kind"] ? DOCUMENTS.select { it["kind"] == params["kind"] } : DOCUMENTS
     else
       Fake.error("not a toolkit tool: #{method}", code: -32_601)
     end

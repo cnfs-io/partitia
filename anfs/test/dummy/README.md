@@ -36,7 +36,7 @@ space path (`Place`).
 | Items | `/anfs/items` (`?needs[]=person`: Waiting on you) | `Anfs::Item.where` (wim list): filters state, kind, unit, waiting on; search; sortable; 50 a page |
 | An item | `/anfs/items/<id>` | `Anfs::Item.find` (wim show): the body as Markdown, its questions (answer forms), its state (disabled under read) |
 | Questions | `/anfs/questions` (`?state=answered`...) | `Question.where` (dsm question; the app's own model) |
-| Documents | `/anfs/documents` (`?type[]=adr`: Decisions), `/anfs/documents/<path>` | `Document.where`, `.find` (dsm doc, show; the app's own model) |
+| Documents | `/anfs/documents` (`?kind[]=adr`: Decisions), `/anfs/documents/<path>` | `Document.where`, `.find` (dsm doc, show; the app's own model) |
 | Reports | `/anfs/reports`, `/anfs/reports/<path>` | `Document`s of type report |
 | Help | `/help` | |
 

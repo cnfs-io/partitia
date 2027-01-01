@@ -28,7 +28,7 @@ class HomeTest < ApplicationSystemTestCase
       assert_link "Items", href: "/acme/items"
       assert_link "Waiting on you", href: "/acme/items?needs%5B%5D=person"
       assert_link "Questions", href: "/acme/questions"
-      assert_link "Decisions", href: "/acme/documents?type%5B%5D=adr"
+      assert_link "Decisions", href: "/acme/documents?kind%5B%5D=adr"
       assert_link "Reports", href: "/acme/reports"
       assert_link "Help", href: "/help"
       assert_selector "[data-count=waiting]", text: "1"

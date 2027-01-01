@@ -22,12 +22,12 @@ class RecordsTest < ApplicationSystemTestCase
     assert_text "No answered questions"
   end
 
-  test "documents: every type, filtered by type (Decisions), one with its body" do
+  test "documents: every kind, filtered by kind (Decisions), one with its body" do
     visit "/acme/documents"
 
     assert_selector "[data-document]", count: 3
 
-    visit "/acme/documents?type%5B%5D=adr"
+    visit "/acme/documents?kind%5B%5D=adr"
 
     assert_selector "h1", text: "Decisions"
     assert_selector "[data-document]", count: 1
@@ -38,7 +38,7 @@ class RecordsTest < ApplicationSystemTestCase
     within("[data-body]") { assert_text "A document's body." }
   end
 
-  test "reports: the documents of type report" do
+  test "reports: the documents of kind report" do
     visit "/acme/reports"
 
     assert_selector "[data-document]", count: 1

@@ -80,8 +80,8 @@ class Partitia::Anfs::ModelsTest < ActiveSupport::TestCase
   end
 
   test "the SDK itself, for a noun no model has" do
-    stub_anfs("dsm.doc.list" => [ { "path" => "adr/0001-x.md", "type" => "adr" } ])
+    stub_anfs("dsm.doc.list" => [ { "path" => "adr/0001-x.md", "kind" => "adr" } ])
 
-    assert_equal "adr", Partitia::Anfs.client.dsm.doc.list.first.type
+    assert_equal "adr", Partitia::Anfs.client.dsm.doc.list.first.kind
   end
 end

@@ -1,5 +1,5 @@
-# A space's documents (dsm doc) or its reports (rsm's, type report): filters by type, unit and
-# status, a search box, sortable columns. ?type[]=adr is Decisions.
+# A space's documents (dsm doc) or its reports (rsm's, kind report): filters by kind, unit and
+# status, a search box, sortable columns. ?kind[]=adr is Decisions.
 class Views::Documents::Index < Views::Page
   def initialize(place:, list:, kind:, missing: nil)
     @place = place
@@ -11,7 +11,7 @@ class Views::Documents::Index < Views::Page
   def page_title
     return "Reports" if @kind == :reports
 
-    @list.selected(:type) == [ "adr" ] ? "Decisions" : "Documents"
+    @list.selected(:kind) == [ "adr" ] ? "Decisions" : "Documents"
   end
 
   def view_template
@@ -37,7 +37,7 @@ class Views::Documents::Index < Views::Page
         TableHeader(class: "bg-muted/40") do
           TableRow do
             sort_head(:title, "Title", "w-full")
-            sort_head(:type, "Type", "hidden sm:table-cell")
+            sort_head(:kind, "Kind", "hidden sm:table-cell")
             sort_head(:unit, "Unit", "hidden xl:table-cell")
             sort_head(:updated, "Updated", "whitespace-nowrap")
           end
@@ -57,7 +57,7 @@ class Views::Documents::Index < Views::Page
           title: doc.title) { doc.title.presence || doc.path }
         p(class: "truncate text-xs text-muted-foreground") { doc.description.presence || doc.path }
       end
-      TableCell(class: "hidden sm:table-cell") { Badge(variant: :outline, size: :sm) { doc.type.to_s } }
+      TableCell(class: "hidden sm:table-cell") { Badge(variant: :outline, size: :sm) { doc.kind.to_s } }
       TableCell(class: "hidden whitespace-nowrap text-muted-foreground xl:table-cell") { doc.unit_id || muted }
       TableCell(class: "whitespace-nowrap text-muted-foreground") { ago(doc.day) }
     end

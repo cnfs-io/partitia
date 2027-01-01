@@ -1,4 +1,4 @@
-# A space's documents (dsm doc: every type, ?type[]=adr its decisions) and one (its body as
+# A space's documents (dsm doc: every kind, ?kind[]=adr its decisions) and one (its body as
 # Markdown)
 class DocumentsController < PlaceController
   def index
@@ -11,7 +11,7 @@ class DocumentsController < PlaceController
   end
 
   def show
-    document = Document.find(current_place.rest.join("/"), space:, type:)
+    document = Document.find(current_place.rest.join("/"), space:, kind: document_kind)
     render Views::Documents::Show.new(place: current_place, document:, kind:)
   end
 
@@ -19,8 +19,8 @@ class DocumentsController < PlaceController
 
   def kind = :documents
 
-  # The type a page shows only (nil: any)
-  def type = nil
+  # The kind of document the page shows only (nil: any)
+  def document_kind = nil
 
   def documents = Records.documents(space)
 end
