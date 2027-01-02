@@ -80,10 +80,10 @@ class Partitia::Anfs::GatewayTest < ActiveSupport::TestCase
 
   test "a method the SDK knows asks for no grant" do
     fake = stub_anfs(grant: "write") { [] }
-    gateway.call("wim.item.list")
+    gateway.call("dsm.item.list")
     gateway.call("pcm.config.update")
 
-    assert_equal %w[wim.item.list pcm.config.update], fake.asked.map(&:method)
+    assert_equal %w[dsm.item.list pcm.config.update], fake.asked.map(&:method)
   end
 
   test "another tool's write, terminal, undeclared grant and unknown method are writes" do

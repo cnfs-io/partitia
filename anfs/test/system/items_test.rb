@@ -117,7 +117,7 @@ class ItemsTest < ApplicationSystemTestCase
   end
 
   test "a unit's id is not an item: 404" do
-    stub_fake_anfs { |method, params, _| { "id" => "sales", "type" => "unit", "title" => "Sales" } if method == "wim.item.show" && params["ref"] == "sales" }
+    stub_fake_anfs { |method, params, _| { "id" => "sales", "type" => "unit", "title" => "Sales" } if method == "dsm.item.show" && params["ref"] == "sales" }
     visit "/acme/items/sales"
 
     assert_equal 404, page.status_code

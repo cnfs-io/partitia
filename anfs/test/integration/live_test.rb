@@ -50,18 +50,18 @@ class Partitia::Anfs::LiveTest < ActiveSupport::TestCase
   end
 
   test "items: a space's drafts, one found with its body, one not there" do
-    items = Anfs::Model::Wim::Item.where(space: SPACE, state: "draft").limit(5).to_a
+    items = Anfs::Model::Dsm::Item.where(space: SPACE, state: "draft").limit(5).to_a
 
     refute_empty items
     assert(items.all? { it.state == "draft" && it.scope == { "space" => SPACE } })
-    item = Anfs::Model::Wim::Item.find(items.first.id, space: SPACE)
+    item = Anfs::Model::Dsm::Item.find(items.first.id, space: SPACE)
 
     assert_equal items.first.title, item.title
     assert_predicate item.body, :present?
-    refute Anfs::Model::Wim::Item.exists?("#{items.first.id.split('-').first}-zzzzz", space: SPACE)
+    refute Anfs::Model::Dsm::Item.exists?("#{items.first.id.split('-').first}-zzzzz", space: SPACE)
   end
 
   test "a write under the read grant is refused before it leaves" do
-    assert_raises(Anfs::SDK::Refused) { Anfs::Model::Wim::Item.create(space: SPACE, title: "never written") }
+    assert_raises(Anfs::SDK::Refused) { Anfs::Model::Dsm::Item.create(space: SPACE, title: "never written") }
   end
 end

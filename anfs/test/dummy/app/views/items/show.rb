@@ -1,7 +1,7 @@
-# One item (wim show): its title, state, kind, unit and priority; what waits on the person; its
+# One item (dsm item show): its title, state, kind, unit and priority; what waits on the person; its
 # body as Markdown; its questions with their answer forms; its details and its state's controls.
 # The forms are disabled under the read grant (the note says why); under write they post (dsm
-# answer, wim update).
+# answer, dsm item update).
 class Views::Items::Show < Views::Page
   def initialize(place:, item:, questions:, writable:)
     @place = place
@@ -183,7 +183,7 @@ class Views::Items::Show < Views::Page
     field(label) { div(class: "space-y-0.5") { Array(values).each { |value| div(class: "truncate font-mono text-xs", title: value.to_s) { value.to_s } } } }
   end
 
-  # wim update: draft, ready, done, dropped (the write grant)
+  # dsm item update: draft, ready, done, dropped (the write grant)
   def state_card
     Card(data: { state_controls: true }) do
       CardHeader(class: "pb-2") { CardTitle(class: "text-sm font-semibold") { "State" } }

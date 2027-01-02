@@ -1,4 +1,4 @@
-# A space's documents (dsm doc) or its reports (kind report): filters by kind, unit and
+# A space's documents (dsm document) or its reports (kind report): filters by kind, unit and
 # status, a search box, sortable columns. ?kind[]=adr is Decisions.
 class Views::Documents::Index < Views::Page
   def initialize(place:, list:, kind:, missing: nil)
@@ -65,7 +65,7 @@ class Views::Documents::Index < Views::Page
 
   def none
     if @list.all.empty?
-      render Components::EmptyState.new(title: "No #{@kind} yet", description: @kind == :reports ? "The report routines write reports here." : "dsm doc create writes one.", icon: "docs")
+      render Components::EmptyState.new(title: "No #{@kind} yet", description: @kind == :reports ? "The report routines write reports here." : "dsm document create writes one.", icon: "docs")
     else
       render Components::EmptyState.new(title: "Nothing matches", description: "None of #{@list.all.size} matches these filters.", icon: "search") do
         Link(href: action, variant: :outline, size: :sm) { "Reset filters" }

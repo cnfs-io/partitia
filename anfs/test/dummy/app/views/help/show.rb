@@ -5,10 +5,10 @@ class Views::Help::Show < Views::Page
     [ "Organisations", "/organizations", "wsm list, grouped by the first part of a space's name" ],
     [ "Home", "/<org>", "the root space: what waits on you, its questions, its spaces, its latest reports" ],
     [ "Spaces", "/<org>/spaces", "the spaces under it (wsm)" ],
-    [ "Items", "/<org>/items", "wim list: filters by state, kind, unit, who it waits on; sortable" ],
-    [ "An item", "/<org>/items/<id>", "wim show: its body, its questions (dsm question)" ],
+    [ "Items", "/<org>/items", "dsm item list: filters by state, kind, unit, who it waits on; sortable" ],
+    [ "An item", "/<org>/items/<id>", "dsm item show: its body, its questions (dsm question)" ],
     [ "Questions", "/<org>/questions", "dsm question: open, discuss, answered, withdrawn" ],
-    [ "Documents", "/<org>/documents", "dsm doc: ADRs (Decisions), guides, notes, research, reviews" ],
+    [ "Documents", "/<org>/documents", "dsm document: ADRs (Decisions), guides, notes, research, reviews" ],
     [ "Reports", "/<org>/reports", "the documents of kind report, written by the report routines" ],
     [ "A sub-space", "/<org>/<space>/…", "the same pages for anfs/marketing at /anfs/marketing/items" ]
   ].freeze

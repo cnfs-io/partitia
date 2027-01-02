@@ -43,7 +43,7 @@ module Partitia
         result
       end
 
-      # A method's noun and verb: wim.item.update is item, update; stm.list is stm, list
+      # A method's noun and verb: dsm.item.update is item, update; stm.list is stm, list
       def words(method)
         tool, *rest = method.split(".")
         rest.size >= 2 ? rest.last(2) : [ tool, rest.last ]

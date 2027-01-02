@@ -65,15 +65,15 @@ module FakeAnfs
     case method
     when "wsm.space.list" then SPACES
     when "wsm.space.show" then SPACES.find { it["space"] == space } || Fake.failed("no space #{space}", exit: 1)
-    when "wim.item.list"
+    when "dsm.item.list"
       return no_store unless store?(space)
 
       params["id"] ? ITEMS.select { it["id"] == params["id"] } : ITEMS
-    when "wim.item.show"
+    when "dsm.item.show"
       return no_store unless store?(space)
 
       item = ITEMS.find { it["id"] == params["ref"] }
-      item ? item.merge("type" => "item", "body" => BODY) : Fake.failed("wim: #{params['ref']}: no item or unit has that id", exit: 66)
+      item ? item.merge("type" => "item", "body" => BODY) : Fake.failed("dsm: #{params['ref']}: no item or unit has that id", exit: 66)
     when "dsm.record.show"
       return no_store unless store?(space)
 
@@ -84,7 +84,7 @@ module FakeAnfs
 
       states = params["state"].to_s.split(",")
       QUESTIONS.select { (states.empty? || states.include?(it["state"])) && (params["id"].nil? || it["record_id"] == params["id"]) }
-    when "dsm.doc.list"
+    when "dsm.document.list"
       return no_store unless store?(space)
 
       params["kind"] ? DOCUMENTS.select { it["kind"] == params["kind"] } : DOCUMENTS

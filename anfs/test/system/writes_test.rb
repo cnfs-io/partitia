@@ -25,9 +25,9 @@ class WritesTest < ApplicationSystemTestCase
     assert_selector "#notice", text: "acme-aaa02 Q1 answered"
   end
 
-  test "setting an item's state under the write grant: wim update state=" do
+  test "setting an item's state under the write grant: dsm item update state=" do
     changed = nil
-    stub_fake_anfs(grant: "write") { |method, params, _| (changed = params) && {} if method == "wim.item.update" }
+    stub_fake_anfs(grant: "write") { |method, params, _| (changed = params) && {} if method == "dsm.item.update" }
     visit "/acme/items/acme-aaa01"
     within("[data-state-controls]") { click_on "Done" }
 
@@ -35,8 +35,8 @@ class WritesTest < ApplicationSystemTestCase
     assert_selector "#notice", text: "acme-aaa01 is done"
   end
 
-  test "a state wim refuses: its reason in the flash, on the item's page" do
-    stub_fake_anfs(grant: "write") { |method, *| Fake.failed("wim: acme-aaa01 has open tasks", exit: 1) if method == "wim.item.update" }
+  test "a state dsm refuses: its reason in the flash, on the item's page" do
+    stub_fake_anfs(grant: "write") { |method, *| Fake.failed("dsm: acme-aaa01 has open tasks", exit: 1) if method == "dsm.item.update" }
     visit "/acme/items/acme-aaa01"
     within("[data-state-controls]") { click_on "Done" }
 
@@ -49,6 +49,6 @@ class WritesTest < ApplicationSystemTestCase
     page.driver.submit :post, "/acme/items/acme-aaa01/state", { state: "done" }
 
     assert_selector "#alert", text: "needs the write grant"
-    assert_not_includes fake.asked.map(&:method), "wim.item.update"
+    assert_not_includes fake.asked.map(&:method), "dsm.item.update"
   end
 end

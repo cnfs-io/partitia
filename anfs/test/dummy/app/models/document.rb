@@ -1,6 +1,6 @@
-# A document of a space's docs store (dsm), of a kind: an adr, guide, note, report, ... The app's own model:
-# anfs-model has none for it (dsm doc has no show), so this reads dsm.doc.list and, for one with its
-# body, dsm.record.show, through the engine's gateway. path is its path in the store (adr/0001-x.md).
+# A document of a space's docs store (dsm), of a kind: an adr, guide, note, report, ... The app's own model,
+# from before anfs-model had one (Anfs::Model::Dsm::Document): it reads dsm.document.list and, for
+# one with its body, dsm.record.show, through the engine's gateway. path is its path in the store (adr/0001-x.md).
 class Document
   include ActiveModel::API
   include ActiveModel::Attributes
@@ -20,7 +20,7 @@ class Document
   attribute :body, :string
 
   class << self
-    def where(space:) = Partitia::Anfs.gateway.call("dsm.doc.list", { "space" => space }).map { from(it) }
+    def where(space:) = Partitia::Anfs.gateway.call("dsm.document.list", { "space" => space }).map { from(it) }
 
     # The document at path (of kind, when given), with its body; RecordNotFound when the store has none
     def find(path, space:, kind: nil)

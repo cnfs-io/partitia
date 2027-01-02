@@ -1,4 +1,4 @@
-# A space's documents (dsm doc: every kind, ?kind[]=adr its decisions) and one (its body as
+# A space's documents (dsm document: every kind, ?kind[]=adr its decisions) and one (its body as
 # Markdown)
 class DocumentsController < PlaceController
   def index

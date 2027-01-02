@@ -31,7 +31,7 @@ module Partitia
           say ""
           say "partitia-anfs installed.", :green
           say "  config: config/partitia_anfs.yml (grant read; url none: this machine's anfs socket)"
-          say "  models: anfs-model's (Anfs::Space, Anfs::Model::Wim::Item, ...), through the engine's client"
+          say "  models: anfs-model's (Anfs::Space, Anfs::Model::Dsm::Item, ...), through the engine's client"
           say ""
           left << "anfs on this host with anfsd running: anfs rpc's socket (anfs setup)"
           left << "writes: grant: write, and the write token (PARTITIA_ANFS_GRANT=write; url's token_file token.write)"

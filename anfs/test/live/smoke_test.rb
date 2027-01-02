@@ -77,7 +77,7 @@ class LiveSmokeTest < ActionDispatch::IntegrationTest
   # Question and Document take the attributes they know and drop the rest, so a field anfs renames
   # would only show as blank
   test "the fields the app's own models read are those anfs answers with" do
-    { Question => "dsm.question.list", Document => "dsm.doc.list" }.each do |model, method|
+    { Question => "dsm.question.list", Document => "dsm.document.list" }.each do |model, method|
       row = Partitia::Anfs.gateway.call(method, { "space" => SPACE }).first
 
       assert row, "#{method}: nothing in #{SPACE}"

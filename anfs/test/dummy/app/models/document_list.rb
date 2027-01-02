@@ -1,4 +1,4 @@
-# The documents of a space's docs store (dsm doc): every kind, or ?kind[]=adr (Decisions)
+# The documents of a space's docs store (dsm document): every kind, or ?kind[]=adr (Decisions)
 class DocumentList < RecordList
   facet :kind, label: "Kind"
   facet :unit, label: "Unit", search: true, read: ->(document) { document.unit_id }

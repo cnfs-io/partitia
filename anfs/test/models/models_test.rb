@@ -16,15 +16,15 @@ class Partitia::Anfs::ModelsTest < ActiveSupport::TestCase
   end
 
   test "each call is a span: partitia_anfs.<noun>.<verb>, with its method" do
-    stub_anfs("wim.item.list" => [ ITEM ])
-    spans = payloads_for("partitia_anfs.item.list") { Anfs::Model::Wim::Item.all.to_a }
+    stub_anfs("dsm.item.list" => [ ITEM ])
+    spans = payloads_for("partitia_anfs.item.list") { Anfs::Model::Dsm::Item.all.to_a }
 
-    assert_equal [ { method: "wim.item.list" } ], spans
+    assert_equal [ { method: "dsm.item.list" } ], spans
   end
 
   test "a write under the read grant is refused before it leaves" do
     fake = stub_anfs { flunk "no request" }
-    item = Anfs::Model::Wim::Item.from_row(ITEM, space: "anfs")
+    item = Anfs::Model::Dsm::Item.from_row(ITEM, space: "anfs")
     item.state = "done"
 
     assert_raises(Anfs::SDK::Refused) { item.save }
@@ -32,8 +32,8 @@ class Partitia::Anfs::ModelsTest < ActiveSupport::TestCase
   end
 
   test "under the write grant a save is the command's, and its event is reported" do
-    fake = stub_anfs(grant: "write") { |method, params, _| method == "wim.item.update" ? [] : ITEM.merge("id" => params["ref"], "state" => "done") }
-    item = Anfs::Model::Wim::Item.from_row(ITEM, space: "anfs")
+    fake = stub_anfs(grant: "write") { |method, params, _| method == "dsm.item.update" ? [] : ITEM.merge("id" => params["ref"], "state" => "done") }
+    item = Anfs::Model::Dsm::Item.from_row(ITEM, space: "anfs")
     item.state = "done"
 
     events = []
@@ -43,17 +43,17 @@ class Partitia::Anfs::ModelsTest < ActiveSupport::TestCase
     assert item.save
     Rails.event.unsubscribe(subscriber)
 
-    assert_equal [ "wim.item.update", "wim.item.show" ], fake.asked.map(&:method)
+    assert_equal [ "dsm.item.update", "dsm.item.show" ], fake.asked.map(&:method)
     assert_equal "done", item.state
     event = events.find { it[:name] == "anfs.item.updated" }
 
-    assert_equal "wim.item.update", event[:payload][:method]
+    assert_equal "dsm.item.update", event[:payload][:method]
     assert_equal [ "state=done" ], event[:payload][:params]["assignment"]
   end
 
   test "a refusal is the model's errors, its field's when the command names one" do
     stub_anfs(grant: "write") { Fake.field_error("a state is one of: draft ready done dropped", field: "state", code: "invalid") }
-    item = Anfs::Model::Wim::Item.from_row(ITEM, space: "anfs")
+    item = Anfs::Model::Dsm::Item.from_row(ITEM, space: "anfs")
     item.state = "bogus"
 
     refute item.save
@@ -80,8 +80,8 @@ class Partitia::Anfs::ModelsTest < ActiveSupport::TestCase
   end
 
   test "the SDK itself, for a noun no model has" do
-    stub_anfs("dsm.doc.list" => [ { "path" => "adr/0001-x.md", "kind" => "adr" } ])
+    stub_anfs("dsm.document.list" => [ { "path" => "adr/0001-x.md", "kind" => "adr" } ])
 
-    assert_equal "adr", Partitia::Anfs.client.dsm.doc.list.first.kind
+    assert_equal "adr", Partitia::Anfs.client.dsm.document.list.first.kind
   end
 end

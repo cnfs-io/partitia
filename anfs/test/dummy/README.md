@@ -33,10 +33,10 @@ space path (`Place`).
 | New organisation | `/new` | `wsm.space.create`, committed: disabled under read |
 | Home | `/anfs`, `/anfs/marketing` | the space, its sub-spaces; panels (lazy Turbo Frames): waiting items, open questions, latest reports |
 | Spaces | `/anfs/spaces`; every one: `/admin/spaces` | `Anfs::Space.all` |
-| Items | `/anfs/items` (`?needs[]=person`: Waiting on you) | `Anfs::Model::Wim::Item.where` (wim list): filters state, kind, unit, waiting on; search; sortable; 50 a page |
-| An item | `/anfs/items/<id>` | `Anfs::Model::Wim::Item.find` (wim show): the body as Markdown, its questions (answer forms), its state (disabled under read) |
+| Items | `/anfs/items` (`?needs[]=person`: Waiting on you) | `Anfs::Model::Dsm::Item.where` (dsm item list): filters state, kind, unit, waiting on; search; sortable; 50 a page |
+| An item | `/anfs/items/<id>` | `Anfs::Model::Dsm::Item.find` (dsm item show): the body as Markdown, its questions (answer forms), its state (disabled under read) |
 | Questions | `/anfs/questions` (`?state=answered`...) | `Question.where` (dsm question; the app's own model) |
-| Documents | `/anfs/documents` (`?kind[]=adr`: Decisions), `/anfs/documents/<path>` | `Document.where`, `.find` (dsm doc, show; the app's own model) |
+| Documents | `/anfs/documents` (`?kind[]=adr`: Decisions), `/anfs/documents/<path>` | `Document.where`, `.find` (dsm document, show; the app's own model) |
 | Reports | `/anfs/reports`, `/anfs/reports/<path>` | `Document`s of type report |
 | Help | `/help` | |
 

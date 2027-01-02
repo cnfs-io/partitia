@@ -1,4 +1,4 @@
-# A space's items (wim list), as anfs's Items list: the filters on the left (state, kind, unit,
+# A space's items (dsm item list), as anfs's Items list: the filters on the left (state, kind, unit,
 # waiting on; a search box), the table sortable by its columns, 50 a page. Open items (draft,
 # ready) unless the state filter says otherwise; ?needs[]=person is "Waiting on you". On a phone
 # the filters fold above the list and the table keeps id, title and state.
@@ -81,7 +81,7 @@ class Views::Items::Index < Views::Page
 
   def none
     if @list.all.empty?
-      render Components::EmptyState.new(title: "No items yet", description: "#{@place.space}'s docs store has no items. wim create writes one.", icon: "items")
+      render Components::EmptyState.new(title: "No items yet", description: "#{@place.space}'s docs store has no items. dsm item create writes one.", icon: "items")
     else
       render Components::EmptyState.new(title: "No items match", description: "Nothing among #{@list.all.size} items matches these filters.", icon: "search") do
         Link(href: @place.path("items"), variant: :outline, size: :sm) { "Reset filters" }

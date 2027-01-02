@@ -23,7 +23,7 @@ class PlaceController < ApplicationController
       (current_place.root? ? nil : raise(Anfs::Model::RecordNotFound, "no space #{space} in #{current_organization.name}"))
   end
 
-  # A space's docs store said no: the page's empty state, not an error page. dsm and wim still exit 1
+  # A space's docs store said no: the page's empty state, not an error page. dsm still exits 1
   # for a space without a store (68, NoStore, only for a store named that is not there), as for any
   # failure; its next_command (wsm repo list) says it
   def store_missing?(error)
