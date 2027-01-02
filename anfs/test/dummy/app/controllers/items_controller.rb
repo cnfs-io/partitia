@@ -35,7 +35,7 @@ class ItemsController < PlaceController
   # wim show reads a unit by the same ref: an item is what the page shows
   def find_item
     id = current_place.rest.first
-    Anfs::Item.find(id, space:).tap do |item|
+    Anfs::Model::Wim::Item.find(id, space:).tap do |item|
       raise Anfs::Model::RecordNotFound, "#{id} in #{space} is a #{item.type}, not an item" if item.type.present? && item.type != "item"
     end
   end

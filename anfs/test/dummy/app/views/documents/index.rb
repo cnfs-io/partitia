@@ -1,4 +1,4 @@
-# A space's documents (dsm doc) or its reports (rsm's, kind report): filters by kind, unit and
+# A space's documents (dsm doc) or its reports (kind report): filters by kind, unit and
 # status, a search box, sortable columns. ?kind[]=adr is Decisions.
 class Views::Documents::Index < Views::Page
   def initialize(place:, list:, kind:, missing: nil)
@@ -15,7 +15,7 @@ class Views::Documents::Index < Views::Page
   end
 
   def view_template
-    description = @kind == :reports ? "The reports rsm wrote into #{@place.space}'s docs store." : "What #{@place.space}'s docs store holds that is not work: ADRs, guides, notes, research, reviews."
+    description = @kind == :reports ? "The reports in #{@place.space}'s docs store, written by its report routines." : "What #{@place.space}'s docs store holds that is not work: ADRs, guides, notes, research, reviews."
     header(page_title, place: @place, crumbs: [ [ page_title, nil ] ], description:) do
       span(class: "text-sm tabular-nums text-muted-foreground", data: { count: true }) { "#{@list.total} of #{@list.all.size}" } unless @missing
     end
@@ -65,7 +65,7 @@ class Views::Documents::Index < Views::Page
 
   def none
     if @list.all.empty?
-      render Components::EmptyState.new(title: "No #{@kind} yet", description: @kind == :reports ? "rsm writes reports here." : "dsm new doc writes one.", icon: "docs")
+      render Components::EmptyState.new(title: "No #{@kind} yet", description: @kind == :reports ? "The report routines write reports here." : "dsm doc create writes one.", icon: "docs")
     else
       render Components::EmptyState.new(title: "Nothing matches", description: "None of #{@list.all.size} matches these filters.", icon: "search") do
         Link(href: action, variant: :outline, size: :sm) { "Reset filters" }

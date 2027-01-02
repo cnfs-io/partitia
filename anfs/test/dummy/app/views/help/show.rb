@@ -9,7 +9,7 @@ class Views::Help::Show < Views::Page
     [ "An item", "/<org>/items/<id>", "wim show: its body, its questions (dsm question)" ],
     [ "Questions", "/<org>/questions", "dsm question: open, discuss, answered, withdrawn" ],
     [ "Documents", "/<org>/documents", "dsm doc: ADRs (Decisions), guides, notes, research, reviews" ],
-    [ "Reports", "/<org>/reports", "the documents of kind report rsm writes" ],
+    [ "Reports", "/<org>/reports", "the documents of kind report, written by the report routines" ],
     [ "A sub-space", "/<org>/<space>/…", "the same pages for anfs/marketing at /anfs/marketing/items" ]
   ].freeze
 

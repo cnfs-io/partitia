@@ -3,7 +3,7 @@
 `Partitia::Anfs`: anfs's records in a Rails app. A thin adapter over
 [anfs-model](https://github.com/anfs-io/sdk/tree/main/model), anfs's own ActiveModel models of its
 toolkit API (`anfs rpc`), and [anfs-sdk](https://github.com/anfs-io/sdk/tree/main/ruby), its Ruby
-client: anfs ships the models (`Anfs::Space`, `Anfs::Item`, one per noun, generated from the API);
+client: anfs ships the models (`Anfs::Space`, `Anfs::Model::Wim::Item`, one per noun, generated from the API);
 this engine gives them the app's client and config, checks the grant before a write leaves, makes
 each call a span and each write a `Rails.event`, and maps their errors to HTTP statuses. It owns
 no models, tables, routes or views (ARCHITECTURE §8).
@@ -32,12 +32,12 @@ is absent, and says what is left. A second run changes nothing and asks nothing.
 Anfs::Space.where(organization: "anfs")                     # wsm.space.list(spec: "anfs/"): a Relation
 space = Anfs::Space.find("anfs")                            # wsm.space.show: dir, repos, skills, space.yml
 space.children                                              # the spaces one segment under its path
-page = Anfs::Item.where(space: "anfs", state: "ready").limit(50).offset(100)
+page = Anfs::Model::Wim::Item.where(space: "anfs", state: "ready").limit(50).offset(100)
 page.total; page.next_cursor                                # the page wim made
-item = Anfs::Item.find("anfs-g61vs", space: "anfs")         # wim.item.show: body, sections
+item = Anfs::Model::Wim::Item.find("anfs-g61vs", space: "anfs")         # wim.item.show: body, sections
 
 # under the write grant
-Anfs::Item.create(space: "anfs", title: "Quote for acme", kind: "task")   # wim.item.create
+Anfs::Model::Wim::Item.create(space: "anfs", title: "Quote for acme", kind: "task")   # wim.item.create
 item.state = "done"; item.save                              # wim.item.update id state=done: false and
                                                             # item.errors when wim refuses it
 Partitia::Anfs.client.dsm.doc.list(space: "anfs")           # the SDK itself, for a noun no model has
@@ -62,7 +62,7 @@ once a minute at most. A terminal's method, an unknown one and a failed lookup a
 
 A space's questions and documents (`dsm record question list`, `dsm doc list`) have no show, so
 no model: they are the SDK's methods (`Partitia::Anfs.client.dsm...`). People (hrm) and reports'
-writes (rsm run) are not open to the toolkit API yet (progress.md, "For the anfs side").
+writes (agm routine run) are not open to the toolkit API yet (progress.md, "For the anfs side").
 
 ## Configuration
 

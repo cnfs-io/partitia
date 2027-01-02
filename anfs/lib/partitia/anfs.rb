@@ -9,14 +9,14 @@ require "partitia/anfs/engine"
 
 module Partitia
   # anfs's records in a Rails app: a thin adapter over anfs-model (anfs-sbfx0), anfs's own
-  # ActiveModel models over its Ruby SDK. anfs ships the models (Anfs::Space, Anfs::Item, ...: one
+  # ActiveModel models over its Ruby SDK. anfs ships the models (Anfs::Space, Anfs::Model::Wim::Item, ...: one
   # per noun of the toolkit API, generated); this engine gives them the app's client (its config,
   # one per process), checks the grant before a write leaves, makes each call a span and each
   # write a Rails.event, and maps their errors to HTTP statuses (engine.rb).
   #
   #   Anfs::Space.where(organization: "anfs")
   #   Anfs::Space.find("anfs").children
-  #   Anfs::Item.where(space: "anfs", state: "draft")
+  #   Anfs::Model::Wim::Item.where(space: "anfs", state: "draft")
   #   item.state = "done"; item.save                 # under the write grant
   #   Partitia::Anfs.client.dsm.doc.list(space: "anfs")   # the SDK itself, for a noun no model has
   module Anfs

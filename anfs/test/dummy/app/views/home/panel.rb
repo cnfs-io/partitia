@@ -7,7 +7,7 @@ class Views::Home::Panel < Views::Page
   EMPTY = {
     "waiting" => [ "Nothing waits on you", "No open item here needs the person." ],
     "questions" => [ "No open questions", "Questions agents ask you appear here." ],
-    "reports" => [ "No reports yet", "rsm writes reports into the docs store." ]
+    "reports" => [ "No reports yet", "The report routines write reports into the docs store." ]
   }.freeze
 
   def initialize(panel:, place:, records:, limit:, error: nil)

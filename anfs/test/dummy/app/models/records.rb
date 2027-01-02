@@ -11,7 +11,7 @@ module Records
   module_function
 
   # to_a: a relation reads nothing until then, and the cache keeps the rows
-  def items(space) = ReadCache.fetch([ "wim.item.list", space ]) { Anfs::Item.where(space:).to_a }
+  def items(space) = ReadCache.fetch([ "wim.item.list", space ]) { Anfs::Model::Wim::Item.where(space:).to_a }
 
   def questions(space, state = nil) = ReadCache.fetch([ "dsm.question.list", space, state ]) { Question.where(space:, state:) }
 

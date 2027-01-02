@@ -1,4 +1,4 @@
-# A space's reports: the documents of kind report rsm writes into its store (read only)
+# A space's reports: the documents of kind report in its store, written by its report routines (read only)
 class ReportsController < DocumentsController
   private
 
