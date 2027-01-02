@@ -133,7 +133,7 @@ Services and telemetry (pcm):
 - Container logs: `pcm logs <service> [-s NAME] [-f] [--tail N] [--since T]`.
 - The containers (authentik, glitchtip) and their provision hooks change in stack (the
   pcm-containers skill). Hooks run only through pcm: test one through a scratch pcm definition
-  that lists the service in `x-pcm.depends_on`, never by running the script.
+  whose container.yml lists the service in `depends_on`, never by running the script.
 - `cnfs services` never commits a secret: `CNFS_SECRETS_STORE=local` (default) writes
   `config/partitia_<engine>.local.yml` (gitignored); `fnox` pipes to `fnox set`.
 
